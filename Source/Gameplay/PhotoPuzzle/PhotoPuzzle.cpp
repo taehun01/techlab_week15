@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
+#include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 
 #include "Asset/AssetManager.h"
 #include "Camera/CameraComponent.h"
@@ -278,7 +279,9 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 		for (AActor* Actor : Level->GetActors())
 		{
 			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
-			if (!Platform || !Platform->bPhotoCaptureTarget || World.IsPendingDestroy(Platform))
+			// 촬영 면역(#5) 발판은 찍히지 않는다. 시야는 그대로 가리므로 뒤의 발판 가시성 판정에는 남는다
+			if (!Platform || !Platform->bPhotoCaptureTarget || World.IsPendingDestroy(Platform) ||
+				!PhotoProtection::CanCapture(Platform))
 				continue;
 
 			const UStaticMeshComponent& Mesh = Platform->GetMesh();
@@ -349,6 +352,7 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 	Character.CalcCamera(0.0f, View);
 	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr, PlacementAngleSnap);
 	bCanPlace = !PhotoPieces.IsEmpty();
+	bPlacementProtected = false;
 	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
 	{
 		const FPhotoPuzzlePiece& Piece = PhotoPieces[Index];
@@ -360,6 +364,14 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 		if (!Piece.Mesh || GetWorld()->OverlapMultiByChannel(Overlaps, Box.Location, Box.Rotation,
 			ECC_WorldStatic, Shape, FCollisionQueryParams()))
 			bCanPlace = false;
+
+		// 파괴 면역(#5) 오브젝트와 겹치면 지울 수 없으므로 배치를 막는다.
+		// 충돌 채널에 안 잡히는 트리거(출구 등)도 막기 위해 경계로 따로 확인한다
+		if (PhotoProtection::FindOverwriteBlocker(*GetWorld(), Box, Piece.BoxExtent))
+		{
+			bCanPlace = false;
+			bPlacementProtected = true;
+		}
 	}
 
 	UMaterial* Material = bCanPlace ? ValidPreviewMaterial : BlockedPreviewMaterial;
@@ -412,6 +424,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 		PhotoPrompt->SetText("Cross to the exit     F  Take another photo");
 	else if (bPhotoHeld && bCanPlace)
 		PhotoPrompt->SetText("Left click  Place photo     E  Put photo away");
+	else if (bPhotoHeld && bPlacementProtected)
+		PhotoPrompt->SetText("Protected object in the way     E  Put photo away");
 	else if (bPhotoHeld)
 		PhotoPrompt->SetText("Placement blocked     Move and aim to clear the preview     E  Put photo away");
 	else if (!CaptureStatus.empty())
@@ -528,6 +542,10 @@ APhotoPuzzleExit::APhotoPuzzleExit()
 	AddMarker("LeftPost", FVector(0, -130, 5), FVector(0.3f, 0.2f, 2.5f));
 	AddMarker("RightPost", FVector(0, 130, 5), FVector(0.3f, 0.2f, 2.5f));
 	AddMarker("Lintel", FVector(0, 0, 140), FVector(0.3f, 2.8f, 0.2f));
+
+	// 텔레포터(출구)는 찍히지도, 사진으로 덮여 지워지지도 않는다 (#5). 이미 눈에 띄는 색이라 보호 색은 입히지 않는다
+	auto* Protection = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
+	Protection->bShowProtectedLook = false;
 }
 
 void APhotoPuzzleExit::BeginPlay()
