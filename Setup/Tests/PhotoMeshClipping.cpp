@@ -101,5 +101,58 @@ int main()
 		{{-0.36724463f, -0.53989589f, -0.75818181f}, 83.264931f}};
 	bPassed &= Check(ClipClosedConvexMesh(*Cube, NearCornerPlanes, 0.001f, Output, CutSlot) == EMeshClipResult::Captured &&
 		IsClosed(Output), "Adjacent cuts near a cube corner must preserve short edges without zero-area triangles");
+
+	const auto CheckDifference = [&](std::span<const FPlane> Planes, double ExpectedVolume, const char* Message) {
+		const auto Result = SubtractVolumeFromClosedConvexMesh(*Cube, Planes, 0.001f, Output, CutSlot);
+		const bool bSubtracted = Result == EMeshSubtractResult::Subtracted && CutSlot == 2;
+		double VolumeTimesSix = 0;
+		bool bCutFacesPointIntoVolume = true;
+		for (const FStaticMeshSection& Section : Output.Sections)
+			for (uint32 Index = Section.StartIndex; Index < Section.StartIndex + Section.IndexCount; Index += 3)
+			{
+				const FVertex& A = Output.Vertices[Output.Indices[Index]];
+				const FVertex& B = Output.Vertices[Output.Indices[Index + 1]];
+				const FVertex& C = Output.Vertices[Output.Indices[Index + 2]];
+				VolumeTimesSix += FVector::Dot(A.Position, FVector::Cross(B.Position, C.Position));
+				if (Section.MaterialSlotIndex == 2)
+					bCutFacesPointIntoVolume &= std::any_of(Planes.begin(), Planes.end(), [&](const FPlane& Plane) {
+						return FVector::Dot(Plane.Normal, A.Normal) > 0.99f &&
+							FVector::Dot(Plane.Normal, FVector::Cross(B.Position - A.Position, C.Position - A.Position)) > 0.0f;
+					});
+			}
+		return Check(bSubtracted && IsClosed(Output) && bCutFacesPointIntoVolume &&
+			std::abs(VolumeTimesSix / 6.0 - ExpectedVolume) < 0.5, Message);
+	};
+	bPassed &= CheckDifference(InteriorBox, 1000000 - 20 * 24 * 30, "An interior box must leave a closed, inward-facing cavity");
+	const FPlane Tunnel[] = {{{1, 0, 0}, 60}, {{-1, 0, 0}, 60}, {{0, 1, 0}, 23}, {{0, -1, 0}, 17},
+		{{0, 0, 1}, 16}, {{0, 0, -1}, 13}};
+	bPassed &= CheckDifference(Tunnel, 1000000 - 100 * 40 * 29, "A through cut must leave a closed wall with a tunnel");
+	const FPlane Pocket[] = {{{1, 0, 0}, 0}, {{-1, 0, 0}, 50}, {{0, 1, 0}, 23}, {{0, -1, 0}, 17},
+		{{0, 0, 1}, 16}, {{0, 0, -1}, 13}};
+	bPassed &= CheckDifference(Pocket, 1000000 - 50 * 40 * 29, "A cut ending on a source face must leave an open pocket");
+	const float Diagonal = std::sqrt(0.5f);
+	const FPlane RotatedTunnel[] = {{{0, Diagonal, Diagonal}, 21}, {{0, -Diagonal, -Diagonal}, 19},
+		{{0, -Diagonal, Diagonal}, 18}, {{0, Diagonal, -Diagonal}, 15}};
+	bPassed &= CheckDifference(RotatedTunnel, 1000000 - 100 * 40 * 33,
+		"An oblique tunnel must stitch the cap and wall subdivisions");
+	const FPlane Slab[] = {{{1, 0, 0}, 10}, {{-1, 0, 0}, 10}};
+	bPassed &= CheckDifference(Slab, 800000, "A through slab must keep both disconnected pieces in one closed mesh");
+	for (const FPlane& Plane : {FPlane{{1, 0, 0}, -60}, FPlane{{1, 0, 0}, -50},
+		FPlane{{1, 1, 0}, -100}, FPlane{{1, 1, 1}, -150}})
+		bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, {&Plane, 1}, 0.001f, Output, CutSlot) ==
+			EMeshSubtractResult::Unchanged && Output.Indices.IsEmpty(), "Outside or touching volumes must preserve the source");
+	const FPlane LateSeparation[] = {MidPlane, {{0, 1, 0}, -60}};
+	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, LateSeparation, 0.001f, Output, CutSlot) ==
+		EMeshSubtractResult::Unchanged && Output.Indices.IsEmpty(), "A late separating plane must discard intermediate cuts");
+	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, {&SupportingPlane, 1}, 0.001f, Output, CutSlot) ==
+		EMeshSubtractResult::Removed && Output.Indices.IsEmpty(), "Full containment must report removal");
+	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, {}, 0.001f, Output, CutSlot) ==
+		EMeshSubtractResult::Failed, "Invalid volume parameters must report failure");
+	Cube->Sections.Last().IndexCount -= 3;
+	Cube->Indices.Pop();
+	Cube->Indices.Pop();
+	Cube->Indices.Pop();
+	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, InteriorBox, 0.001f, Output, CutSlot) ==
+		EMeshSubtractResult::UnsupportedMesh, "An open source must report unsupported geometry");
 	return bPassed ? 0 : 1;
 }

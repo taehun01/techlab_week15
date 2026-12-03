@@ -13,6 +13,7 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Render/Material.h"
+#include "Render/RenderCommand.h"
 #include "Render/SceneView.h"
 #include "Render/StaticMeshClipping.h"
 #include "Render/Texture2D.h"
@@ -531,6 +532,8 @@ APhotoPuzzlePlatform::APhotoPuzzlePlatform()
 	Mesh->SetCollisionProfileName(FName("NoCollision"));
 }
 
+APhotoPuzzlePlatform::~APhotoPuzzlePlatform() = default;
+
 void APhotoPuzzlePlatform::ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece)
 {
 	if (Box->BoxExtent != Piece.BoxExtent)
@@ -542,6 +545,81 @@ void APhotoPuzzlePlatform::ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece)
 	Mesh->SetStaticMesh(Piece.Mesh);
 	for (int32 Slot = 0; Slot < Piece.Materials.Num(); ++Slot)
 		Mesh->SetMaterial(Slot, Piece.Materials[Slot]);
+}
+
+void APhotoPuzzlePlatform::BeginPlay()
+{
+	Super::BeginPlay();
+	UStaticMesh* Source = Mesh->GetStaticMesh();
+	const FVector Extent = DebugCutHalfExtent;
+	if (!Source || Extent.X <= 0.0f || Extent.Y <= 0.0f || Extent.Z <= 0.0f)
+		return;
+
+	// This PIE fixture uses a box centered at the mesh origin in mesh-local units.
+	const FPlane Planes[] = {{XAxisVector, Extent.X}, {-XAxisVector, Extent.X},
+		{YAxisVector, Extent.Y}, {-YAxisVector, Extent.Y}, {ZAxisVector, Extent.Z}, {-ZAxisVector, Extent.Z}};
+	FStaticMeshData Result;
+	int32 CutSlot = INDEX_NONE;
+	const auto Status = SubtractVolumeFromClosedConvexMesh(Source->GetMeshData(), Planes, CaptureClipTolerance,
+		Result, CutSlot);
+	if (Status == EMeshSubtractResult::Removed)
+	{
+		DebugSourceMesh = Source;
+		Mesh->SetStaticMesh(nullptr);
+		Box->SetCollisionProfileName(FName("NoCollision"));
+		return;
+	}
+	if (Status != EMeshSubtractResult::Subtracted)
+	{
+		if (Status != EMeshSubtractResult::Unchanged)
+			KRS_LOG(Warning, "[PhotoPuzzle] Debug volume subtraction failed ({})", static_cast<int32>(Status));
+		return;
+	}
+
+	auto VertexBuffer = RenderCommand::CreateStaticVertexBuffer(Result.Vertices.GetData(),
+		sizeof(FVertex) * static_cast<uint32>(Result.Vertices.Num()), sizeof(FVertex));
+	auto IndexBuffer = RenderCommand::CreateStaticIndexBuffer(Result.Indices.GetData(), Result.Indices.Num());
+	if (!VertexBuffer || !IndexBuffer)
+	{
+		KRS_LOG(Warning, "[PhotoPuzzle] Could not upload the debug volume subtraction mesh");
+		return;
+	}
+	DebugResultMesh.reset(NewObject<UStaticMesh>(Mesh));
+	UStaticMesh* CutMesh = DebugResultMesh.get();
+	CutMesh->MeshData = std::move(Result);
+	CutMesh->VertexBuffer = std::move(VertexBuffer);
+	CutMesh->IndexBuffer = std::move(IndexBuffer);
+	CutMesh->Materials = Source->Materials;
+	CutMesh->Materials.SetNum(CutMesh->MeshData.MaterialSlots.Num());
+	if (bDebugShowCavity)
+	{
+		DebugShellMaterial.reset(MakePhotoMaterial(FVector4(0.2f, 0.65f, 0.9f, 0.23f), EMaterialBlendMode::Translucent));
+		for (int32 Slot = 0; Slot < CutMesh->Materials.Num(); ++Slot)
+			CutMesh->Materials[Slot] = DebugShellMaterial.get();
+	}
+	if (CutSlot != INDEX_NONE)
+	{
+		DebugCutMaterial.reset(MakePhotoMaterial(FVector4(1.0f, 0.43f, 0.08f, 1.0f), EMaterialBlendMode::Opaque));
+		CutMesh->Materials[CutSlot] = DebugCutMaterial.get();
+	}
+	CutMesh->RebuildRenderData();
+	DebugSourceMesh = Source;
+	Mesh->SetStaticMesh(CutMesh);
+	// The fixture's original box would occupy the empty test volume.
+	Box->SetCollisionProfileName(FName("NoCollision"));
+}
+
+void APhotoPuzzlePlatform::EndPlay()
+{
+	if (DebugSourceMesh)
+	{
+		Mesh->SetStaticMesh(DebugSourceMesh);
+		DebugSourceMesh = nullptr;
+		DebugResultMesh.reset();
+		DebugCutMaterial.reset();
+		DebugShellMaterial.reset();
+	}
+	Super::EndPlay();
 }
 
 APhotoPuzzleExit::APhotoPuzzleExit()

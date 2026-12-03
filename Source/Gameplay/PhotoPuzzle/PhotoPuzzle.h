@@ -133,6 +133,9 @@ class APhotoPuzzlePlatform : public AActor
 
 public:
 	APhotoPuzzlePlatform();
+	~APhotoPuzzlePlatform() override;
+	void BeginPlay() override;
+	void EndPlay() override;
 	void ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece);
 	const UBoxComponent& GetBox() const { return *Box; }
 	const UStaticMeshComponent& GetMesh() const { return *Mesh; }
@@ -141,6 +144,17 @@ public:
 	bool bPhotoCaptureTarget = false;
 
 private:
+	UPROPERTY(EditAnywhere)
+	FVector DebugCutHalfExtent = FVector(0, 0, 0);
+
+	UPROPERTY(EditAnywhere)
+	bool bDebugShowCavity = false;
+
+	UStaticMesh* DebugSourceMesh = nullptr;
+	TUniquePtr<UMaterial> DebugShellMaterial;
+	TUniquePtr<UMaterial> DebugCutMaterial;
+	TUniquePtr<UStaticMesh> DebugResultMesh;
+
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* Mesh = nullptr;
 };
