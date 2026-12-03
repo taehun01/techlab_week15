@@ -31,6 +31,7 @@ class UTexture2D : public URenderAsset
 	GENERATED_BODY()
 
 	friend class UAssetManager;
+	friend class FPhotoCapture;
 
 public:
 	UTexture2D();

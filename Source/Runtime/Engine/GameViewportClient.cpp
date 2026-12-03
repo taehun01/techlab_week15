@@ -383,8 +383,8 @@ bool FGameViewportClient::Draw(FRenderer* Renderer, FUIRenderer* UIRenderer)
 	                            [this, UIRenderer, Renderer, Photo, &SceneView](FScenePassCallbacks& Callbacks)
 	                            {
 		                            // 게임 UI는 씬 위에 그려야 하므로 그 시점에 불릴 함수로 등록한다.
-		                            Callbacks.Overlays.BeforeGameUI = [Photo](FTexture2D* Color) {
-                                    if (Photo) Photo->ExecutePendingCapture(Color);
+		                            Callbacks.Overlays.BeforeGameUI = [Photo, &SceneView](FTexture2D* Color) {
+                                    if (Photo) Photo->ExecutePendingCapture(Color, SceneView);
                                 };
 		                            Callbacks.Overlays.GameUI = [this, UIRenderer, Renderer, Photo]
 		                            {

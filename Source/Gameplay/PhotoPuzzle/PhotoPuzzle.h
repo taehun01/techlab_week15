@@ -3,15 +3,40 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "UI/Widget.h"
+#include "UObject/WeakObjectPtr.h"
 #include "PhotoPuzzle.generated.h"
 
+class UBoxComponent;
+class UCameraModifier_Photo;
 class UPrimitiveComponent;
 class UImage;
 class UMaterial;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTextBlock;
+class UTexture2D;
 class UUserWidget;
+struct FPhotoFrame;
+struct FSceneView;
+
+struct FPhotoPuzzlePiece
+{
+	UStaticMesh* Mesh = nullptr;
+	TArray<UMaterial*> Materials;
+	FTransform BoxInPhoto;
+	FTransform MeshInBox;
+	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
+};
+
+UCLASS()
+class UPhotoPuzzleFrame : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+};
 
 UCLASS()
 class APhotoPuzzleCharacter : public ACharacter
@@ -41,19 +66,27 @@ public:
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
 
 private:
-	bool CanPlacePhoto() const;
+	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
+	void RebuildPreviews();
+	void UpdatePlacement(APhotoPuzzleCharacter& Character);
+	void PlacePhoto();
 
-	UStaticMeshComponent* PlacementPreview = nullptr;
+	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
+	TArray<FPhotoPuzzlePiece> PhotoPieces;
+	TArray<UStaticMeshComponent*> PlacementPreviews;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
-	UMaterial* PlacedMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
+	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
-	FTransform PreviewTransform;
+	UTexture2D* CapturedTexture = nullptr;
+	FString CaptureStatus;
+	bool bCapturePending = false;
+	bool bPhotoPreviewDirty = false;
 	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
-	bool bPreviewVisible = false;
+	bool bCanPlace = false;
 };
 
 UCLASS()
@@ -72,9 +105,15 @@ class APhotoPuzzlePlatform : public AActor
 
 public:
 	APhotoPuzzlePlatform();
-	void SetPlatformMesh(UStaticMesh* InMesh, UMaterial* InMaterial);
+	void ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece);
+	const UBoxComponent& GetBox() const { return *Box; }
+	const UStaticMeshComponent& GetMesh() const { return *Mesh; }
+
+	UPROPERTY(EditAnywhere)
+	bool bPhotoCaptureTarget = false;
 
 private:
+	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* Mesh = nullptr;
 };
 

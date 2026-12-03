@@ -78,27 +78,39 @@ namespace
 	}
 }
 
+FPhotoFrame FPhotoFrame::Centered(uint32 ScreenWidth, uint32 ScreenHeight, float HeightFraction, float Aspect)
+{
+	const uint32 Height = std::min(ScreenHeight, static_cast<uint32>(ScreenHeight * HeightFraction + 0.5f));
+	const uint32 Width = std::min(ScreenWidth, static_cast<uint32>(Height * Aspect + 0.5f));
+	return { (ScreenWidth - Width) / 2, (ScreenHeight - Height) / 2, Width, Height };
+}
+
 void FPhotoCapture::Request(float FrameHeightFraction, float FrameAspect)
+{
+	Request(FrameHeightFraction, FrameAspect, {});
+}
+
+void FPhotoCapture::Request(float FrameHeightFraction, float FrameAspect, FOnPhotoReady OnReady)
 {
 	bPending = true;
 	PendingFrameHeight = FrameHeightFraction;
 	PendingFrameAspect = FrameAspect;
+	OnPhotoReady = std::move(OnReady);
 }
 
-void FPhotoCapture::ExecutePending(FTexture2D* FinalColor)
+void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& View)
 {
-	if (!bPending || !FinalColor || !FinalColor->GetRawPtr()) return;
+	if (!bPending) return;
 	bPending = false;
-	if (FinalColor->GetFormat() != DXGI_FORMAT_R8G8B8A8_UNORM) return;
+	FOnPhotoReady OnReady = std::move(OnPhotoReady);
+	const auto Fail = [&] { if (OnReady) OnReady(nullptr, View, {}); };
+	if (!FinalColor || !FinalColor->GetRawPtr() || FinalColor->GetFormat() != DXGI_FORMAT_R8G8B8A8_UNORM)
+		return Fail();
 
-	const uint32 ScreenW = FinalColor->GetWidth();
-	const uint32 ScreenH = FinalColor->GetHeight();
-	// 뷰파인더 프레임과 같은 계산이라야 보이는 그대로 찍힌다
-	const uint32 CropH = std::min(ScreenH, static_cast<uint32>(ScreenH * PendingFrameHeight + 0.5f));
-	const uint32 CropW = std::min(ScreenW, static_cast<uint32>(CropH * PendingFrameAspect + 0.5f));
-	const uint32 CropX = (ScreenW - CropW) / 2;
-	const uint32 CropY = (ScreenH - CropH) / 2;
-	if (!CropW || !CropH) return;
+	const FPhotoFrame Frame = FPhotoFrame::Centered(FinalColor->GetWidth(), FinalColor->GetHeight(),
+		PendingFrameHeight, PendingFrameAspect);
+	const auto [CropX, CropY, CropW, CropH] = Frame;
+	if (!CropW || !CropH) return Fail();
 
 	ID3D11Device* Device = FRenderDevice::Get()->GetDevice();
 	ID3D11DeviceContext* Context = FRenderDevice::Get()->GetContext();
@@ -112,7 +124,7 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor)
 	Desc.Usage = D3D11_USAGE_STAGING;
 	Desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
 	ComPtr<ID3D11Texture2D> Staging;
-	if (FAILED(Device->CreateTexture2D(&Desc, nullptr, &Staging))) return;
+	if (FAILED(Device->CreateTexture2D(&Desc, nullptr, &Staging))) return Fail();
 
 	// 자르기는 GPU 복사에서 끝낸다. 화면 전체를 CPU로 가져올 필요가 없다
 	const D3D11_BOX Box{ CropX, CropY, 0, CropX + CropW, CropY + CropH, 1 };
@@ -120,7 +132,7 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor)
 
 	// 셔터 한 번에 한 번만 기다리므로 여기서는 GPU를 기다려도 된다
 	D3D11_MAPPED_SUBRESOURCE Mapped{};
-	if (FAILED(Context->Map(Staging.Get(), 0, D3D11_MAP_READ, 0, &Mapped))) return;
+	if (FAILED(Context->Map(Staging.Get(), 0, D3D11_MAP_READ, 0, &Mapped))) return Fail();
 
 	const uint32 Stride = CropW * 4;
 	std::vector<uint8> Pixels(static_cast<size_t>(Stride) * CropH);
@@ -128,14 +140,29 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor)
 	{
 		uint8* Row = Pixels.data() + static_cast<size_t>(Y) * Stride;
 		memcpy(Row, static_cast<const uint8*>(Mapped.pData) + static_cast<size_t>(Y) * Mapped.RowPitch, Stride);
-		// WIC 인코더 입력은 BGRA이고, 장면 알파는 의미가 없으므로 불투명으로 채운다
+		// The preview uses RGBA. WIC needs BGRA for the original file capture.
 		for (uint32 X = 0; X < CropW; ++X)
 		{
-			std::swap(Row[X * 4], Row[X * 4 + 2]);
+			if (!OnReady)
+				std::swap(Row[X * 4], Row[X * 4 + 2]);
 			Row[X * 4 + 3] = 255;
 		}
 	}
 	Context->Unmap(Staging.Get(), 0);
+
+	if (OnReady)
+	{
+		Desc.Usage = D3D11_USAGE_IMMUTABLE;
+		Desc.CPUAccessFlags = 0;
+		Desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+		auto Resource = std::make_unique<FTexture2D>(Device, Desc, Pixels.data(), Stride);
+		if (!Resource->GetSRV())
+			return Fail();
+		auto* Texture = NewObject<UTexture2D>();
+		Texture->SetResource(std::move(Resource));
+		OnReady(Texture, View, Frame);
+		return;
+	}
 
 	// PNG 압축은 수십 ms가 걸려서, 게임이 멈추지 않게 다른 스레드에서 쓴다
 	std::thread([Pixels = std::move(Pixels), CropW, CropH, Path = MakePhotoPath()]()

@@ -52,6 +52,27 @@
           ]
         },
         {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "PhotoSourcePlatform",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": -1050, "Y": 0, "Z": -14 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 8.9, "Y": 2, "Z": 0.3 }
+                }
+              }
+            }
+          ]
+        },
+        {
           "Class": "APlayerStart",
           "Name": "PlayerStart",
           "Properties": {},
