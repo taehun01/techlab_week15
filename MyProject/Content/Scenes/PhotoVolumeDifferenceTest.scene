@@ -50,7 +50,7 @@
           "Properties": {
             "DebugCutHalfExtent": {
               "X": 60,
-              "Z": 23,
+              "Z": 44,
               "Y": 20
             }
           },
@@ -63,12 +63,12 @@
                 "Transform": {
                   "Location": {
                     "X": 500,
-                    "Z": 165,
+                    "Z": 75,
                     "Y": -240
                   },
                   "Rotation": {
                     "Pitch": 0,
-                    "Yaw": 0,
+                    "Yaw": 15,
                     "Roll": 0
                   },
                   "Scale": {
@@ -145,6 +145,48 @@
                     "Z": 1.3,
                     "Y": 0.5
                   }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "CutFloor",
+          "Properties": {
+            "DebugCutHalfExtent": { "X": 20, "Y": 60, "Z": 60 }
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 1165, "Y": 0, "Z": -25 },
+                  "Rotation": { "Pitch": 0, "Yaw": 8, "Roll": 0 },
+                  "Scale": { "X": 6, "Y": 4, "Z": 0.5 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "FullyRemovedBlock",
+          "Properties": {
+            "DebugCutHalfExtent": { "X": 60, "Y": 60, "Z": 60 }
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 300, "Y": 0, "Z": 60 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 2, "Z": 1.2 }
                 }
               }
             }

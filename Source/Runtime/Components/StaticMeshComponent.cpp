@@ -2,6 +2,7 @@
 #include "StaticMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Render/RenderCommand.h"
+#include "Physics/BodySetup.h"
 
 #include "Engine/PrimitiveSceneProxy.h"
 
@@ -42,10 +43,43 @@ void UStaticMeshComponent::SetStaticMesh(UStaticMesh* InStaticMesh)
 
 	StaticMesh = InStaticMesh;
 	ApplyDefaultCollision();
+	RefreshMeshRenderState();
+	RecreatePhysicsState();
+}
+
+bool UStaticMeshComponent::TrySetStaticMeshWithCollision(UStaticMesh* InStaticMesh, const FName& CollisionProfile)
+{
+	// RecreatePhysicsState retains an existing body if building its replacement fails.
+	UBodySetup* Setup = InStaticMesh && !bEditorIcon ? InStaticMesh->GetBodySetup() : nullptr;
+	if (!Setup || !Setup->HasCollisionGeometry())
+		return false;
+
+	FBodyInstance PreviousSettings;
+	PreviousSettings.CopyBodyInstancePropertiesFrom(BodyInstance);
+	if (!BodyInstance.SetCollisionProfileName(CollisionProfile))
+		return false;
+
+	UStaticMesh* PreviousMesh = StaticMesh;
+	const bool bPreviousDefaultCollision = bUseDefaultCollision;
+	StaticMesh = InStaticMesh;
+	bUseDefaultCollision = false;
+	if (!ShouldCreatePhysicsState() || !RecreatePhysicsState())
+	{
+		StaticMesh = PreviousMesh;
+		bUseDefaultCollision = bPreviousDefaultCollision;
+		BodyInstance.CopyBodyInstancePropertiesFrom(PreviousSettings);
+		return false;
+	}
+
+	RefreshMeshRenderState();
+	return true;
+}
+
+void UStaticMeshComponent::RefreshMeshRenderState()
+{
 	ClearOverrideMaterials();
 	MarkRenderStateDirty();
 	OnTransformDirty();
-	RecreatePhysicsState();
 }
 
 int32 UStaticMeshComponent::GetNumMaterials() const

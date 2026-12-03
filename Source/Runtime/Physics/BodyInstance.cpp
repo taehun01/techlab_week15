@@ -133,6 +133,25 @@ bool FBodyInstance::InitBody(UBodySetup* Setup, const FTransform& Transform, UPr
 	const auto Pose = PhysicsMath::ToPxPose(Transform);
 	const auto Type = ResolveBodyType(Setup, Component);
 
+	const auto ReleaseTriangleMesh = [](physx::PxTriangleMesh* Mesh) { Mesh->release(); };
+	std::unique_ptr<physx::PxTriangleMesh, decltype(ReleaseTriangleMesh)> CookedTriangleMesh(nullptr, ReleaseTriangleMesh);
+	if (Setup->TriangleMeshData)
+	{
+		if (Type != EPhysicsBodyType::Static)
+			return false;
+
+		CookedTriangleMesh.reset(Setup->CreateTriangleMesh(Physics));
+		const physx::PxTriangleMeshGeometry Geometry(CookedTriangleMesh.get(), physx::PxMeshScale(PhysicsMath::ToPx(Scale)));
+		if (!Geometry.isValid())
+			return false;
+
+		FShape Shape;
+		Shape.Geometry.storeAny(Geometry);
+		Shape.Pose = physx::PxTransform(physx::PxIdentity);
+		Shape.ContributesToMass = false;
+		Shapes.push_back(Shape);
+	}
+
 	// PxShape 생성까지 쿠킹 결과의 생성자 참조 보관
 	const auto ReleaseHeightField = [](physx::PxHeightField* Field)
 	{

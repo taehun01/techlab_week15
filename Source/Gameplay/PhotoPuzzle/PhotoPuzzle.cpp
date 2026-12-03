@@ -552,7 +552,7 @@ void APhotoPuzzlePlatform::BeginPlay()
 	Super::BeginPlay();
 	UStaticMesh* Source = Mesh->GetStaticMesh();
 	const FVector Extent = DebugCutHalfExtent;
-	if (!Source || Extent.X <= 0.0f || Extent.Y <= 0.0f || Extent.Z <= 0.0f)
+	if (DebugSourceMesh || !Source || Extent.X <= 0.0f || Extent.Y <= 0.0f || Extent.Z <= 0.0f)
 		return;
 
 	// This PIE fixture uses a box centered at the mesh origin in mesh-local units.
@@ -562,6 +562,9 @@ void APhotoPuzzlePlatform::BeginPlay()
 	int32 CutSlot = INDEX_NONE;
 	const auto Status = SubtractVolumeFromClosedConvexMesh(Source->GetMeshData(), Planes, CaptureClipTolerance,
 		Result, CutSlot);
+	DebugSourceBoxSettings.CopyBodyInstancePropertiesFrom(Box->GetBodyInstance());
+	bDebugBoxUsedDefaultCollision = Box->UsesDefaultCollision();
+	DebugSourceMeshMobility = Mesh->GetMobility();
 	if (Status == EMeshSubtractResult::Removed)
 	{
 		DebugSourceMesh = Source;
@@ -603,9 +606,20 @@ void APhotoPuzzlePlatform::BeginPlay()
 		CutMesh->Materials[CutSlot] = DebugCutMaterial.get();
 	}
 	CutMesh->RebuildRenderData();
+	CutMesh->UseRuntimeTriangleMeshCollision();
+
+	Mesh->SetMobility(EComponentMobility::Static);
+	if (!Mesh->TrySetStaticMeshWithCollision(CutMesh, FName("BlockAll")))
+	{
+		Mesh->SetMobility(DebugSourceMeshMobility);
+		DebugResultMesh.reset();
+		DebugCutMaterial.reset();
+		DebugShellMaterial.reset();
+		KRS_LOG(Warning, "[PhotoPuzzle] Could not register the debug volume subtraction collision");
+		return;
+	}
 	DebugSourceMesh = Source;
-	Mesh->SetStaticMesh(CutMesh);
-	// The fixture's original box would occupy the empty test volume.
+	// Keep the original box live until the replacement body is registered.
 	Box->SetCollisionProfileName(FName("NoCollision"));
 }
 
@@ -613,7 +627,11 @@ void APhotoPuzzlePlatform::EndPlay()
 {
 	if (DebugSourceMesh)
 	{
+		Mesh->SetCollisionProfileName(FName("NoCollision"));
 		Mesh->SetStaticMesh(DebugSourceMesh);
+		Mesh->SetMobility(DebugSourceMeshMobility);
+		Box->GetBodyInstance().CopyBodyInstancePropertiesFrom(DebugSourceBoxSettings);
+		Box->SetUseDefaultCollision(bDebugBoxUsedDefaultCollision);
 		DebugSourceMesh = nullptr;
 		DebugResultMesh.reset();
 		DebugCutMaterial.reset();

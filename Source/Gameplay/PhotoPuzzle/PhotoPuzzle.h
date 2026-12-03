@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "Physics/BodyInstance.h"
 #include "Render/StaticMeshData.h"
 #include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
@@ -151,6 +152,9 @@ private:
 	bool bDebugShowCavity = false;
 
 	UStaticMesh* DebugSourceMesh = nullptr;
+	FBodyInstance DebugSourceBoxSettings;
+	bool bDebugBoxUsedDefaultCollision = false;
+	EComponentMobility DebugSourceMeshMobility = EComponentMobility::Movable;
 	TUniquePtr<UMaterial> DebugShellMaterial;
 	TUniquePtr<UMaterial> DebugCutMaterial;
 	TUniquePtr<UStaticMesh> DebugResultMesh;
