@@ -29,6 +29,26 @@ struct FPhotoPuzzlePiece
 	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
 };
 
+struct FRewindSample
+{
+	float Time = 0.0f;
+	FVector Location;
+	FRotator ControlRotation;
+	bool bGrounded = false;
+};
+
+struct FRewindPhotoEvent
+{
+	float Time = 0.0f;
+	TArray<TWeakObjectPtr<AActor>> Spawned;
+	TArray<FPhotoPuzzlePiece> Pieces;
+	TSharedPtr<UTexture2D> Texture;
+	FVector2 ImageSize = FVector2(300.0f, 188.0f);
+	FString Status;
+	bool bHeld = false;
+	bool bUsed = false;
+};
+
 UCLASS()
 class UPhotoPuzzleFrame : public UWidget
 {
@@ -64,29 +84,51 @@ public:
 	void EndPlay() override;
 	void Tick(float DeltaTime) override;
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
+	void ResetFrameInput() override;
+	bool IsRewinding() const { return bRewinding; }
+	bool StartAutoRewind();
+	void SetRewindEnabled(bool bInEnabled);
 
 private:
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
+	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned);
+	bool StartRewind(bool bAuto, float TargetTime);
+	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void StopRewind();
+	void ApplyPhotoEvent(const FRewindPhotoEvent& Event);
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
+	TArray<FRewindSample> RewindSamples;
+	TArray<FRewindPhotoEvent> RewindEvents;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
-	UTexture2D* CapturedTexture = nullptr;
+	TSharedPtr<UTexture2D> CapturedTexture;
 	FString CaptureStatus;
+	float RecordTime = 0.0f;
+	float SampleAccum = 0.0f;
+	float LastGroundedTime = 0.0f;
+	float RewindTime = 0.0f;
+	float RewindTargetTime = 0.0f;
+	float RewindHoldTime = 0.0f;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
 	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
+	bool bRewindEnabled = true;
+	bool bRewinding = false;
+	bool bAutoRewind = false;
+	bool bHasGroundedSample = false;
 };
 
 UCLASS()
