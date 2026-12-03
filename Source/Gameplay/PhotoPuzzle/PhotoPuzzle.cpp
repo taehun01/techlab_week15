@@ -292,6 +292,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 			Piece.BoxInPhoto = Box.GetTransform().GetRelativeTransform(Anchor);
 			Piece.MeshInBox = Mesh.GetTransform();
 			Piece.BoxExtent = Box.BoxExtent;
+			Piece.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
 			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
 				Piece.Materials.Add(Mesh.GetMaterial(Slot));
 		}
@@ -493,6 +494,8 @@ void APhotoPuzzlePlatform::ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece)
 	Mesh->SetStaticMesh(Piece.Mesh);
 	for (int32 Slot = 0; Slot < Piece.Materials.Num(); ++Slot)
 		Mesh->SetMaterial(Slot, Piece.Materials[Slot]);
+	// 놓은 발판도 원본처럼 다시 찍힐 수 있게 한다 (생성 기본값은 false)
+	bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
 }
 
 APhotoPuzzleExit::APhotoPuzzleExit()

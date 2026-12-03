@@ -27,6 +27,8 @@ struct FPhotoPuzzlePiece
 	FTransform BoxInPhoto;
 	FTransform MeshInBox;
 	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
+	// 놓아서 생긴 발판이 다시 찍힐 수 있는지. 찍은 원본 발판의 bPhotoCaptureTarget을 이어받는다
+	bool bPhotoCaptureTarget = true;
 };
 
 UCLASS()
