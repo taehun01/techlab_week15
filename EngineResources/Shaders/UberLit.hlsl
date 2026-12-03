@@ -530,8 +530,12 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #endif
     }
 
-    Output.LitColor = float4(Albedo * Diffuse + Specular + Emissive.rgb,
-        SurfaceColor.a * BaseColor.a);
+    float3 LitColor = Albedo * Diffuse + Specular + Emissive.rgb;
+#if defined(MATERIAL_RENDER_STYLE_GRAYSCALE)
+    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
+    LitColor = float3(Luminance, Luminance, Luminance);
+#endif
+    Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);
     Output.NormalRoughness = float4(ShadingNormal, 0.8f);
 #endif
     return Output;
