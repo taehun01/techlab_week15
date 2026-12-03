@@ -3,14 +3,14 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
-#include "UI/Widget.h"
+#include "Render/StaticMeshData.h"
+#include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
 #include "PhotoPuzzle.generated.h"
 
 class UBoxComponent;
 class UCameraModifier_Photo;
 class UPrimitiveComponent;
-class UImage;
 class UMaterial;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -27,6 +27,9 @@ struct FPhotoPuzzlePiece
 	FTransform BoxInPhoto;
 	FTransform MeshInBox;
 	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
+	FStaticMeshData CapturedMesh;
+	FMatrix CapturedMeshInPhoto;
+	int32 CutMaterialSlot = INDEX_NONE;
 };
 
 UCLASS()
@@ -35,7 +38,29 @@ class UPhotoPuzzleFrame : public UWidget
 	GENERATED_BODY()
 
 public:
+	UPhotoPuzzleFrame();
 	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	float FilmAspect;
+};
+
+UCLASS()
+class UPhotoPuzzleImage : public UImage
+{
+	GENERATED_BODY()
+
+public:
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void SetMeshOverlay(const TArray<FPhotoPuzzlePiece>& Pieces, const FMatrix& PhotoToClip);
+	void ToggleMeshOverlay() { bShowMeshOverlay = !bShowMeshOverlay; }
+
+private:
+	struct FOverlayTriangle
+	{
+		FVector2 Points[3];
+		bool bCut;
+	};
+	TArray<FOverlayTriangle> OverlayTriangles;
+	bool bShowMeshOverlay = false;
 };
 
 UCLASS()
@@ -78,7 +103,7 @@ private:
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
-	UImage* PhotoImage = nullptr;
+	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
 	UTexture2D* CapturedTexture = nullptr;
 	FString CaptureStatus;
@@ -87,6 +112,9 @@ private:
 	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
+
+	UPROPERTY(EditAnywhere)
+	float CaptureMaxDepth = 2000.0f;
 };
 
 UCLASS()
