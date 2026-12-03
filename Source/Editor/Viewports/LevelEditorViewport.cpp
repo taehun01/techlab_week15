@@ -282,6 +282,8 @@ void FLevelEditorViewportClient::Draw(const FSceneView* View, FScenePassCallback
 			// 선택한 물리 형상은 별도 배치로 깊이 검사를 끄고 그려 메시 표면에 묻히지 않게 한다.
 			LineBatcher->BeginFrame();
 			DrawSelectedMeshPhysics(GetWorld(), LineBatcher, Gizmo, Outline);
+			// 게임플레이 코드가 이번 프레임에 넣은 디버그 선 (UWorld::AddDebugLine). SIE에서 보인다
+			GetWorld()->AppendDebugLines(*LineBatcher);
 			// 실행 중 물리 바디·관절. 스킨 메시 안쪽 바디(래그돌)도 보이도록 깊이 검사 없이 그린다.
 			if (Settings.ShowFlags.PhysicsBodies || Settings.ShowFlags.PhysicsConstraints)
 				DrawPhysicsDebug(GetWorld(), LineBatcher, Settings.ShowFlags.PhysicsBodies, Settings.ShowFlags.PhysicsConstraints);

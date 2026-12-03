@@ -34,6 +34,14 @@ public:
 	void SetEditorIcon(bool IsEditorIcon) { bEditorIcon = IsEditorIcon; }
 	bool CanEverAffectNavigation() const { return bCanEverAffectNavigation; }
 
+	// 사진 촬영 설정 (Gameplay/PhotoCapture)
+	// [Camera] 끄면 사진에 담기지 않는다. 플레이어·카메라·손·UI 같은 것
+	UPROPERTY(EditAnywhere)
+	bool bPhotoCapture = true;
+	// [Slice] 끄면 사진 테두리에 걸쳐도 잘리지 않는다. 배터리 같은 퍼즐 물체. 중심이 사진 안이면 통째로 담는다
+	UPROPERTY(EditAnywhere)
+	bool bPhotoSlice = true;
+
 private:
 	UPROPERTY(EditAnywhere)
 	UStaticMesh* StaticMesh = nullptr;

@@ -60,45 +60,6 @@ FTransform PlaceBox(const FTransform& Piece, const FTransform& Anchor)
 		Anchor.Location + Anchor.Rotation.RotateVector(Piece.Location), Piece.Scale);
 }
 
-UPrimitiveComponent* TracePhotoRay(UWorld& World, const FSceneView& View, const FVector& Point)
-{
-	const FVector Direction = (Point - View.ViewLocation).GetSafeNormal();
-	const float Forward = FVector::Dot(Direction, View.ViewForward);
-	if (Forward <= 0.0f)
-		return nullptr;
-	const FRay Ray{View.ViewLocation + Direction * (View.NearClip / Forward), Direction};
-	FHitResult Hit;
-	if (World.LineTraceSingle(Ray, Hit) && Hit.Distance <= (View.FarClip - View.NearClip) / Forward)
-		return Hit.GetComponent();
-	return nullptr;
-}
-
-bool HasVisiblePhotoSample(UWorld& World, const FSceneView& View, const FPhotoFrame& Frame,
-	const UStaticMeshComponent& Mesh)
-{
-	const FBox Bounds = Mesh.CalcLocalBounds();
-	const FVector Center = (Bounds.Min + Bounds.Max) * 0.5f;
-	const FVector Extent = (Bounds.Max - Bounds.Min) * 0.45f;
-	const FMatrix ToWorld = Mesh.GetWorldMatrix();
-	// Include the center, corners, edges and faces, inset so grazing rays hit the mesh.
-	for (int32 X = -1; X <= 1; ++X)
-		for (int32 Y = -1; Y <= 1; ++Y)
-			for (int32 Z = -1; Z <= 1; ++Z)
-			{
-				const FVector Point = ToWorld.TransformPosition(Center + FVector(X * Extent.X, Y * Extent.Y, Z * Extent.Z));
-				const FVector4 Clip = View.ViewProjectionMatrix.TransformFVector4(FVector4(Point.X, Point.Y, Point.Z, 1));
-				if (Clip.W <= 0 || Clip.Z < 0 || Clip.Z > Clip.W)
-					continue;
-				const float PixelX = (0.5f + 0.5f * Clip.X / Clip.W) * View.ViewRect.Width;
-				const float PixelY = (0.5f - 0.5f * Clip.Y / Clip.W) * View.ViewRect.Height;
-				if (PixelX >= Frame.X && PixelX < Frame.X + Frame.Width &&
-					PixelY >= Frame.Y && PixelY < Frame.Y + Frame.Height &&
-					TracePhotoRay(World, View, Point) == &Mesh)
-					return true;
-			}
-	return false;
-}
-
 UMaterial* MakePhotoMaterial(const FVector4& Color, EMaterialBlendMode BlendMode)
 {
 	const auto* Base = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial");
@@ -241,21 +202,20 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	}
 
 	UWorld& World = *GetWorld();
+
+	// (1) 사진 프레임 Frustum으로 모든 물체를 내부/걸침/밖으로 판정해 저장한다. 플레이어와 이 컨트롤러는 제외
+	const FCaptureCameraState CameraState = CameraCapture::BuildCameraState(View, Frame, PhotoNear, PhotoFar);
+	LastCameraCapture = CameraCapture::Capture(World, CameraState, { GetPawn(), this });
+	bHasCameraCapture = true;
+	CameraCapture::LogCapture(LastCameraCapture);
+
 	TArray<FPhotoPuzzlePiece> Pieces;
 	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation.Yaw, true);
 
 	// Sample the crop itself for nearby boxes whose bounds extend beyond the frame.
-	TArray<const UPrimitiveComponent*> FrameHits;
-	const FMatrix InvViewProjection = View.ViewProjectionMatrix.Inverse();
-	for (float Y : { 0.1f, 0.5f, 0.9f })
-		for (float X : { 0.1f, 0.5f, 0.9f })
-		{
-			const float NdcX = 2.0f * (Frame.X + X * Frame.Width) / View.ViewRect.Width - 1.0f;
-			const float NdcY = 1.0f - 2.0f * (Frame.Y + Y * Frame.Height) / View.ViewRect.Height;
-			const FVector4 Point = InvViewProjection.TransformFVector4(FVector4(NdcX, NdcY, 0.5f, 1.0f));
-			if (auto* Hit = TracePhotoRay(World, View, FVector(Point.X, Point.Y, Point.Z) / Point.W))
-				FrameHits.AddUnique(Hit);
-		}
+	// 가시성 판정은 CameraCapture로 옮겼다. 화면 Near/Far 그대로 써서 기존 동작과 같다
+	const FCaptureCameraState ViewState = CameraCapture::BuildCameraState(View, Frame, View.NearClip, View.FarClip);
+	const TArray<const UPrimitiveComponent*> FrameHits = CameraCapture::TraceFrameGrid(World, ViewState, 3);
 
 	for (ULevel* Level : World.GetLevels())
 		for (AActor* Actor : Level->GetActors())
@@ -267,7 +227,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 			const UStaticMeshComponent& Mesh = Platform->GetMesh();
 			const UBoxComponent& Box = Platform->GetBox();
 			if (!Mesh.GetStaticMesh() || !Mesh.IsShown(true) ||
-				(!FrameHits.Contains(&Mesh) && !HasVisiblePhotoSample(World, View, Frame, Mesh)))
+				(!FrameHits.Contains(&Mesh) && !CameraCapture::HasVisibleSample(World, ViewState, Mesh)))
 				continue;
 
 			FPhotoPuzzlePiece& Piece = Pieces.Emplace_GetRef();
@@ -377,6 +337,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (bHasCameraCapture && bDrawCameraCaptureDebug)
+		CameraCapture::DrawDebug(*GetWorld(), LastCameraCapture);
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
 	const bool bPreviewVisible = bPhotoHeld && Character;
 	if (bPreviewVisible)

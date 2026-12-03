@@ -56,6 +56,19 @@ public:
 	TUniquePtr<FLineBatcher> LineBatcher;
 	TUniquePtr<FTriangleBatcher> TriangleBatcher;
 
+	// 게임플레이 코드가 이번 프레임에만 그릴 디버그 선. Tick을 시작할 때 비우므로 계속 보이려면 매 Tick 다시 넣는다.
+	// PIE 게임 화면과 레벨 에디터 뷰포트가 깊이 검사 없이(항상 위에) 그린다.
+	struct FDebugLine
+	{
+		FVector A;
+		FVector B;
+		FVector4 Color;
+	};
+	void AddDebugLine(const FVector& A, const FVector& B, const FVector4& Color) { DebugLines.Add({A, B, Color}); }
+	const TArray<FDebugLine>& GetDebugLines() const { return DebugLines; }
+	// DebugLines를 LineBatcher에 넣는다. BeginFrame과 OnRender는 부르는 쪽이 한다
+	void AppendDebugLines(FLineBatcher& Lines) const;
+
 	/*UPrimitiveComponent* SpawnPrimitive(FClass* Class);*/
 	AActor* DuplicateActor(AActor* Source);
 	AActor* SpawnActor(UClass* Class, FName InName = NAME_None, const FTransform* Transform = nullptr);
@@ -229,6 +242,7 @@ public:
 	FURL URL;
 
 private:
+	TArray<FDebugLine> DebugLines;
 	// UPROPERTY가 아니므로 PIE 복제 시 원본 씬 포인터를 복사하지 않는다.
 	// 다른 월드 멤버보다 나중에 파괴되도록 먼저 선언한다.
 	TUniquePtr<FPhysScene> PhysicsScene;

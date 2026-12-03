@@ -2480,6 +2480,16 @@ void UEditorEngine::DrawPIEDebug(UWorld* World, const FMatrix& ViewProjection)
 		LineBatcher->OnRender(ViewProjection);
 	}
 
+	// 게임플레이 코드가 이번 프레임에 넣은 디버그 선 (UWorld::AddDebugLine)
+	if (!World->GetDebugLines().IsEmpty())
+	{
+		LineBatcher->BeginFrame();
+		World->AppendDebugLines(*LineBatcher);
+		LineBatcher->SetDepthTest(false);
+		LineBatcher->OnRender(ViewProjection);
+		LineBatcher->SetDepthTest(true);
+	}
+
 	if (Settings.ShowFlags.RootBone)
 	{
 		LineBatcher->BeginFrame();

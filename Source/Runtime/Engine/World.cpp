@@ -237,6 +237,9 @@ void UWorld::Tick(float RealDeltaTime)
 {
 	bIsTicking = true;
 
+	// 지난 프레임의 디버그 선은 지운다. 액터가 이번 Tick에 다시 넣는다
+	DebugLines.Reset();
+
 	// Hit Stop 시간 흐름
 	if (HitStopTimeRemaining > 0.0f)
 	{
@@ -1678,4 +1681,10 @@ void UWorld::TickCloth(float DeltaTime)
 
 		Entry.Component->SetClothPositions(Results);
 	}
+}
+
+void UWorld::AppendDebugLines(FLineBatcher& Lines) const
+{
+	for (const FDebugLine& Line : DebugLines)
+		Lines.AddLine(Line.A, Line.B, Line.Color);
 }

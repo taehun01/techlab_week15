@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "Gameplay/PhotoCapture/CameraCapture.h"
 #include "UI/Widget.h"
 #include "UObject/WeakObjectPtr.h"
 #include "PhotoPuzzle.generated.h"
@@ -65,6 +66,17 @@ public:
 	void Tick(float DeltaTime) override;
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
 
+	// 사진용 Frustum의 Near/Far (카메라 전방 기준 cm). 사진에 담길 깊이 범위다
+	UPROPERTY(EditAnywhere)
+	float PhotoNear = 30.0f;
+	UPROPERTY(EditAnywhere)
+	float PhotoFar = 3000.0f;
+	// 마지막 촬영의 Frustum과 판정 결과를 디버그 선으로 계속 보여 준다
+	UPROPERTY(EditAnywhere)
+	bool bDrawCameraCaptureDebug = true;
+
+	const FCameraCapture* GetLastCameraCapture() const { return bHasCameraCapture ? &LastCameraCapture : nullptr; }
+
 private:
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void RebuildPreviews();
@@ -87,6 +99,10 @@ private:
 	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
+
+	// (1) 단계 판정 결과. 아직 배치에는 쓰지 않고 디버그·로그로만 확인한다
+	FCameraCapture LastCameraCapture;
+	bool bHasCameraCapture = false;
 };
 
 UCLASS()
