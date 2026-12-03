@@ -87,6 +87,11 @@ private:
 	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
+
+	// 찍은 사진 앵커의 pitch·yaw·roll을 이 각도(도) 단위로 끊는다. 0이면 보는 각도 그대로 놓는다 (기본).
+	// 끊으면 경계 근처에서 같은 시점이어도 한 단계 어긋나고, 눈을 중심으로 회전해 먼 조각이 크게 튄다
+	UPROPERTY(EditAnywhere)
+	float PlacementAngleSnap = 0.0f;
 };
 
 UCLASS()

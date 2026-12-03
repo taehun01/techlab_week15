@@ -45,13 +45,30 @@ float Snap(float Value, float Grid)
 	return std::round(Value / Grid) * Grid;
 }
 
-FTransform GetPhotoAnchor(const FVector& Eye, float Yaw, bool bCaptured)
+// AngleSnap <= 0 이면 각도를 끊지 않는다
+float SnapAngle(float Degrees, float AngleSnap)
 {
-	const FQuat Rotation = FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion();
-	// Captured pieces retain their offsets around the camera on an upright placement grid.
-	const FVector Origin = bCaptured ? Eye : Eye + FRotator(0, Yaw, 0).Quaternion().GetForwardVector() * 575.0f;
-	return FTransform(Rotation, FVector(Snap(Origin.X, PlacementGrid), Snap(Origin.Y, PlacementGrid),
-		bCaptured ? Snap(Origin.Z, 10.0f) : 0.0f));
+	return AngleSnap > 0.0f ? Snap(Degrees, AngleSnap) : Degrees;
+}
+
+// 사진 조각의 기준 좌표계. 찍을 때와 놓을 때 반드시 같은 함수로 만들어야
+// "놓을 월드 행렬 = 조각의 앵커 상대 행렬 x 지금 앵커" 가 찍은 모양 그대로 재현된다
+FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, bool bCaptured, float AngleSnap)
+{
+	if (!bCaptured)
+	{
+		// 준비된 사진(다리)은 레벨 설계에 맞춰 눈앞 바닥에 수평으로, 15도·격자 단위로 놓는다
+		const float Yaw = ViewRotation.Yaw;
+		const FVector Origin = Eye + FRotator(0, Yaw, 0).Quaternion().GetForwardVector() * 575.0f;
+		return FTransform(FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion(),
+			FVector(Snap(Origin.X, PlacementGrid), Snap(Origin.Y, PlacementGrid), 0.0f));
+	}
+
+	// 찍은 사진은 카메라 시점(위치, pitch, yaw, roll) 그대로 따라간다.
+	// 위치는 끊지 않는다. 끊으면 같은 시점에서도 사진 전체가 격자만큼 밀린다
+	const FRotator Rotation(SnapAngle(ViewRotation.Pitch, AngleSnap), SnapAngle(ViewRotation.Yaw, AngleSnap),
+		SnapAngle(ViewRotation.Roll, AngleSnap));
+	return FTransform(Rotation.Quaternion(), Eye);
 }
 
 FTransform PlaceBox(const FTransform& Piece, const FTransform& Anchor)
@@ -242,7 +259,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 
 	UWorld& World = *GetWorld();
 	TArray<FPhotoPuzzlePiece> Pieces;
-	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation.Yaw, true);
+	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation, true, PlacementAngleSnap);
 
 	// Sample the crop itself for nearby boxes whose bounds extend beyond the frame.
 	TArray<const UPrimitiveComponent*> FrameHits;
@@ -329,7 +346,7 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 {
 	FMinimalViewInfo View;
 	Character.CalcCamera(0.0f, View);
-	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation.Yaw, CapturedTexture != nullptr);
+	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr, PlacementAngleSnap);
 	bCanPlace = !PhotoPieces.IsEmpty();
 	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
 	{
