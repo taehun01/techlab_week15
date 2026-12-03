@@ -36,6 +36,10 @@ void FLineBatcher::BuildVertexBuffer()
 {
 	for (TObjectIterator<UPrimitiveComponent> Itr; Itr; ++Itr)
 	{
+		// 이터레이터는 프리뷰 월드까지 돌기 때문에 이 배처의 월드만 그린다.
+		if (Itr->GetWorld() != World)
+			continue;
+
 		// 로컬 AABB와 월드 행렬을 그대로 넘기고 변환은 AddOrientedBox가 한다.
 		// (월드 행렬이어야 부모에 붙은 컴포넌트도 제자리에 그려진다)
 		AddOrientedBox(

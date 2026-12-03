@@ -946,15 +946,13 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 	// 측정값은 몇 프레임 전 것이라 그래프를 짜는 지금 CPU에서 적응시켜도 된다
 	const float AdaptedEV100 = (PP.bAutoExposure && Meter) ? Meter->UpdateAdaptedEV100(ExposureViewKey, PP, ExposureDisplayGamma) : 0.0f;
 	const float CameraExposure = PP.GetExposureScale(AdaptedEV100);
-	// 노출 기능을 켠 카메라만 필름 곡선을 쓴다. 꺼져 있으면 기존 화면(잘라내기)과 똑같다
-	const bool bFilmic = PP.NeedsExposureMeter();
 
 	FRenderGraphRasterPassDesc ToneMap{};
 	ToneMap.Name = "ToneMap";
 	ToneMap.ReadTextures = {FinalColor};
 	ToneMap.ColorAttachments = {{SceneColor, ERenderGraphLoadAction::Clear, {0.0f, 0.0f, 0.0f, 1.0f}}};
 	if (!Graph.AddRasterPass(std::move(ToneMap), [this, Renderer, bGamma = Options.bGammaCorrection, DisplayGamma = Options.DisplayGamma,
-	                                              ExposureEV = Options.ExposureCompensation, CameraExposure, bFilmic]
+	                                              ExposureEV = Options.ExposureCompensation, CameraExposure]
 	                         {
 			if (bCorePassSucceeded)
 			{
@@ -966,7 +964,6 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 					Data.bGammaCorretion = bGamma ? 1.0f : 0.0f;
 					// 슬라이더는 스톱 단위라 배율로 바꿔 넘긴다. 에디터 보정(EV)은 카메라 노출 위에 한 번 더 얹는다 (UE Exposure Compensation)
 					Data.Exposure = std::exp2(ExposureEV) * CameraExposure;
-					Data.bFilmic = bFilmic ? 1.0f : 0.0f;
 					FConstantBuffer* Constants = Renderer->GetToneMapConstants();
 					RenderCommand::UpdateBufferData(Constants, &Data, sizeof(Data));
 
