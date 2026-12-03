@@ -44,7 +44,7 @@ namespace
 
 	bool BuildBatch(FMeshDrawBatch& Batch, const FVertexFactory* VertexFactory,
 	                UMaterial* Material, EMeshPassType Pass, const FSceneView& View, ELightingModel LightingModel,
-	                const void* OverrideParams = nullptr, uint32 OverrideSize = 0)
+	                bool bStaticMesh, const void* OverrideParams = nullptr, uint32 OverrideSize = 0)
 	{
 		if (!VertexFactory || !VertexFactory->IsValid() || !Material)
 			return false;
@@ -88,8 +88,10 @@ namespace
 			// 뷰포트가 전역 Unlit이거나 머티리얼 자체가 Unlit이면 Unlit 셰이더 사용
 			const ELightingModel EffectiveLighting =
 			    (LightingModel == ELightingModel::Unlit || Material->IsUnlit()) ? ELightingModel::Unlit : LightingModel;
+			const EMaterialRenderStyle RenderStyle = bStaticMesh && VFType == EVertexFactoryType::Local
+			    ? Material->RenderStyle : EMaterialRenderStyle::Default;
 			FShaderProgram* Shader = bWorldNormal ? (Base ? Base->Shader : nullptr)
-			                                      : FRenderResourceManager::GetForwardShaderProgram(EffectiveLighting);
+			                                      : FRenderResourceManager::GetForwardShaderProgram(EffectiveLighting, RenderStyle);
 			if (!Base || !Shader || !Shader->VertexShader || !Shader->PixelShader)
 				return false;
 			Batch.Pipeline = *Base;
@@ -351,7 +353,7 @@ bool FMeshPassProcessor::Build(const FSceneView& View, const FRenderQueue& Queue
 		for (const FStaticDrawGroup* Group : Groups)
 		{
 			FMeshDrawBatch Batch; // Render에게 전달하는 최종 구조체
-			if (!BuildBatch(Batch, Group->Mesh->GetVertexFactory(), Group->Material, Pass, View, LightingModel))
+			if (!BuildBatch(Batch, Group->Mesh->GetVertexFactory(), Group->Material, Pass, View, LightingModel, true))
 				return false;
 			if (!ApplyVertexFactory(Batch))
 				continue;
@@ -385,7 +387,7 @@ bool FMeshPassProcessor::Build(const FSceneView& View, const FRenderQueue& Queue
 		FMeshDrawBatch Batch;
 		Batch.LandscapeLODParams = Packet.LandscapeLODParams;
 		if (!BuildBatch(Batch, GetPacketVertexFactory(Packet), Packet.Material, Pass, View,
-		                LightingModel, Packet.MaterialParamData, Packet.MaterialParamDataSize))
+		                LightingModel, Packet.Mesh != nullptr, Packet.MaterialParamData, Packet.MaterialParamDataSize))
 			return false;
 		if (!ApplyVertexFactory(Batch))
 			continue;

@@ -1,13 +1,19 @@
 #include "EnginePCH.h"
 #include "RenderResourceManager.h"
 
+#include "Material.h"
 #include "RenderCommand.h"
 
 #include "RenderUtil.h"
 #include "Core/Misc/Paths.h"
-#include <cstring>
 #include <fstream>
 #include <iterator>
+
+namespace
+{
+	constexpr char UberLitPath[] = "EngineResources/Shaders/UberLit.hlsl";
+	constexpr char GrayscaleMacro[] = "MATERIAL_RENDER_STYLE_GRAYSCALE";
+}
 
 struct FPipelineTableEntry
 {
@@ -34,8 +40,8 @@ constexpr FPipelineTableEntry PipelineTable[] =
         {EPSOType::ToneMap, "EngineResources/Shaders/ToneMapShader.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::Opaque, EDepthStencilState::Disabled},
         {EPSOType::Reserved_13, nullptr, EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::Opaque, EDepthStencilState::Default},
         {EPSOType::Billboard, "EngineResources/Shaders/BillboardShader.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::Opaque, EDepthStencilState::Default},
-        {EPSOType::StaticMesh_Forward, "EngineResources/Shaders/UberLit.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidBack, EBlendState::Opaque, EDepthStencilState::Default},
-        {EPSOType::StaticMesh_WorldNormal, "EngineResources/Shaders/UberLit.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidBack, EBlendState::Opaque, EDepthStencilState::Default},
+        {EPSOType::StaticMesh_Forward, UberLitPath, EPrimitiveTopology::TriangleList, ERasterizerState::SolidBack, EBlendState::Opaque, EDepthStencilState::Default},
+        {EPSOType::StaticMesh_WorldNormal, UberLitPath, EPrimitiveTopology::TriangleList, ERasterizerState::SolidBack, EBlendState::Opaque, EDepthStencilState::Default},
         {EPSOType::StaticMesh_DepthOnly, "EngineResources/Shaders/DepthPrepass.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidBack, EBlendState::NoColorWrite, EDepthStencilState::Default},
         {EPSOType::StaticMesh_LightShadow, "EngineResources/Shaders/DepthPrepass.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::LightShadow, EBlendState::NoColorWrite, EDepthStencilState::Default},
         {EPSOType::LightCullingDebug, "EngineResources/Shaders/LightCullingDebug.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::AlphaBlend, EDepthStencilState::Disabled},
@@ -72,18 +78,25 @@ void FRenderResourceManager::InitPipelineStates()
 		State->BlendState = Entry.BlendState;
 		State->DepthStencilState = Entry.DepthStencilState;
 	}
-	const char* Names[] = {"LIGHTING_MODEL_GOURAUD", "LIGHTING_MODEL_LAMBERT", "LIGHTING_MODEL_PHONG", "LIGHTING_MODEL_UNLIT", "VIEW_MODE_WORLD_NORMAL"};
+	const char* Names[] = {"LIGHTING_MODEL_GOURAUD", "LIGHTING_MODEL_LAMBERT", "LIGHTING_MODEL_PHONG", "LIGHTING_MODEL_UNLIT"};
 	for (const char* Name : Names)
 	{
-		const FString Path = "EngineResources/Shaders/UberLit.hlsl";
-		const FString Key = Path + "#" + Name;
-		CompileVertexFactoryVariants(Path, Key, Name);
-		if (std::strcmp(Name, "VIEW_MODE_WORLD_NORMAL") == 0)
-			PipelineStateMap[EPSOType::StaticMesh_WorldNormal]->Shader = FindShaderProgram(Key);
+		const FString Key = FString(UberLitPath) + "#" + Name;
+		CompileVertexFactoryVariants(UberLitPath, Key, Name);
+		CompileGrayscaleForwardShader(Key, Name);
 	}
+
+	const FString WorldNormalKey = FString(UberLitPath) + "#VIEW_MODE_WORLD_NORMAL";
+	CompileVertexFactoryVariants(UberLitPath, WorldNormalKey, "VIEW_MODE_WORLD_NORMAL");
+	PipelineStateMap[EPSOType::StaticMesh_WorldNormal]->Shader = FindShaderProgram(WorldNormalKey);
 }
 
 FShaderProgram* FRenderResourceManager::GetForwardShaderProgram(ELightingModel Model)
+{
+	return GetForwardShaderProgram(Model, EMaterialRenderStyle::Default);
+}
+
+FShaderProgram* FRenderResourceManager::GetForwardShaderProgram(ELightingModel Model, EMaterialRenderStyle RenderStyle)
 {
 	const char* Name = "LIGHTING_MODEL_LAMBERT";
 	switch (Model)
@@ -100,10 +113,47 @@ FShaderProgram* FRenderResourceManager::GetForwardShaderProgram(ELightingModel M
 	default:
 		break;
 	}
-	const FString Key = FString("EngineResources/Shaders/UberLit.hlsl#") + Name;
-	if (auto* Found = Get().ShaderProgramMap.Find(Key))
-		return Found->get();
-	return nullptr;
+	const FString Key = FString(UberLitPath) + "#" + Name;
+	if (RenderStyle == EMaterialRenderStyle::Grayscale)
+	{
+		if (FShaderProgram* Grayscale = FindShaderProgram(Key + "#" + GrayscaleMacro))
+			return Grayscale;
+	}
+	return FindShaderProgram(Key);
+}
+
+void FRenderResourceManager::CompileGrayscaleForwardShader(const FString& BaseKey, const char* LightingMacro)
+{
+	FShaderProgram* Base = FindShaderProgram(BaseKey);
+	if (!Base)
+		return;
+
+	const D3D_SHADER_MACRO Defines[] = {
+	    {LightingMacro, "1"},
+	    {GetVertexFactoryTypeInfo(EVertexFactoryType::Local).Define, "1"},
+	    {GrayscaleMacro, "1"},
+	    {nullptr, nullptr},
+	};
+	FString PSCSOPath;
+	const FShaderByteCode PSCode = RenderUtil::GetOrCompile(UberLitPath, "mainPS", EShaderType::Pixel, PSCSOPath, Defines);
+	if (!PSCode.IsValid())
+	{
+		KRS_LOG(Error, "[Shader] grayscale pixel shader compile failed: {}", BaseKey);
+		return;
+	}
+	TUniquePtr<FPixelShader> PS = RenderCommand::CreatePixelShader(PSCode);
+	if (!PS || !PS->IsValid())
+	{
+		KRS_LOG(Error, "[Shader] grayscale pixel shader create failed: {}", BaseKey);
+		return;
+	}
+
+	FPixelShader* PSRaw = PS.get();
+	PixelShaderMap[PSCSOPath] = std::move(PS);
+	const FString Key = BaseKey + "#" + GrayscaleMacro;
+	ShaderProgramMap[Key] = MakeUnique<FShaderProgram>(Base->VertexShader, PSRaw);
+	ShaderProgramMap[Key]->Name = Key;
+	ShaderProgramMap[Key]->bUsesVertexFactory = Base->bUsesVertexFactory;
 }
 
 FPipelineState* FRenderResourceManager::GetPSO(const EPSOType& InType)
