@@ -6,6 +6,12 @@
 #include "PhotoPuzzle.generated.h"
 
 class UPrimitiveComponent;
+class UImage;
+class UMaterial;
+class UStaticMesh;
+class UStaticMeshComponent;
+class UTextBlock;
+class UUserWidget;
 
 UCLASS()
 class APhotoPuzzleCharacter : public ACharacter
@@ -29,7 +35,25 @@ class APhotoPuzzlePlayerController : public APlayerController
 
 public:
 	APhotoPuzzlePlayerController();
+	void BeginPlay() override;
+	void EndPlay() override;
+	void Tick(float DeltaTime) override;
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
+
+private:
+	bool CanPlacePhoto() const;
+
+	UStaticMeshComponent* PlacementPreview = nullptr;
+	UMaterial* ValidPreviewMaterial = nullptr;
+	UMaterial* BlockedPreviewMaterial = nullptr;
+	UMaterial* PlacedMaterial = nullptr;
+	UUserWidget* PhotoHUD = nullptr;
+	UImage* PhotoImage = nullptr;
+	UTextBlock* PhotoPrompt = nullptr;
+	FTransform PreviewTransform;
+	bool bPhotoHeld = false;
+	bool bPhotoUsed = false;
+	bool bPreviewVisible = false;
 };
 
 UCLASS()
@@ -48,6 +72,10 @@ class APhotoPuzzlePlatform : public AActor
 
 public:
 	APhotoPuzzlePlatform();
+	void SetPlatformMesh(UStaticMesh* InMesh, UMaterial* InMaterial);
+
+private:
+	UStaticMeshComponent* Mesh = nullptr;
 };
 
 UCLASS()
