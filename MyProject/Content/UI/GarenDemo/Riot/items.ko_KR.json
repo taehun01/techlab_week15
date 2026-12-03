@@ -1,0 +1,259 @@
+{
+  "Version": "16.23.1",
+  "Source": "https://ddragon.leagueoflegends.com",
+  "Items": {
+    "1036": {
+      "name": "롱소드",
+      "description": "<mainText><stats>공격력 <attention>10</attention></stats><br><br></mainText>",
+      "colloq": ";long;sword",
+      "plaintext": "공격력이 약간 증가합니다.",
+      "into": [
+        "1053",
+        "4003",
+        "6701",
+        "2015",
+        "2019",
+        "2021",
+        "3077",
+        "6670",
+        "3133",
+        "2517",
+        "323004",
+        "3142",
+        "3004",
+        "2523",
+        "3032",
+        "3035",
+        "3044",
+        "3051",
+        "3155",
+        "6690",
+        "3123",
+        "3134",
+        "6699",
+        "6671",
+        "6692"
+      ],
+      "image": {
+        "full": "1036.png",
+        "sprite": "item0.png",
+        "group": "item",
+        "x": 96,
+        "y": 48,
+        "w": 48,
+        "h": 48
+      },
+      "gold": {
+        "base": 350,
+        "purchasable": true,
+        "total": 350,
+        "sell": 245
+      },
+      "tags": [
+        "Damage",
+        "Lane"
+      ],
+      "maps": {
+        "11": true,
+        "12": true,
+        "22": false,
+        "30": false,
+        "453": true
+      },
+      "stats": {
+        "FlatPhysicalDamageMod": 10
+      }
+    },
+    "1028": {
+      "name": "루비 수정",
+      "description": "<mainText><stats>체력 <attention>150</attention></stats><br><br></mainText>",
+      "colloq": ";ruby;crystal;red",
+      "plaintext": "체력이 증가합니다.",
+      "into": [
+        "3742",
+        "1011",
+        "3068",
+        "2021",
+        "323222",
+        "323075",
+        "326617",
+        "323107",
+        "3012",
+        "3147",
+        "3067",
+        "3211",
+        "2502",
+        "322526",
+        "2526",
+        "3023",
+        "3044",
+        "3053",
+        "3066",
+        "3075",
+        "3152",
+        "3161",
+        "3801",
+        "3803",
+        "4401",
+        "4635",
+        "6035",
+        "6660",
+        "6662"
+      ],
+      "image": {
+        "full": "1028.png",
+        "sprite": "item0.png",
+        "group": "item",
+        "x": 336,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "gold": {
+        "base": 400,
+        "purchasable": true,
+        "total": 400,
+        "sell": 280
+      },
+      "tags": [
+        "Health"
+      ],
+      "maps": {
+        "11": true,
+        "12": true,
+        "22": false,
+        "30": false,
+        "453": true
+      },
+      "stats": {
+        "FlatHPPoolMod": 150
+      }
+    },
+    "1001": {
+      "name": "장화",
+      "description": "<mainText><stats>이동 속도 <attention>25</attention></stats><br><br></mainText>",
+      "colloq": ";똥신;boots;speed",
+      "plaintext": "이동 속도가 약간 증가합니다.",
+      "into": [
+        "3005",
+        "3047",
+        "3008",
+        "3006",
+        "3009",
+        "3010",
+        "3020",
+        "3111",
+        "3117",
+        "3158"
+      ],
+      "image": {
+        "full": "1001.png",
+        "sprite": "item0.png",
+        "group": "item",
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "gold": {
+        "base": 300,
+        "purchasable": true,
+        "total": 300,
+        "sell": 210
+      },
+      "tags": [
+        "Boots"
+      ],
+      "maps": {
+        "11": true,
+        "12": true,
+        "22": false,
+        "30": false,
+        "453": true
+      },
+      "stats": {
+        "FlatMovementSpeedMod": 25
+      }
+    },
+    "1054": {
+      "name": "도란의 방패",
+      "description": "<mainText><stats>체력 <attention>110</attention></stats><br><br><passive>인내의 집중력</passive><br>5초마다 <healing>체력을 4</healing> 회복합니다. <br>챔피언에게 피해를 입으면 8초 동안 <healing>체력</healing>을 회복합니다.<br><br><passive>도움의 손길</passive><br>미니언에게 기본 공격 시 <physicalDamage>5의 추가 물리 피해</physicalDamage>를 입힙니다.</mainText>",
+      "colloq": ";도란실드;doran's;shield;dshield",
+      "plaintext": "방어에 특화된 시작 아이템입니다.",
+      "image": {
+        "full": "1054.png",
+        "sprite": "item0.png",
+        "group": "item",
+        "x": 48,
+        "y": 96,
+        "w": 48,
+        "h": 48
+      },
+      "gold": {
+        "base": 450,
+        "purchasable": true,
+        "total": 450,
+        "sell": 180
+      },
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "Lane"
+      ],
+      "maps": {
+        "11": true,
+        "12": true,
+        "22": false,
+        "30": false,
+        "453": true
+      },
+      "stats": {
+        "FlatHPPoolMod": 110,
+        "FlatHPRegenMod": 0.8
+      },
+      "effect": {
+        "Effect1Amount": "8",
+        "Effect2Amount": "5",
+        "Effect3Amount": "45",
+        "Effect4Amount": "0.66"
+      }
+    },
+    "2003": {
+      "name": "체력 물약",
+      "description": "<mainText><stats></stats><br><br><active>사용</active><br>15초에 걸쳐 <healing>120의 체력</healing>을 회복합니다.</mainText>",
+      "colloq": ";포션;체포;빨간;빨포;potion;health",
+      "plaintext": "사용하면 일정 시간 동안 체력이 회복됩니다.",
+      "stacks": 5,
+      "consumed": true,
+      "image": {
+        "full": "2003.png",
+        "sprite": "item0.png",
+        "group": "item",
+        "x": 288,
+        "y": 384,
+        "w": 48,
+        "h": 48
+      },
+      "gold": {
+        "base": 50,
+        "purchasable": true,
+        "total": 50,
+        "sell": 20
+      },
+      "tags": [
+        "HealthRegen",
+        "Consumable",
+        "Lane",
+        "Jungle"
+      ],
+      "maps": {
+        "11": true,
+        "12": true,
+        "22": false,
+        "30": false,
+        "453": true
+      },
+      "stats": {}
+    }
+  }
+}

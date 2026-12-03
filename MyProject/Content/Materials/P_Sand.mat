@@ -1,0 +1,31 @@
+{
+    "BaseColor": {
+        "W": 1.0,
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0
+    },
+    "BlendMode": "Opaque",
+    "FlipNormalY": false,
+    "MaterialDomain": "Surface",
+    "OpacityMaskClipValue": 0.3330000042915344,
+    "Properties": {},
+    "SamplerState": "LinearWrap",
+    "ShadingModel": "DefaultLit",
+    "Shininess": 64.0,
+    "SpecularColor": {
+        "X": 0.07925409078598022,
+        "Y": 0.07925409078598022,
+        "Z": 0.07925409078598022
+    },
+    "Textures": [
+        "Textures/Landscape/sand_diffuse.png",
+        "Textures/Landscape/sand_normal.png",
+        "Textures/Landscape/sand_displacement.png"
+    ],
+    "TwoSided": false,
+    "UVScrollSpeed": [
+        0.0,
+        0.0
+    ]
+}

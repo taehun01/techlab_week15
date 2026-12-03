@@ -1,0 +1,952 @@
+{
+    "Emitters": [
+        {
+            "LODLevels": [
+                {
+                    "Modules": [
+                        {
+                            "Class": "UParticleModuleLifetime",
+                            "Data": {
+                                "Properties": {
+                                    "Lifetime": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 2.0,
+                                        "MinValue": 1.2,
+                                        "Mode": "Uniform"
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleLocation",
+                            "Data": {
+                                "Properties": {
+                                    "StartLocation": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 12.0,
+                                            "Z": 6.0
+                                        },
+                                        "MinValue": {
+                                            "X": -10.0,
+                                            "Y": -12.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Uniform",
+                                        "bLockAxes": false
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleVelocity",
+                            "Data": {
+                                "Properties": {
+                                    "StartVelocity": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": -100.0,
+                                            "Y": 70.0,
+                                            "Z": 170.0
+                                        },
+                                        "MinValue": {
+                                            "X": -260.0,
+                                            "Y": -70.0,
+                                            "Z": 60.0
+                                        },
+                                        "Mode": "Uniform",
+                                        "bLockAxes": false
+                                    },
+                                    "StartVelocityRadial": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleAcceleration",
+                            "Data": {
+                                "Properties": {
+                                    "Acceleration": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": -162.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "MinValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Constant",
+                                        "bLockAxes": false
+                                    },
+                                    "bAlwaysInWorldSpace": true,
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleSize",
+                            "Data": {
+                                "Properties": {
+                                    "StartSize": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": 22.0,
+                                            "Y": 22.0,
+                                            "Z": 22.0
+                                        },
+                                        "MinValue": {
+                                            "X": 10.0,
+                                            "Y": 10.0,
+                                            "Z": 10.0
+                                        },
+                                        "Mode": "Uniform",
+                                        "bLockAxes": true
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleSizeMultiplyLife",
+                            "Data": {
+                                "Properties": {
+                                    "LifeMultiplier": {
+                                        "Constant": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "CurveKeysX": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.7
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.3,
+                                                "Value": 1.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 1.15
+                                            }
+                                        ],
+                                        "CurveKeysY": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.7
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.3,
+                                                "Value": 1.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 1.15
+                                            }
+                                        ],
+                                        "CurveKeysZ": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.7
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.3,
+                                                "Value": 1.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 1.15
+                                            }
+                                        ],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "MinValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Curve",
+                                        "bLockAxes": true
+                                    },
+                                    "bEnabled": true,
+                                    "bMultiplyX": true,
+                                    "bMultiplyY": true,
+                                    "bMultiplyZ": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleColorOverLife",
+                            "Data": {
+                                "Properties": {
+                                    "AlphaOverLife": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.08,
+                                                "Value": 0.85
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.7,
+                                                "Value": 0.6
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.0
+                                            }
+                                        ],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Curve"
+                                    },
+                                    "ColorOverLife": {
+                                        "Constant": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "CurveKeysX": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.58
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.5
+                                            }
+                                        ],
+                                        "CurveKeysY": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.57
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.49
+                                            }
+                                        ],
+                                        "CurveKeysZ": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.55
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.47
+                                            }
+                                        ],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "MinValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Curve",
+                                        "bLockAxes": false
+                                    },
+                                    "bClampAlpha": true,
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleCollision",
+                            "Data": {
+                                "Properties": {
+                                    "CompletionOption": "FreezeTranslation",
+                                    "DelayAmount": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "Friction": {
+                                        "Constant": 0.9,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "MaxCollisions": 1,
+                                    "MinBounceSpeed": 20.0,
+                                    "RadiusScale": 0.1,
+                                    "Restitution": {
+                                        "Constant": 0.1,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "RotationDamping": {
+                                        "Constant": 1.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "SurfaceOffset": 0.5,
+                                    "bEnabled": true,
+                                    "bIgnoreSourceActor": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleSubUV",
+                            "Data": {
+                                "Properties": {
+                                    "SubImageIndex": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        }
+                    ],
+                    "Properties": {
+                        "bEnabled": true
+                    },
+                    "RequiredModule": {
+                        "Properties": {
+                            "EmitterDelay": 0.0,
+                            "EmitterDuration": 1.0,
+                            "EmitterLoops": 0,
+                            "InterpolationMethod": "Random",
+                            "Material": {
+                                "Base": "ParticleSpriteAlphaBlend",
+                                "Instance": {
+                                    "BaseColor": {
+                                        "W": 1.0,
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "BlendMode": "Translucent",
+                                    "FlipNormalY": false,
+                                    "MaterialDomain": "Particle",
+                                    "OpacityMaskClipValue": 0.3330000042915344,
+                                    "Properties": {},
+                                    "SamplerState": "LinearClamp",
+                                    "ShadingModel": "Unlit",
+                                    "Shininess": 32.0,
+                                    "SpecularColor": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "Textures": [
+                                        "FX/Space/Textures/T_DustClump_2x2.png"
+                                    ],
+                                    "TwoSided": true,
+                                    "UVScrollSpeed": [
+                                        0.0,
+                                        0.0
+                                    ]
+                                }
+                            },
+                            "MaxActiveParticles": 150,
+                            "RandomImageTime": 1.0,
+                            "SortMode": "None",
+                            "SubImages_Horizontal": 2,
+                            "SubImages_Vertical": 2,
+                            "bDelayFirstLoopOnly": false,
+                            "bEnabled": true,
+                            "bUseLocalSpace": false
+                        }
+                    },
+                    "SpawnModule": {
+                        "Properties": {
+                            "BurstList": [],
+                            "Rate": {
+                                "Constant": 40.0,
+                                "CurveKeys": [],
+                                "MaxValue": 0.0,
+                                "MinValue": 0.0,
+                                "Mode": "Constant"
+                            },
+                            "RateScale": {
+                                "Constant": 1.0,
+                                "CurveKeys": [],
+                                "MaxValue": 0.0,
+                                "MinValue": 0.0,
+                                "Mode": "Constant"
+                            },
+                            "bEnabled": true
+                        }
+                    }
+                }
+            ],
+            "Properties": {}
+        },
+        {
+            "LODLevels": [
+                {
+                    "Modules": [
+                        {
+                            "Class": "UParticleModuleLifetime",
+                            "Data": {
+                                "Properties": {
+                                    "Lifetime": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 1.0,
+                                        "MinValue": 0.6,
+                                        "Mode": "Uniform"
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleLocation",
+                            "Data": {
+                                "Properties": {
+                                    "StartLocation": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 10.0,
+                                            "Z": 5.0
+                                        },
+                                        "MinValue": {
+                                            "X": -10.0,
+                                            "Y": -10.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Uniform",
+                                        "bLockAxes": false
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleVelocity",
+                            "Data": {
+                                "Properties": {
+                                    "StartVelocity": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": -40.0,
+                                            "Y": 60.0,
+                                            "Z": 80.0
+                                        },
+                                        "MinValue": {
+                                            "X": -120.0,
+                                            "Y": -60.0,
+                                            "Z": 20.0
+                                        },
+                                        "Mode": "Uniform",
+                                        "bLockAxes": false
+                                    },
+                                    "StartVelocityRadial": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleAcceleration",
+                            "Data": {
+                                "Properties": {
+                                    "Acceleration": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": -162.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "MinValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Constant",
+                                        "bLockAxes": false
+                                    },
+                                    "bAlwaysInWorldSpace": true,
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleSize",
+                            "Data": {
+                                "Properties": {
+                                    "StartSize": {
+                                        "Constant": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "CurveKeysX": [],
+                                        "CurveKeysY": [],
+                                        "CurveKeysZ": [],
+                                        "MaxValue": {
+                                            "X": 50.0,
+                                            "Y": 50.0,
+                                            "Z": 50.0
+                                        },
+                                        "MinValue": {
+                                            "X": 30.0,
+                                            "Y": 30.0,
+                                            "Z": 30.0
+                                        },
+                                        "Mode": "Uniform",
+                                        "bLockAxes": true
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleSizeMultiplyLife",
+                            "Data": {
+                                "Properties": {
+                                    "LifeMultiplier": {
+                                        "Constant": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "CurveKeysX": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 1.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 1.8
+                                            }
+                                        ],
+                                        "CurveKeysY": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 1.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 1.8
+                                            }
+                                        ],
+                                        "CurveKeysZ": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 1.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 1.8
+                                            }
+                                        ],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "MinValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Curve",
+                                        "bLockAxes": true
+                                    },
+                                    "bEnabled": true,
+                                    "bMultiplyX": true,
+                                    "bMultiplyY": true,
+                                    "bMultiplyZ": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleColorOverLife",
+                            "Data": {
+                                "Properties": {
+                                    "AlphaOverLife": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.0
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.15,
+                                                "Value": 0.35
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.0
+                                            }
+                                        ],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Curve"
+                                    },
+                                    "ColorOverLife": {
+                                        "Constant": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "CurveKeysX": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.62
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.62
+                                            }
+                                        ],
+                                        "CurveKeysY": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.6
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.6
+                                            }
+                                        ],
+                                        "CurveKeysZ": [
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 0.0,
+                                                "Value": 0.57
+                                            },
+                                            {
+                                                "ArriveTangent": 0.0,
+                                                "InterpMode": "Linear",
+                                                "KeyId": -1,
+                                                "LeaveTangent": 0.0,
+                                                "Time": 1.0,
+                                                "Value": 0.57
+                                            }
+                                        ],
+                                        "MaxValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "MinValue": {
+                                            "X": 0.0,
+                                            "Y": 0.0,
+                                            "Z": 0.0
+                                        },
+                                        "Mode": "Curve",
+                                        "bLockAxes": false
+                                    },
+                                    "bClampAlpha": true,
+                                    "bEnabled": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UParticleModuleSubUV",
+                            "Data": {
+                                "Properties": {
+                                    "SubImageIndex": {
+                                        "Constant": 0.0,
+                                        "CurveKeys": [],
+                                        "MaxValue": 0.0,
+                                        "MinValue": 0.0,
+                                        "Mode": "Constant"
+                                    },
+                                    "bEnabled": true
+                                }
+                            }
+                        }
+                    ],
+                    "Properties": {
+                        "bEnabled": true
+                    },
+                    "RequiredModule": {
+                        "Properties": {
+                            "EmitterDelay": 0.0,
+                            "EmitterDuration": 1.0,
+                            "EmitterLoops": 0,
+                            "InterpolationMethod": "Random",
+                            "Material": {
+                                "Base": "ParticleSpriteAlphaBlend",
+                                "Instance": {
+                                    "BaseColor": {
+                                        "W": 1.0,
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "BlendMode": "Translucent",
+                                    "FlipNormalY": false,
+                                    "MaterialDomain": "Particle",
+                                    "OpacityMaskClipValue": 0.3330000042915344,
+                                    "Properties": {},
+                                    "SamplerState": "LinearClamp",
+                                    "ShadingModel": "Unlit",
+                                    "Shininess": 32.0,
+                                    "SpecularColor": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "Textures": [
+                                        "FX/Space/Textures/T_SmokePuff_2x2.png"
+                                    ],
+                                    "TwoSided": true,
+                                    "UVScrollSpeed": [
+                                        0.0,
+                                        0.0
+                                    ]
+                                }
+                            },
+                            "MaxActiveParticles": 30,
+                            "RandomImageTime": 1.0,
+                            "SortMode": "None",
+                            "SubImages_Horizontal": 2,
+                            "SubImages_Vertical": 2,
+                            "bDelayFirstLoopOnly": false,
+                            "bEnabled": true,
+                            "bUseLocalSpace": false
+                        }
+                    },
+                    "SpawnModule": {
+                        "Properties": {
+                            "BurstList": [],
+                            "Rate": {
+                                "Constant": 12.0,
+                                "CurveKeys": [],
+                                "MaxValue": 0.0,
+                                "MinValue": 0.0,
+                                "Mode": "Constant"
+                            },
+                            "RateScale": {
+                                "Constant": 1.0,
+                                "CurveKeys": [],
+                                "MaxValue": 0.0,
+                                "MinValue": 0.0,
+                                "Mode": "Constant"
+                            },
+                            "bEnabled": true
+                        }
+                    }
+                }
+            ],
+            "Properties": {}
+        }
+    ],
+    "Properties": {},
+    "Version": 1
+}

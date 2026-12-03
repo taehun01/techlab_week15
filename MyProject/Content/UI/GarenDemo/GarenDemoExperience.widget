@@ -1,0 +1,1417 @@
+{
+  "DesignSize": [
+    1920,
+    1080
+  ],
+  "ParentClass": "UUserWidget",
+  "Root": {
+    "Children": [
+      {
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 144.0,
+                "X": 129.0,
+                "Y": 15.0,
+                "Z": 144.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Track.png",
+              "Visibility": 3,
+              "WidgetName": "ExperienceTrack"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 11.0,
+                "X": 196.0,
+                "Y": 16.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc0.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc0"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 202.0,
+                "Y": 16.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc1.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc1"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 208.0,
+                "Y": 17.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc2.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc2"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 215.0,
+                "Y": 18.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc3.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc3"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 13.0,
+                "X": 221.0,
+                "Y": 21.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc4.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc4"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 15.0,
+                "X": 227.0,
+                "Y": 23.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc5.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc5"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 15.0,
+                "X": 232.0,
+                "Y": 27.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc6.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc6"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 237.0,
+                "Y": 30.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc7.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc7"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 242.0,
+                "Y": 35.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc8.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc8"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 247.0,
+                "Y": 40.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc9.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc9"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 250.0,
+                "Y": 45.0,
+                "Z": 15.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc10.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc10"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 254.0,
+                "Y": 50.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc11.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc11"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 256.0,
+                "Y": 56.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc12.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc12"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 259.0,
+                "Y": 62.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc13.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc13"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 260.0,
+                "Y": 69.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc14.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc14"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 261.0,
+                "Y": 75.0,
+                "Z": 11.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc15.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc15"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 261.0,
+                "Y": 82.0,
+                "Z": 11.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc16.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc16"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 260.0,
+                "Y": 88.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc17.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc17"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 259.0,
+                "Y": 94.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc18.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc18"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 256.0,
+                "Y": 101.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc19.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc19"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 254.0,
+                "Y": 107.0,
+                "Z": 13.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc20.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc20"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 250.0,
+                "Y": 113.0,
+                "Z": 15.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc21.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc21"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 246.0,
+                "Y": 118.0,
+                "Z": 15.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc22.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc22"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 242.0,
+                "Y": 123.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc23.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc23"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 237.0,
+                "Y": 128.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc24.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc24"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 232.0,
+                "Y": 133.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc25.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc25"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 15.0,
+                "X": 226.0,
+                "Y": 136.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc26.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc26"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 221.0,
+                "Y": 140.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc27.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc27"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 214.0,
+                "Y": 142.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc28.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc28"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 208.0,
+                "Y": 145.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc29.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc29"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 202.0,
+                "Y": 146.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc30.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc30"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 11.0,
+                "X": 195.0,
+                "Y": 147.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc31.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc31"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 11.0,
+                "X": 189.0,
+                "Y": 147.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc32.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc32"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 182.0,
+                "Y": 146.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc33.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc33"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 176.0,
+                "Y": 145.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc34.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc34"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 170.0,
+                "Y": 142.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc35.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc35"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 13.0,
+                "X": 164.0,
+                "Y": 140.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc36.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc36"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 15.0,
+                "X": 159.0,
+                "Y": 136.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc37.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc37"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 15.0,
+                "X": 153.0,
+                "Y": 132.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc38.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc38"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 149.0,
+                "Y": 128.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc39.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc39"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 144.0,
+                "Y": 123.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc40.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc40"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 141.0,
+                "Y": 118.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc41.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc41"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 137.0,
+                "Y": 112.0,
+                "Z": 15.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc42.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc42"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 134.0,
+                "Y": 107.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc43.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc43"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 132.0,
+                "Y": 100.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc44.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc44"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 131.0,
+                "Y": 94.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc45.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc45"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 130.0,
+                "Y": 88.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc46.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc46"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 130.0,
+                "Y": 81.0,
+                "Z": 11.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc47.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc47"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 130.0,
+                "Y": 75.0,
+                "Z": 11.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc48.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc48"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 130.0,
+                "Y": 68.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc49.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc49"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 18.0,
+                "X": 131.0,
+                "Y": 62.0,
+                "Z": 12.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc50.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc50"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 132.0,
+                "Y": 56.0,
+                "Z": 14.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc51.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc51"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 135.0,
+                "Y": 50.0,
+                "Z": 13.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc52.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc52"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 137.0,
+                "Y": 45.0,
+                "Z": 15.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc53.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc53"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 17.0,
+                "X": 141.0,
+                "Y": 39.0,
+                "Z": 15.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc54.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc54"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 144.0,
+                "Y": 35.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc55.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc55"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 16.0,
+                "X": 149.0,
+                "Y": 30.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc56.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc56"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 154.0,
+                "Y": 27.0,
+                "Z": 16.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc57.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc57"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 15.0,
+                "X": 159.0,
+                "Y": 23.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc58.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc58"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 164.0,
+                "Y": 20.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc59.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc59"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 14.0,
+                "X": 170.0,
+                "Y": 18.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc60.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc60"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 176.0,
+                "Y": 17.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc61.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc61"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 12.0,
+                "X": 183.0,
+                "Y": 16.0,
+                "Z": 17.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc62.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc62"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "Anchors": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "bAutoSize": false,
+              "Offsets": {
+                "W": 11.0,
+                "X": 189.0,
+                "Y": 16.0,
+                "Z": 18.0
+              },
+              "TexturePath": "UI/GarenDemo/ExperienceRing/Arc63.png",
+              "Visibility": 1,
+              "WidgetName": "ExperienceArc63"
+            }
+          }
+        ],
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "Anchors": {
+            "W": 1.0,
+            "X": 0.5,
+            "Y": 1.0,
+            "Z": 0.5
+          },
+          "bAutoSize": false,
+          "Offsets": {
+            "W": 176.0,
+            "X": -500.0,
+            "Y": -180.0,
+            "Z": 1000.0
+          },
+          "Visibility": 3,
+          "WidgetName": "ExperiencePanel"
+        }
+      }
+    ],
+    "Class": "UCanvasPanel",
+    "Properties": {
+      "Anchors": {
+        "W": 1.0,
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 1.0
+      },
+      "bAutoSize": false,
+      "Offsets": {
+        "W": 0.0,
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "Visibility": 3,
+      "WidgetName": "ExperienceRoot"
+    }
+  },
+  "Version": 2
+}

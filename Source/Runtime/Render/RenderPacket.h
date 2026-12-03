@@ -1,0 +1,224 @@
+#pragma once
+#include "Math/Transform.h"
+#include "Mesh.h"
+#include "Shader.h"
+#include "Material.h"
+#include "Landscape/LandscapeRender.h"
+#include <array>
+#include <utility>
+#include <algorithm>
+#include <bit>
+
+class FPrimitiveSceneProxy;
+class FLandscapeSplatResources;
+inline constexpr uint32 InvalidObjectSlot = ~0u;
+
+struct FRenderPacket
+{
+	const FPrimitiveSceneProxy* Proxy = nullptr;
+	const FMatrix* Model = nullptr;
+
+	UStaticMesh* Mesh = nullptr; // 정렬 키. VertexFactory가 없으면 이 메시의 Local VF로 그린다
+	const FVertexFactory* VertexFactory = nullptr;
+	uint32 InstanceCount = 0;
+	const FLandscapeSplatResources* LandscapeSplat = nullptr; // 지형만 사용. 씬 프록시가 소유한다
+
+	UMaterial* Material = nullptr;
+	const void* MaterialParamData = nullptr;
+	float CameraToParticleDistance = 0.0f;
+	uint32 MaterialParamDataSize = 0;
+	uint32 StartIndex = 0;
+	uint32 IndexCount = 0; // 0이면 인덱스 버퍼 전체를 사용한다
+	uint32 Slot = InvalidObjectSlot;
+	int32 DebugWeightBone = -1; // 웨이트 히트맵 본 번호. -1이면 끔
+	int32 LandscapeLOD = -1; // 이 뷰에서 실제 선택된 지형 LOD. 일반 패킷은 -1.
+	FLandscapeLODParameters LandscapeLODParams;
+};
+
+inline const FVertexFactory* GetPacketVertexFactory(const FRenderPacket& Packet)
+{
+	if (Packet.VertexFactory)
+		return Packet.VertexFactory;
+
+	if (Packet.Mesh)
+		return Packet.Mesh->GetVertexFactory();
+
+	return nullptr;
+}
+
+struct FViewContext
+{
+	TSharedPtr<const FLandscapeViewLODData> LandscapeLODs;
+	int32 ViewIndex = 0;
+	uint32 Width = 0;
+	uint32 Height = 0;
+	FVector CameraPosition = FVector::ZeroVector;
+	FVector CameraForward = FVector::ZeroVector;
+	float ProjectionScaleSquared = 0.0f;
+	float NearZ = 0.0f;
+	bool bOrthographic = false;
+	bool bGameView = false;
+	bool bShowSkeletalMesh = true;
+	bool bShowParticles = true;
+	float CameraDepth = 0.0f;
+	FMatrix ViewProjection = FMatrix::Identity;
+	void Prepare()
+	{
+		CameraDepth = CameraPosition.X * CameraForward.X + CameraPosition.Y * CameraForward.Y + CameraPosition.Z * CameraForward.Z;
+	}
+
+	FMatrix BuildBillboardMatrix(const FVector& WorldPosition, float Width, float Height) const
+	{
+		// 카메라 화면에 나란하게 세운다. 면은 카메라 쪽(앞쪽의 반대)을 보고, 가로는 화면 오른쪽, 세로는 화면 위쪽이다.
+		// 카메라 위치 대신 카메라 방향을 쓰므로 화면 가장자리에서도 기울지 않고, 텍스처 좌우도 뒤집히지 않는다.
+		FVector Forward = CameraForward.Normalized();
+		if (Forward.Length() <= 1e-6f)
+			Forward = (WorldPosition - CameraPosition).Normalized(); // 방향 정보가 없는 뷰는 카메라에서 빌보드 쪽을 앞으로 본다
+		// 왼손 좌표계(X 앞, Y 오른쪽, Z 위)에서 Up × Forward가 화면 오른쪽이다.
+		FVector Right = FVector::Cross(FVector(0.0f, 0.0f, 1.0f), Forward).Normalized();
+		if (Right.Length() <= 1e-6f)
+			Right = FVector(0.0f, 1.0f, 0.0f); // 수직으로 내려다보거나 올려다보는 카메라
+		const FVector Up = FVector::Cross(Forward, Right).Normalized();
+		const FVector Facing = Forward * -1.0f;
+		FMatrix Matrix = FMatrix::Identity;
+		Matrix.M[0][0] = Facing.X;
+		Matrix.M[0][1] = Facing.Y;
+		Matrix.M[0][2] = Facing.Z;
+		Matrix.M[1][0] = Right.X * Width;
+		Matrix.M[1][1] = Right.Y * Width;
+		Matrix.M[1][2] = Right.Z * Width;
+		Matrix.M[2][0] = Up.X * Height;
+		Matrix.M[2][1] = Up.Y * Height;
+		Matrix.M[2][2] = Up.Z * Height;
+		Matrix.M[3][0] = WorldPosition.X;
+		Matrix.M[3][1] = WorldPosition.Y;
+		Matrix.M[3][2] = WorldPosition.Z;
+		return Matrix;
+	}
+};
+
+// 바인딩을 공유하며 아이템마다 일반 인덱스 드로우를 한 번씩 실행한다
+struct FStaticDrawItem
+{
+	const FPrimitiveSceneProxy* Proxy;
+	uint32 Slot;
+	uint32 StartIndex;
+	uint32 IndexCount;
+};
+
+struct FStaticDrawGroup
+{
+	UMaterial* Material = nullptr;
+	UStaticMesh* Mesh = nullptr;
+	std::vector<FStaticDrawItem> Items;
+};
+
+// 현재 프레임의 빌보드 및 파티클 행렬을 해당 패킷과 함께 보관한다
+class FRenderQueue : public TArray<FRenderPacket>
+{
+	using FPackets = TArray<FRenderPacket>;
+	static constexpr uint32 MatricesPerBlock = 256;
+	using FMatrixBlock = std::array<FMatrix, MatricesPerBlock>;
+	TArray<TUniquePtr<FMatrixBlock>> MatrixBlocks;
+	uint32 MatrixCount = 0;
+	uint32 FirstTranslucentIndex = 0;
+
+	// 패킷 정렬 키 생성
+	static uint64 MakeSortKey(const FRenderPacket& Packet)
+	{
+		// 반투명(Translucent·Additive)은 뒤쪽 패스에서 먼 것부터 그린다. 빌보드는 불투명 빌보드 패스가 맡는다
+		if (Packet.Material->IsTranslucent() && Packet.Material->PSOType != EPSOType::Billboard)
+		{
+			const uint64 DistanceBits = static_cast<uint64>(std::bit_cast<uint32>(Packet.CameraToParticleDistance));
+			return (1ull << 63) | (~DistanceBits & 0xFFFFFFFFull);
+		}
+
+		const uint64 MeshKey = Packet.Mesh ? Packet.Mesh->SortID : 0xFFFFu;
+		return (static_cast<uint64>(Packet.Material->SortID) << 47) | (static_cast<uint64>(MeshKey) << 31);
+	}
+
+public:
+	FRenderQueue() = default;
+	FRenderQueue(const FRenderQueue&) = delete;
+	FRenderQueue& operator=(const FRenderQueue&) = delete;
+	FRenderQueue(FRenderQueue&& Other) noexcept
+	    : FPackets(std::move(Other)), MatrixBlocks(std::move(Other.MatrixBlocks)),
+	      MatrixCount(std::exchange(Other.MatrixCount, 0)),
+	      FirstTranslucentIndex(std::exchange(Other.FirstTranslucentIndex, 0)) {}
+	FRenderQueue& operator=(FRenderQueue&& Other) noexcept
+	{
+		if (this != &Other)
+		{
+			FPackets::operator=(std::move(Other));
+			MatrixBlocks = std::move(Other.MatrixBlocks);
+			MatrixCount = std::exchange(Other.MatrixCount, 0);
+			FirstTranslucentIndex = std::exchange(Other.FirstTranslucentIndex, 0);
+		}
+		return *this;
+	}
+	const FMatrix* StoreWorldMatrix(const FMatrix& World)
+	{
+		const uint32 BlockIndex = MatrixCount / MatricesPerBlock;
+		if (BlockIndex >= static_cast<uint32>(MatrixBlocks.Num()))
+			MatrixBlocks.Add(MakeUnique<FMatrixBlock>());
+		FMatrix& Stored = (*MatrixBlocks[BlockIndex])[MatrixCount % MatricesPerBlock];
+		Stored = World;
+		++MatrixCount;
+		return &Stored;
+	}
+
+	// 렌더 패킷 정렬
+	void Sort()
+	{
+		if (IsEmpty())
+		{
+			FirstTranslucentIndex = 0;
+			return;
+		}
+
+		struct FSortItem
+		{
+			uint64 Key = 0;
+			int32 Index = 0;
+		};
+
+		const int32 TotalPackets = Num();
+		TArray<FSortItem> SortItems;
+		SortItems.Reserve(TotalPackets);
+		for (int32 Index = 0; Index < TotalPackets; ++Index)
+		{
+			const FRenderPacket& Packet = (*this)[Index];
+			const FVertexFactory* VertexFactory = GetPacketVertexFactory(Packet);
+			if (!VertexFactory || !VertexFactory->IsValid() || !Packet.Material)
+				continue;
+			SortItems.Add({MakeSortKey(Packet), Index});
+		}
+
+		std::sort(SortItems.begin(), SortItems.end(), [](const FSortItem& A, const FSortItem& B)
+		          { return A.Key < B.Key; });
+
+		FirstTranslucentIndex = 0;
+		while (FirstTranslucentIndex < static_cast<uint32>(SortItems.Num()) && !(SortItems[FirstTranslucentIndex].Key >> 63))
+		{
+			++FirstTranslucentIndex;
+		}
+
+		TArray<FRenderPacket> Sorted;
+		Sorted.Reserve(Num());
+		for (const FSortItem& Item : SortItems)
+		{
+			Sorted.Add(std::move((*this)[Item.Index]));
+		}
+
+		*static_cast<FPackets*>(this) = std::move(Sorted);
+	}
+
+	uint32 GetFirstTranslucentIndex() const { return FirstTranslucentIndex; }
+
+	void Reset()
+	{
+		FPackets::Reset();
+		MatrixCount = 0;
+		FirstTranslucentIndex = 0;
+	}
+};
