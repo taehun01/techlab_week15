@@ -38,6 +38,12 @@ enum class EMaterialShadingModel : uint8
 	Unlit
 };
 
+enum class EMaterialRenderStyle : uint8
+{
+	Default,
+	Grayscale
+};
+
 const char* MaterialDomainToString(EMaterialDomain Domain);
 EMaterialDomain StringToMaterialDomain(const FString& Str);
 
@@ -80,6 +86,7 @@ public:
 	EMaterialDomain MaterialDomain = EMaterialDomain::Surface;
 	EMaterialBlendMode BlendMode = EMaterialBlendMode::Opaque;
 	EMaterialShadingModel ShadingModel = EMaterialShadingModel::DefaultLit;
+	EMaterialRenderStyle RenderStyle = EMaterialRenderStyle::Default;
 	bool bTwoSided = false;
 	float OpacityMaskClipValue = 0.333f;
 

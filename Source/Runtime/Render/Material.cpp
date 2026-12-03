@@ -116,6 +116,7 @@ void UMaterial::CopyPropertiesFrom(const UMaterial& Source)
 	MaterialDomain = Source.MaterialDomain;
 	BlendMode = Source.BlendMode;
 	ShadingModel = Source.ShadingModel;
+	RenderStyle = Source.RenderStyle;
 	bTwoSided = Source.bTwoSided;
 	OpacityMaskClipValue = Source.OpacityMaskClipValue;
 
@@ -312,6 +313,20 @@ void UMaterial::Serialize(FStructuredArchive::FRecord Record)
 		{
 			ShadingModel = StringToMaterialShadingModel(ShadingStr);
 		}
+	}
+
+	FString RenderStyleStr;
+	if (Ar.IsSaving())
+	{
+		RenderStyleStr = RenderStyle == EMaterialRenderStyle::Grayscale ? "Grayscale" : "Default";
+	}
+	if (TOptional<FStructuredArchive::FSlot> RenderStyleSlot = Record.TryEnterField("RenderStyle", true))
+	{
+		RenderStyleSlot.GetValue() << RenderStyleStr;
+	}
+	if (Ar.IsLoading())
+	{
+		RenderStyle = RenderStyleStr == "Grayscale" ? EMaterialRenderStyle::Grayscale : EMaterialRenderStyle::Default;
 	}
 
 	if (TOptional<FStructuredArchive::FSlot> TwoSidedSlot = Record.TryEnterField("TwoSided", true))
