@@ -62,6 +62,37 @@ void FUIDrawList::AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLine
 	AddQuad(Rect.X, Rect.Y, Rect.X + Rect.W, Rect.Y + Rect.H, 0, 0, 1, 1, Tint, EUIDrawMode::Texture, Texture, 0.0f);
 }
 
+void FUIDrawList::AddRotatedImage(const FUIRect& Rect, float AngleDeg, UTexture2D* Texture, const FLinearColor& Tint)
+{
+	if (std::abs(AngleDeg) <= 1e-4f)
+	{
+		AddImage(Rect, Texture, Tint);
+		return;
+	}
+
+	const float CX = Rect.X + Rect.W * 0.5f;
+	const float CY = Rect.Y + Rect.H * 0.5f;
+	const float HW = Rect.W * 0.5f;
+	const float HH = Rect.H * 0.5f;
+	const float Rad = AngleDeg * (3.14159265f / 180.0f);
+	const float CosA = std::cos(Rad);
+	const float SinA = std::sin(Rad);
+
+	const auto RotateCorner = [&](float DX, float DY)
+	{
+		return FVector2(CX + DX * CosA - DY * SinA, CY + DX * SinA + DY * CosA);
+	};
+
+	const FVector2 P[4] = {
+		RotateCorner(-HW, -HH),
+		RotateCorner(HW, -HH),
+		RotateCorner(HW, HH),
+		RotateCorner(-HW, HH),
+	};
+	const FVector2 UV[4] = { FVector2(0, 0), FVector2(1, 0), FVector2(1, 1), FVector2(0, 1) };
+	AddQuadCorners(P, UV, Tint, EUIDrawMode::Texture, Texture, 0.0f);
+}
+
 void FUIDrawList::AddLine(const FVector2& A, const FVector2& B, float Thickness, const FLinearColor& Color)
 {
 	const FVector2 D = B - A;

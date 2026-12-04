@@ -116,7 +116,11 @@ void UMaterial::CopyPropertiesFrom(const UMaterial& Source)
 	MaterialDomain = Source.MaterialDomain;
 	BlendMode = Source.BlendMode;
 	ShadingModel = Source.ShadingModel;
+	RenderStyle = Source.RenderStyle;
+	bDrawOutline = Source.bDrawOutline;
 	bTwoSided = Source.bTwoSided;
+	bInverseToneMap = Source.bInverseToneMap;
+	PaintReveal = Source.PaintReveal;
 	OpacityMaskClipValue = Source.OpacityMaskClipValue;
 
 	BaseColor = Source.BaseColor;
@@ -312,6 +316,43 @@ void UMaterial::Serialize(FStructuredArchive::FRecord Record)
 		{
 			ShadingModel = StringToMaterialShadingModel(ShadingStr);
 		}
+	}
+
+	FString RenderStyleStr;
+	if (Ar.IsSaving())
+	{
+		switch (RenderStyle)
+		{
+		case EMaterialRenderStyle::Grayscale: RenderStyleStr = "Grayscale"; break;
+		case EMaterialRenderStyle::Painterly: RenderStyleStr = "Painterly"; break;
+		case EMaterialRenderStyle::Sketch:    RenderStyleStr = "Sketch"; break;
+		case EMaterialRenderStyle::PixelArt:  RenderStyleStr = "PixelArt"; break;
+		default:                              RenderStyleStr = "Default"; break;
+		}
+	}
+	if (TOptional<FStructuredArchive::FSlot> RenderStyleSlot = Record.TryEnterField("RenderStyle", true))
+	{
+		RenderStyleSlot.GetValue() << RenderStyleStr;
+	}
+	if (Ar.IsLoading())
+	{
+		if (RenderStyleStr == "Grayscale")
+			RenderStyle = EMaterialRenderStyle::Grayscale;
+		else if (RenderStyleStr == "Painterly")
+			RenderStyle = EMaterialRenderStyle::Painterly;
+		else if (RenderStyleStr == "Sketch")
+			RenderStyle = EMaterialRenderStyle::Sketch;
+		else if (RenderStyleStr == "PixelArt")
+			RenderStyle = EMaterialRenderStyle::PixelArt;
+		else
+			RenderStyle = EMaterialRenderStyle::Default;
+	}
+
+	if (Ar.IsLoading())
+		bDrawOutline = false;
+	if (TOptional<FStructuredArchive::FSlot> OutlineSlot = Record.TryEnterField("DrawOutline", true))
+	{
+		OutlineSlot.GetValue() << bDrawOutline;
 	}
 
 	if (TOptional<FStructuredArchive::FSlot> TwoSidedSlot = Record.TryEnterField("TwoSided", true))

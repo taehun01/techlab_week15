@@ -437,6 +437,8 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 			return false;
 	}
 
+	const FPipelineState* OutlinePipeline = FRenderResourceManager::GetPSO(EPSOType::MaterialOutline);
+	FRenderGraphTextureRef OutlineMask{};
 	{ // Opaque forward rendering
 		ForwardBatches.Reset();
 		if (Options.ShowFlags.StaticMeshes)
@@ -445,6 +447,14 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 			if (!Processor.Build(View, RenderData.RenderQueue, &RenderData,
 			                     EMeshPassType::Forward, ForwardBatches, Options.LightingModel))
 				return false;
+			if (OutlinePipeline && OutlinePipeline->Shader &&
+			    std::any_of(ForwardBatches.begin(), ForwardBatches.end(),
+			                [](const FMeshDrawBatch& Batch) { return Batch.bDrawOutline; }))
+			{
+				OutlineMask = Graph.CreateTexture({Width, Height, ETextureFormat::R32G32_Float}, "MaterialOutlineMask");
+				if (!OutlineMask)
+					return false;
+			}
 		}
 		// 현재 업로드된 광원 정보를 기존 그리드에 전달한다.
 		FForwardLightTileGrid& Tiles = RenderData.ViewLightResources.GetTiles();
@@ -561,6 +571,8 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 		const float Background = View.bIsPerspective ? 0.0f : (Options.bGammaCorrection ? std::pow(35.0f / 255.0f, std::max(Options.DisplayGamma, 0.01f)) : 35.0f / 255.0f);
 		Forward.ColorAttachments = {
 		    {FinalColor, bDrawSkybox ? ERenderGraphLoadAction::Load : ERenderGraphLoadAction::Clear, {Background, Background, Background, 1.0f}}};
+		if (OutlineMask)
+			Forward.ColorAttachments.push_back({OutlineMask, ERenderGraphLoadAction::Clear, {0.0f, 0.0f, 0.0f, 0.0f}});
 		Forward.DepthAttachment = {Depth, bUseDepthPrepass ? ERenderGraphLoadAction::Load : ERenderGraphLoadAction::Clear, 1.0f, 0};
 		if (!Graph.AddRasterPass(std::move(Forward), [this, Renderer, &Graph, LightingOptions = Options, bUseDepthPrepass, ForwardShadowMask]
 		                         {
@@ -780,6 +792,19 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 					} }))
 				return false;
 		}
+	}
+
+	if (OutlineMask)
+	{
+		FRenderGraphRasterPassDesc Pass = MakeViewportPass("MaterialOutline", FinalColor);
+		Pass.ReadTextures = {OutlineMask, Depth};
+		if (!Graph.AddRasterPass(std::move(Pass), [this, OutlinePipeline]
+		                         {
+				if (!bCorePassSucceeded) return;
+				RenderCommand::BindPipelineState(*OutlinePipeline);
+				RenderCommand::BindVertexBuffer(nullptr);
+				RenderCommand::Draw(3); }))
+			return false;
 	}
 
 	// World effects share HDR before depth of field, exposure and tone mapping.

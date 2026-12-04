@@ -225,6 +225,24 @@ void FMaterialDetailsPanel::DrawContent()
 				bModified = true;
 			}
 
+			DrawPropRowLabel("Render Style");
+			ImGui::SetNextItemWidth(-1.0f);
+			const char* RenderStyleNames[] = { "Default", "Grayscale", "Painterly", "Sketch", "Pixel Art" };
+			int32 RenderStyleIdx = static_cast<int32>(Material->RenderStyle);
+			if (ImGui::Combo("##RenderStyle", &RenderStyleIdx, RenderStyleNames, IM_ARRAYSIZE(RenderStyleNames)))
+			{
+				Material->RenderStyle = static_cast<EMaterialRenderStyle>(RenderStyleIdx);
+				bModified = true;
+			}
+
+			DrawPropRowLabel("Outline");
+			ImGui::BeginDisabled(Material->MaterialDomain != EMaterialDomain::Surface || !Material->IsOpaqueOrMasked());
+			if (ImGui::Checkbox("##DrawOutline", &Material->bDrawOutline))
+			{
+				bModified = true;
+			}
+			ImGui::EndDisabled();
+
 			// Two Sided
 			DrawPropRowLabel("Two Sided");
 			if (ImGui::Checkbox("##TwoSided", &Material->bTwoSided))
