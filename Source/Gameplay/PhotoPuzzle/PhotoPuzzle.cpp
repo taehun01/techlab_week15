@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
+#include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 
 #include "Asset/AssetManager.h"
 #include "Camera/CameraComponent.h"
@@ -57,13 +58,30 @@ float Snap(float Value, float Grid)
 	return std::round(Value / Grid) * Grid;
 }
 
-FTransform GetPhotoAnchor(const FVector& Eye, float Yaw, bool bCaptured)
+// AngleSnap <= 0 이면 각도를 끊지 않는다
+float SnapAngle(float Degrees, float AngleSnap)
 {
-	const FQuat Rotation = FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion();
-	// Captured pieces retain their offsets around the camera on an upright placement grid.
-	const FVector Origin = bCaptured ? Eye : Eye + FRotator(0, Yaw, 0).Quaternion().GetForwardVector() * 575.0f;
-	return FTransform(Rotation, FVector(Snap(Origin.X, PlacementGrid), Snap(Origin.Y, PlacementGrid),
-		bCaptured ? Snap(Origin.Z, 10.0f) : 0.0f));
+	return AngleSnap > 0.0f ? Snap(Degrees, AngleSnap) : Degrees;
+}
+
+// 사진 조각의 기준 좌표계. 찍을 때와 놓을 때 반드시 같은 함수로 만들어야
+// "놓을 월드 행렬 = 조각의 앵커 상대 행렬 x 지금 앵커" 가 찍은 모양 그대로 재현된다
+FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, bool bCaptured, float AngleSnap)
+{
+	if (!bCaptured)
+	{
+		// 준비된 사진(다리)은 레벨 설계에 맞춰 눈앞 바닥에 수평으로, 15도·격자 단위로 놓는다
+		const float Yaw = ViewRotation.Yaw;
+		const FVector Origin = Eye + FRotator(0, Yaw, 0).Quaternion().GetForwardVector() * 575.0f;
+		return FTransform(FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion(),
+			FVector(Snap(Origin.X, PlacementGrid), Snap(Origin.Y, PlacementGrid), 0.0f));
+	}
+
+	// 찍은 사진은 카메라 시점(위치, pitch, yaw, roll) 그대로 따라간다.
+	// 위치는 끊지 않는다. 끊으면 같은 시점에서도 사진 전체가 격자만큼 밀린다
+	const FRotator Rotation(SnapAngle(ViewRotation.Pitch, AngleSnap), SnapAngle(ViewRotation.Yaw, AngleSnap),
+		SnapAngle(ViewRotation.Roll, AngleSnap));
+	return FTransform(Rotation.Quaternion(), Eye);
 }
 
 FTransform PlaceBox(const FTransform& Piece, const FTransform& Anchor)
@@ -262,7 +280,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 
 	UWorld& World = *GetWorld();
 	TArray<FPhotoPuzzlePiece> Pieces;
-	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation.Yaw, true);
+	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation, true, PlacementAngleSnap);
 
 	// Sample the crop itself for nearby boxes whose bounds extend beyond the frame.
 	TArray<const UPrimitiveComponent*> FrameHits;
@@ -281,7 +299,9 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 		for (AActor* Actor : Level->GetActors())
 		{
 			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
-			if (!Platform || !Platform->bPhotoCaptureTarget || World.IsPendingDestroy(Platform))
+			// 촬영 면역(#5) 발판은 찍히지 않는다. 시야는 그대로 가리므로 뒤의 발판 가시성 판정에는 남는다
+			if (!Platform || !Platform->bPhotoCaptureTarget || World.IsPendingDestroy(Platform) ||
+				!PhotoProtection::CanCapture(Platform))
 				continue;
 
 			const UStaticMeshComponent& Mesh = Platform->GetMesh();
@@ -295,6 +315,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 			Piece.BoxInPhoto = Box.GetTransform().GetRelativeTransform(Anchor);
 			Piece.MeshInBox = Mesh.GetTransform();
 			Piece.BoxExtent = Box.BoxExtent;
+			Piece.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
 			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
 				Piece.Materials.Add(Mesh.GetMaterial(Slot));
 		}
@@ -350,8 +371,9 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 {
 	FMinimalViewInfo View;
 	Character.CalcCamera(0.0f, View);
-	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation.Yaw, CapturedTexture != nullptr);
+	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr, PlacementAngleSnap);
 	bCanPlace = !PhotoPieces.IsEmpty();
+	bPlacementProtected = false;
 	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
 	{
 		const FPhotoPuzzlePiece& Piece = PhotoPieces[Index];
@@ -363,6 +385,14 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 		if (!Piece.Mesh || GetWorld()->OverlapMultiByChannel(Overlaps, Box.Location, Box.Rotation,
 			ECC_WorldStatic, Shape, FCollisionQueryParams()))
 			bCanPlace = false;
+
+		// 파괴 면역(#5) 오브젝트와 겹치면 지울 수 없으므로 배치를 막는다.
+		// 충돌 채널에 안 잡히는 트리거(출구 등)도 막기 위해 경계로 따로 확인한다
+		if (PhotoProtection::FindOverwriteBlocker(*GetWorld(), Box, Piece.BoxExtent))
+		{
+			bCanPlace = false;
+			bPlacementProtected = true;
+		}
 	}
 
 	UMaterial* Material = bCanPlace ? ValidPreviewMaterial : BlockedPreviewMaterial;
@@ -659,6 +689,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 		PhotoPrompt->SetText("Cross to the exit     F  Take another photo     Hold R  Rewind");
 	else if (bPhotoHeld && bCanPlace)
 		PhotoPrompt->SetText("Left click  Place photo     E  Put photo away     Hold R  Rewind");
+	else if (bPhotoHeld && bPlacementProtected)
+		PhotoPrompt->SetText("Protected object in the way     E  Put photo away");
 	else if (bPhotoHeld)
 		PhotoPrompt->SetText("Placement blocked     Move and aim to clear the preview     E  Put photo away");
 	else if (!CaptureStatus.empty())
@@ -752,6 +784,8 @@ void APhotoPuzzlePlatform::ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece)
 	Mesh->SetStaticMesh(Piece.Mesh);
 	for (int32 Slot = 0; Slot < Piece.Materials.Num(); ++Slot)
 		Mesh->SetMaterial(Slot, Piece.Materials[Slot]);
+	// 놓은 발판도 원본처럼 다시 찍힐 수 있게 한다 (생성 기본값은 false)
+	bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
 }
 
 APhotoPuzzleExit::APhotoPuzzleExit()
@@ -784,6 +818,10 @@ APhotoPuzzleExit::APhotoPuzzleExit()
 	AddMarker("LeftPost", FVector(0, -130, 5), FVector(0.3f, 0.2f, 2.5f));
 	AddMarker("RightPost", FVector(0, 130, 5), FVector(0.3f, 0.2f, 2.5f));
 	AddMarker("Lintel", FVector(0, 0, 140), FVector(0.3f, 2.8f, 0.2f));
+
+	// 텔레포터(출구)는 찍히지도, 사진으로 덮여 지워지지도 않는다 (#5). 이미 눈에 띄는 색이라 보호 색은 입히지 않는다
+	auto* Protection = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
+	Protection->bShowProtectedLook = false;
 }
 
 void APhotoPuzzleExit::BeginPlay()
