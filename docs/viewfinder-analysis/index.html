@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뷰파인더 초반 스테이지 분석</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 게임 기획 분석서. 차분하고 정확하게, 사진이 말하게 한다.
+   IDEA: 현상된 인스턴트 사진을 붙인 스크랩북 — 게임 자체가 '사진을 붙이는' 게임이라서.
+   PICTURE: 첫 화면에 세 챕터 대표 컷을 인스턴트 사진처럼 겹쳐 놓고, 아래 3시간 타임라인 띠.
+   COLOUR and TYPE: 흰 종이 + 짙은 잉크. 챕터마다 게임 속 하늘색(하늘/분홍/청록)을 띠 색으로. Gothic A1 + IBM Plex Sans KR.
+   LAYOUT: 단일 컬럼 1240px, 챕터별 캡처 그리드, 표 두 개(기믹, 에셋). 600px 이하 한 줄로 쌓기. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111418);--ink:light-dark(#14171c,#e9ecf1);--mute:light-dark(#5b6270,#9aa3b2);
+--line:light-dark(#e3e6eb,#2a3039);--card:light-dark(#ffffff,#1a1f26);
+--c0:light-dark(#2b2f36,#c9ced8);--c1:#3aa6e0;--c2:#e66f9a;--c3:#1fb59a;--hub:#9a7bd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Gothic A1",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Gothic A1",sans-serif;font-weight:800;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:10px}h3{font-size:18px}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:17px;max-width:68ch;color:var(--mute);margin:14px 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+.stack3{position:relative;aspect-ratio:4/3}
+.pol{position:absolute;width:62%;background:#fff;padding:8px 8px 34px;box-shadow:0 10px 30px rgba(0,0,0,.22);border-radius:2px;color:#222;font:600 13px "Gothic A1",sans-serif}
+.pol img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.pol span{position:absolute;left:10px;bottom:9px}
+.pol:nth-child(1){left:0;top:4%;transform:rotate(-6deg)}
+.pol:nth-child(2){left:20%;top:26%;transform:rotate(3deg);z-index:2}
+.pol:nth-child(3){right:0;top:0;transform:rotate(7deg)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:20px;font-size:14px;color:var(--mute)}
+.meta b{color:var(--ink)}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;text-decoration:none;padding:10px 14px;border-radius:999px;font-size:14px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.nav a:hover,.nav a:focus-visible{background:var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.tl{margin-top:22px}
+.tlbar{display:flex;height:46px;border-radius:6px;overflow:hidden}
+.tlbar a{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;padding:0 4px}
+.tlax{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
+.legend div{border-left:5px solid;padding:4px 0 4px 12px;font-size:14px}
+.legend b{display:block;font-size:15px}
+.chap{border-top:8px solid var(--cc)}
+.chap .tag{display:inline-block;background:var(--cc);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;border-radius:4px;margin-bottom:10px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 28px;margin:14px 0 22px;font-size:15px}
+.sum p{margin:0}.sum b{color:var(--cc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+figure button{all:unset;cursor:zoom-in;display:block}
+figure button:focus-visible{outline:3px solid var(--cc,#3aa6e0);outline-offset:-3px}
+figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#ccc}
+figcaption{padding:10px 12px 12px;font-size:14px;line-height:1.5}
+figcaption .t{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+figcaption .t b{font-size:15px}
+figcaption .t a{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;white-space:nowrap}
+.k{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--line);margin:4px 4px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:baseline}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+.impl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:10px}
+.impl div{border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:15px}
+.impl h3{margin-bottom:6px}
+.impl p{margin:0}
+dialog{border:0;padding:0;background:transparent;max-width:min(1100px,96vw)}
+dialog::backdrop{background:rgba(0,0,0,.82)}
+dialog img{display:block;max-width:100%;max-height:82vh;border-radius:4px}
+dialog p{color:#fff;margin:10px 2px 0;font-size:15px}
+dialog form{text-align:right}
+dialog button{background:#fff;color:#111;border:0;border-radius:6px;font:600 14px sans-serif;min-height:44px;padding:0 16px;margin-top:10px;cursor:pointer}
+@media(max-width:700px){.hero{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-weight:600}.stack td:empty{display:none}.tlbar a{font-size:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+  <div>
+    <h1>뷰파인더 초반 3시간: 스테이지 구성, 기믹, 상호작용 에셋</h1>
+    <p class="lead">풀플레이 영상의 0:00~3:00 구간을 분석했습니다. 이 구간에서 게임은 사진 한 장을 세상에 붙이는 기본기에서 시작해, 복사기, 고정 카메라, 배터리 전원을 거쳐 직접 찍는 인스턴트 카메라까지 한 챕터에 도구 하나씩 늘려 갑니다.</p>
+    <div class="meta">
+      <span>영상 <b><a href="https://youtu.be/akQA1aMfc-8">착시현상을 이용한 신박한 퍼즐게임 (뷰파인더 풀버전)</a></b>, 풀-레임TV</span>
+      <span>분석 구간 <b>0:00~3:00</b> (전체 5:55:54)</span>
+      <span>방법 <b>1분 간격 프레임 180장</b> + 주요 장면 재추출</span>
+    </div>
+  </div>
+  <div class="stack3">
+    <div class="pol"><img src="img/00630.jpg" alt="챕터 1, 흑백 사진을 겨누는 장면"><span>챕터 1, 사진 붙이기</span></div>
+    <div class="pol"><img src="img/05610.jpg" alt="챕터 2, 고정 카메라 스탠드"><span>챕터 2, 고정 카메라</span></div>
+    <div class="pol"><img src="img/07350.jpg" alt="챕터 3, 인스턴트 카메라 획득"><span>챕터 3, 인스턴트 카메라</span></div>
+  </div>
+</div></header>
+
+<nav class="nav" aria-label="섹션">
+  <a href="#timeline">타임라인</a><a href="#prologue">프롤로그</a><a href="#ch1">챕터 1</a><a href="#hub">허브·복사기</a><a href="#ch2">챕터 2</a><a href="#ch3">챕터 3</a><a href="#gimmicks">기믹 정리</a><a href="#assets">상호작용 에셋</a><a href="#impl">구현 메모</a>
+</nav>
+
+<section class="band" id="timeline"><div class="wrap">
+  <h2>3시간이 다섯 구간으로 나뉩니다</h2>
+  <p class="lead" style="margin-top:0">구간마다 월드 색이 바뀌어서 프레임만 봐도 경계가 보입니다. 경계 시각은 1분 샘플 기준이라 ±1분 정도 오차가 있습니다.</p>
+  <div class="tl">
+    <div class="tlbar" id="tlbar"></div>
+    <div class="tlax"><span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div></section>
+
+<main id="chapters"></main>
+
+<section class="band" id="gimmicks"><div class="wrap">
+  <h2>기믹은 '사진을 어떻게 얻고 어떻게 붙이나'의 변주입니다</h2>
+  <p class="lead" style="margin-top:0">사진을 화면에 겹쳐 맞추고 놓으면 사진 속 풍경이 그 자리의 3D 지형이 됩니다. 나머지 기믹은 모두 사진을 얻는 방법(주운 사진, 복사, 고정 카메라, 인스턴트 카메라)이나 사진이 바꾸는 대상(길, 물체, 전원 연결)을 늘려 갑니다.</p>
+  <table class="stack"><thead><tr><th>기믹</th><th>첫 등장</th><th>조작</th><th>하는 일</th></tr></thead><tbody id="gtab"></tbody></table>
+  <p class="note">조작 키는 영상 속 한국어 UI 안내 문구 그대로 옮겼습니다. 표에서 "추정"이라고 적은 항목은 화면만 보고 판단한 것이라 실제 게임 규칙과 다를 수 있습니다.</p>
+</div></section>
+
+<section class="band" id="assets"><div class="wrap">
+  <h2>상호작용 에셋: 사진, 텔레포터, 축음기가 처음부터 끝까지 나옵니다</h2>
+  <p class="lead" style="margin-top:0">점은 등장 챕터입니다 (<span class="dot" style="background:var(--c0)"></span>프롤로그 <span class="dot" style="background:var(--c1)"></span>챕터 1 <span class="dot" style="background:var(--hub)"></span>허브 <span class="dot" style="background:var(--c2)"></span>챕터 2 <span class="dot" style="background:var(--c3)"></span>챕터 3).</p>
+  <table class="stack"><thead><tr><th>에셋</th><th>등장</th><th>역할</th><th>플레이어 상호작용</th></tr></thead><tbody id="atab"></tbody></table>
+</div></section>
+
+<section class="band" id="impl"><div class="wrap">
+  <h2>우리 엔진으로 옮길 때 먼저 볼 것</h2>
+  <p class="lead" style="margin-top:0">레포에 이미 있는 Copier, InstantCamera, Teleporter 모델은 각각 챕터 1 끝, 챕터 3 시작, 모든 스테이지의 출구에 해당합니다. 초반 3시간 순서대로 만들면 아래 순서가 됩니다.</p>
+  <div class="impl">
+    <div><h3>1. 사진 투영 (핵심)</h3><p>사진을 찍은 카메라 시점의 절두체를 저장하고, 놓을 때 플레이어 시점 절두체 안의 기존 지오메트리를 잘라 내고 사진 속 지오메트리로 바꿉니다. 회전 맞추기(휠)와 길게 누르기(F) 확정까지가 한 세트입니다.</p></div>
+    <div><h3>2. 되감기</h3><p>R로 상태를 되돌립니다. 사진을 잘못 붙였을 때와 맵 밖으로 떨어졌을 때 모두 쓰입니다. 사진을 놓은 시점마다 스냅샷을 남겨야 합니다.</p></div>
+    <div><h3>3. 텔레포터 = 스테이지 목표</h3><p>모든 스테이지가 텔레포터에 닿고 E로 순간이동하면 끝납니다. 챕터 2부터는 전원이 들어와야 작동하므로 배터리·케이블 연결 상태를 확인하는 조건이 붙습니다.</p></div>
+    <div><h3>4. 사진 공급원 늘리기</h3><p>복사기(남은 장수 카운터), 고정 카메라 스탠드(촬영 3회 제한), 인스턴트 카메라(필름 카운터, 필터)가 차례로 들어옵니다. 같은 투영 시스템에 입력만 바꾸면 됩니다.</p></div>
+  </div>
+  <p class="note">분석 한계: 1분에 한 장씩 뽑았기 때문에 1분 안에 끝나는 짧은 퍼즐은 빠졌을 수 있습니다. 스테이지 이름은 게임 내 표시가 영상에 잘 안 보여서 대표 장면으로 묶었습니다. 캡처를 누르면 크게 보이고, 시각을 누르면 그 시점의 유튜브 영상이 열립니다.</p>
+</div></section>
+
+<dialog id="lb"><img id="lbimg" alt=""><p id="lbcap"></p><form method="dialog"><button>닫기</button></form></dialog>
+
+<script>
+{
+const Y=s=>`https://youtu.be/akQA1aMfc-8?t=${s}`;
+const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`};
+const SEG=[
+ {id:'prologue',n:'프롤로그',c:'var(--c0)',a:0,b:12,d:'메뉴, 도입 대화, 되감기·사진 붙이기 튜토리얼'},
+ {id:'ch1',n:'챕터 1',c:'var(--c1)',a:12,b:58,d:'하늘색 월드. 주운 사진·그림으로 길 만들기, 텔레포터'},
+ {id:'hub',n:'허브·복사기',c:'var(--hub)',a:58,b:65,d:'복사기 등장, 기차 단말기로 다음 지역 선택'},
+ {id:'ch2',n:'챕터 2',c:'var(--c2)',a:65,b:116,d:'분홍 월드. 사진 여러 장, 고정 카메라, 배터리 전원'},
+ {id:'ch3',n:'챕터 3',c:'var(--c3)',a:116,b:180,d:'청록 월드. 인스턴트 카메라, 필터, 물체 복제, 전원 회로'}];
+document.getElementById('tlbar').innerHTML=SEG.map(s=>`<a href="#${s.id}" style="width:${(s.b-s.a)/180*100}%;background:${s.c}" title="${s.n}">${s.n}</a>`).join('');
+document.getElementById('legend').innerHTML=SEG.map(s=>`<div style="border-color:${s.c}"><b>${s.n} · ${Math.floor(s.a/60)}:${String(s.a%60).padStart(2,'0')}~${Math.floor(s.b/60)}:${String(s.b%60).padStart(2,'0')}</b>${s.d}</div>`).join('');
+
+const CH=[
+ {id:'prologue',cc:'var(--c0)',tag:'0:00~0:12',h:'프롤로그: 조작 세 가지를 배우는 구간',
+  sum:[['무대','도입 방(축음기, 창가)에서 시뮬레이션 세계로 들어갑니다.'],['배우는 것','되감기(R), 사진 회전(휠), 사진 놓기(F 길게).'],['목표','흑백 사진을 붙여 끊긴 길을 잇습니다.']],
+  f:[[30,'메인 메뉴','슬롯 / 새 게임 시작 / 설정 / 나가기. 로고가 뷰파인더 프레임 모양입니다.',[]],
+   [150,'축음기 대화','축음기에서 녹음된 대화가 나오며 세계관을 설명합니다. 축음기는 이후 챕터마다 스토리 전달용으로 다시 나옵니다.',['축음기']],
+   [270,'되감기 (REWIND)','타임라인 UI와 함께 시간을 되돌립니다. 실수하거나 떨어져도 되돌릴 수 있다는 것을 먼저 알려 줍니다.',['R 되감기']]]},
+ {id:'ch1',cc:'var(--c1)',tag:'0:12~0:58',h:'챕터 1: 주운 사진과 그림으로 길을 만든다',
+  sum:[['사진 출처','맵에 놓인 흑백 사진, 이젤 위 그림, 아이 그림 같은 2D 이미지.'],['새 기믹','사진 회전, 그림도 지형이 됨, 낙하 후 되감기, 스테이지 잠금 해제.'],['출구','빨간 텔레포터에 E로 순간이동.']],
+  f:[[630,'사진 겨누기','들고 있는 흑백 사진을 화면에 겹쳐 맞추는 단계. 상단에 "회전 맞추려면 / F 길게 누르기" 안내가 뜹니다.',['사진','F 길게','휠 회전']],
+   [690,'이젤 그림','이젤에 걸린 작은 그림도 같은 방식으로 붙일 수 있는 이미지입니다.',['이젤','그림']],
+   [750,'붙여진 사진 영역','붙인 사진 범위만 흑백 질감으로 남아 원래 세계와 경계가 보입니다.',['사진']],
+   [1050,'텔레포터','둥근 창으로 다음 장소가 보이는 빨간 기계. 각 스테이지의 도착점입니다.',['텔레포터']],
+   [1350,'사진 회전','"버튼을 사용하여 사진을 회전하세요". 건물 사진을 기울여 붙이면 벽이 바닥이 됩니다.',['휠 회전']],
+   [1590,'낙하 → 되감기','"떨어지고 있어요! R 버튼을 눌러 돌아가세요". 맵 밖으로 떨어지면 되감기를 유도합니다.',['R 되감기','하늘 사진']],
+   [1830,'순간이동','텔레포터 앞에서 "E 순간이동". 스테이지 클리어 동작입니다.',['E 순간이동','텔레포터']],
+   [2250,'현실 쪽 연구실','시뮬레이션 밖의 어두운 연구실과 원형 장치. 챕터 사이에 잠깐 나오는 이야기 구간입니다.',['E 사용하기']],
+   [2670,'아이 그림','손으로 그린 해 그림. 낙서 같은 그림도 붙이면 그대로 입체가 됩니다.',['그림']],
+   [2790,'잠금 해제','텔레포터 창에 자물쇠가 풀리는 연출. 다음 스테이지가 열립니다.',['텔레포터']],
+   [2970,'되감기 타임라인','사진을 붙인 시점이 타임라인에 썸네일로 남고, 원하는 지점으로 되돌릴 수 있습니다.',['R 되감기']],
+   [3210,'통로 사진','"F 사진 맞추기". 통로 사진을 기울여 붙여 새 길을 냅니다.',['사진']],
+   [3330,'챕터 1 일시정지 메뉴','필름 스트립 모양 메뉴에 "챕터 1"이 표시됩니다.',[]]]},
+ {id:'hub',cc:'var(--hub)',tag:'0:58~1:05',h:'허브: 복사기가 들어오고 기차로 이동한다',
+  sum:[['새 에셋','복사기. 사진을 넣으면 복사본이 나오고, 남은 장수가 숫자로 보입니다.'],['이동','기차 안 단말기에서 다음 지역(허브)을 고릅니다.'],['연결','챕터 1 → 2로 넘어가는 다리 역할.']],
+  f:[[3570,'복사기','사진을 올리면 같은 사진이 더 나옵니다. 숫자 3은 남은 복사 횟수로 보입니다.',['복사기','F 사진 맞추기']],
+   [3930,'기차 단말기','"현재 위치 1: Aharon / 허브 완료". A·D로 고르고 E로 선택, R로 취소합니다.',['A/D 이전·다음','E 선택']]]},
+ {id:'ch2',cc:'var(--c2)',tag:'1:05~1:56',h:'챕터 2: 사진을 여러 장 들고, 카메라로 찍고, 전원을 잇는다',
+  sum:[['사진 출처','여러 장을 동시에 보유(Q 전환), 고정 카메라 스탠드로 직접 촬영(3회).'],['새 기믹','전원 케이블과 배터리, 전원이 들어와야 켜지는 장치, 토모다치 장난감.'],['안내 캐릭터','고양이 CAIT가 대사로 힌트를 줍니다.']],
+  f:[[4710,'사진 여러 장 전환','"Q 버튼을 사용하여 여러 사진 간에 전환할 수 있어요". 왼쪽 아래에 카드처럼 겹친 사진들이 보입니다.',['Q 전환']],
+   [4830,'전원 들어오는 TV','바닥 케이블로 연결된 TV. 케이블이 끊겨 있으면 꺼져 있습니다.',['TV','케이블']],
+   [5190,'계단 사진','계단 사진을 붙여 높은 곳으로 올라갑니다.',['사진']],
+   [5550,'벽 덩굴 사진','같은 장면을 다른 각도에서 붙이는 퍼즐.',['사진']],
+   [5610,'고정 카메라 스탠드','빨간 카메라가 받침대에 고정되어 있고 숫자 3이 보입니다. 그 자리에서 찍을 수 있는 횟수로 추정됩니다.',['고정 카메라']],
+   [5910,'토모다치','다마고치를 닮은 장난감. 화면 속 식물을 키우는 퍼즐에 쓰입니다.',['토모다치']],
+   [6210,'배터리와 전원 패드','회로 무늬 검은 박스를 케이블 달린 패드에 올리면 연결된 장치에 전원이 갑니다(추정).',['배터리','전원 패드']],
+   [6390,'패드 쪽을 찍은 사진','패드와 전원 기계가 함께 찍힌 사진을 다른 곳에 붙여 전원 배치를 바꿉니다.',['사진','전원 패드']],
+   [6630,'패턴 벽 사진','타일 패턴 벽을 고정 카메라로 찍어 붙이는 구간.',['고정 카메라']],
+   [6930,'버스 단말기','"현재 위치 2: Hiraya / 허브 완료". 챕터 2 끝.',['E 상호작용']],
+   [6990,'다음 지역으로','버스 창밖으로 청록색 월드가 보이며 챕터 3으로 넘어갑니다.',[]]]},
+ {id:'ch3',cc:'var(--c3)',tag:'1:56~3:00',h:'챕터 3: 인스턴트 카메라를 얻어 무엇이든 찍는다',
+  sum:[['사진 출처','인스턴트 카메라. 오른쪽 아래 필름 카운터만큼 촬영할 수 있습니다.'],['새 기믹','필터 선택, 물체 복제(찍은 물체가 하나 더 생김), 사진으로 문 지우기, 청사진.'],['전원 퍼즐','배터리 여러 개, 벽 케이블, 전원이 들어와야 열리는 문.']],
+  f:[[7290,'충전 패드와 배터리','초록 표시등 기둥 옆 패드에 배터리를 올려 둡니다.',['배터리','전원 패드']],
+   [7350,'카메라 획득','"Dream big. The camera without limits" 광고판에서 "E 카메라 줍기".',['인스턴트 카메라']],
+   [7470,'필터 선택기','"필터 선택" 기계. "따뜻함 6/6"처럼 카메라 필터를 바꿉니다.',['필터 선택기','E 상호작용']],
+   [7530,'찍은 사진 붙이기','직접 찍은 컬러 사진(따뜻한 필터)을 F 길게 눌러 붙입니다.',['인스턴트 카메라','F 길게']],
+   [7650,'뷰파인더 시점','카메라를 들면 화면이 뷰파인더 프레임으로 바뀝니다.',['인스턴트 카메라']],
+   [7710,'공중전화 부스','고리에 둘러싸인 공중전화. 안내자 제시와 통화하는 스토리 장치로 보입니다.',['공중전화']],
+   [7770,'만화 그림','사막 만화 그림도 찍고 붙이는 대상입니다.',['그림']],
+   [7950,'바닥에 붙인 사진','따뜻한 색 사진 영역이 바닥에 그대로 생깁니다.',['사진']],
+   [8190,'문을 사진으로 지우기','사진을 붙이는 범위 안의 철문이 사진 속 내용으로 바뀌어 길이 열립니다.',['사진']],
+   [8670,'물체 복제','"TV 2개, 원본 1개 및 복제본 1개". 찍은 물체를 붙이면 복제본이 생깁니다.',['TV','인스턴트 카메라']],
+   [8730,'필름 0장','카운터가 0이 되면 더 찍을 수 없습니다. 필름 제한이 퍼즐 조건이 됩니다.',['필름 카운터']],
+   [8790,'주황 배터리','들고 다닐 수 있는 배터리. 찍어서 복제할 수도 있습니다.',['배터리']],
+   [9090,'사진·카메라 전환','"F 버튼을 사용하여 사진과 카메라 간에 전환할 수 있어요".',['F 전환']],
+   [9630,'전원으로 여는 문','문 옆 원형 소켓에 케이블이 이어져 있고, 전원이 들어오면 열립니다.',['전원 소켓','케이블']],
+   [9870,'청사진','파란 격자 청사진 사진. "아래에 있는 물체는 주울 수 있어요".',['청사진']],
+   [9930,'필터 낀 지형','붉은 필터로 찍은 사진을 붙이면 그 색 그대로 지형이 생깁니다.',['필터']],
+   [10290,'전원 소켓과 텔레포터 패드','케이블이 텔레포터 패드까지 이어집니다. 전원을 이어야 탈출할 수 있습니다.',['전원 소켓','텔레포터']],
+   [10470,'위에서 찍은 사진','위에서 내려다본 사진으로 회로 배치를 한눈에 봅니다.',['사진']]]}];
+
+document.getElementById('chapters').innerHTML=CH.map(c=>`
+<section class="band chap" id="${c.id}" style="--cc:${c.cc}"><div class="wrap">
+ <span class="tag">${c.tag}</span><h2>${c.h}</h2>
+ <div class="sum">${c.sum.map(([k,v])=>`<p><b>${k}</b> · ${v}</p>`).join('')}</div>
+ <div class="grid">${c.f.map(([s,t,d,k])=>`<figure><button data-s="${s}" aria-label="${t} 크게 보기"><img loading="lazy" src="img/${String(s).padStart(5,'0')}.jpg" alt="${t}"></button>
+  <figcaption><div class="t"><b>${t}</b><a href="${Y(s)}">${fmt(s)}</a></div>${d}<div>${k.map(x=>`<span class="k">${x}</span>`).join('')}</div></figcaption></figure>`).join('')}</div>
+</div></section>`).join('');
+
+const G=[
+ ['사진 붙이기','0:10','휠 회전, F 길게','사진을 화면에 맞춰 놓으면 그 범위의 세계가 사진 속 풍경으로 바뀝니다. 모든 퍼즐의 바탕.'],
+ ['되감기','0:04','R','시간을 되돌립니다. 붙인 시점이 타임라인에 남고, 낙하 시에도 안내됩니다.'],
+ ['사진 회전','0:22','휠','기울여 붙이면 벽이 바닥이 되는 식으로 지형 방향이 바뀝니다.'],
+ ['그림도 지형','0:11','F 길게','이젤 그림, 아이 낙서, 만화 그림이 사진과 똑같이 입체가 됩니다.'],
+ ['텔레포터 도착','0:17','E 순간이동','스테이지 목표. 창에 다음 장소가 보이고, 클리어하면 잠금 해제 연출.'],
+ ['사진 복사','0:59','F 사진 맞추기','복사기로 같은 사진을 여러 장 만듭니다. 남은 횟수 표시.'],
+ ['여러 장 보유','1:18','Q','사진 여러 장을 들고 바꿔 가며 붙입니다.'],
+ ['전원 연결','1:20','—','케이블로 이어진 TV·장치는 전원이 있어야 켜집니다. 배터리를 패드에 올려 공급(추정).'],
+ ['고정 카메라','1:33','F 길게','받침대 카메라로 그 자리 풍경을 찍습니다. 3회 제한으로 보임(추정).'],
+ ['인스턴트 카메라','2:02','F로 사진·카메라 전환','어디서든 찍어서 붙입니다. 필름 카운터가 0이면 촬영 불가.'],
+ ['필터','2:04','E 상호작용','필터 선택기로 사진 색조를 바꾸고, 그 색이 지형에 남습니다.'],
+ ['물체 복제','2:24','촬영 후 붙이기','찍힌 물체(TV, 배터리 등)가 붙인 곳에 하나 더 생깁니다.'],
+ ['문 지우기','2:16','F 길게','막힌 문 앞에 빈 공간 사진을 붙여 문을 없앱니다.'],
+ ['청사진','2:43','—','청사진 사진 속 물체를 실제로 꺼내 주울 수 있습니다.']];
+document.getElementById('gtab').innerHTML=G.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+
+const D=c=>c.map(x=>`<span class="dot" style="background:var(--${x})" title="${x}"></span>`).join('');
+const A=[
+ ['사진 (흑백·컬러)',['c0','c1','hub','c2','c3'],'퍼즐의 핵심 아이템','주워서 들고, 회전하고, 붙이고, 여러 장이면 Q로 전환'],
+ ['텔레포터',['c1','c2','c3'],'스테이지 출구','다가가서 E. 챕터 2부터 전원이 필요'],
+ ['축음기',['c0','c1','c2','c3'],'스토리 녹음 재생','다가가면 대사가 나옴'],
+ ['노트(일지)',['c1','c2','c3'],'설정·인물 정보','E로 텍스트 보기·숨기기'],
+ ['이젤·그림',['c1','c3'],'붙일 수 있는 2D 이미지','사진처럼 집어서 붙임'],
+ ['복사기',['hub','c2'],'사진 복제','사진을 넣고 복사본을 받음. 남은 횟수 표시'],
+ ['기차·버스 단말기',['hub','c2'],'지역 선택 (허브)','A·D로 고르고 E로 선택'],
+ ['고정 카메라 스탠드',['c2'],'제자리 촬영','들여다보고 찍기, 횟수 제한'],
+ ['TV',['c2','c3'],'전원 여부 표시, 복제 대상','케이블로 전원 공급, 찍어서 복제'],
+ ['배터리',['c2','c3'],'전원 공급원','들고 옮기고, 패드에 올리고, 찍어서 복제'],
+ ['전원 패드·소켓·케이블',['c2','c3'],'전원 회로','배터리를 올려 연결, 문·텔레포터와 이어짐'],
+ ['토모다치',['c2'],'장난감 퍼즐','화면 속 식물을 키움'],
+ ['인스턴트 카메라',['c3'],'사진 직접 생성','줍기, 찍기, F로 사진과 전환. 필름 카운터'],
+ ['필터 선택기',['c3'],'카메라 색조 변경','E로 필터 고르기'],
+ ['공중전화 부스',['c3'],'안내자와 통화','다가가서 대화(추정)'],
+ ['청사진',['c3'],'설계도 속 물체 꺼내기','사진처럼 붙인 뒤 물체 줍기']];
+document.getElementById('atab').innerHTML=A.map(([n,c,r,i])=>`<tr><td>${n}</td><td>${D(c)}</td><td>${r}</td><td>${i}</td></tr>`).join('');
+
+const lb=document.getElementById('lb'),li=document.getElementById('lbimg'),lc=document.getElementById('lbcap');
+document.getElementById('chapters').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const f=b.closest('figure');li.src=b.querySelector('img').src;li.alt=b.querySelector('img').alt;lc.textContent=f.querySelector('figcaption').innerText.replace(/\n+/g,' · ');lb.showModal();});
+lb.addEventListener('click',e=>{if(e.target===lb)lb.close();});
+}
+</script>
+</body>
+</html>
