@@ -97,12 +97,15 @@ public:
 
 private:
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
+	void FinishPhotoCapture();
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
 	bool FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const;
 	void ClearPreviews();
 
+	struct FPendingCapture;
+	TUniquePtr<FPendingCapture> PendingCapture;
 	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
 	FFrustumPlanes VolumeInPhoto{};
 	FFrustumPlanes PlacementVolume{};
