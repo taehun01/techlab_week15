@@ -14,6 +14,7 @@
 #include "PhotoPuzzle.generated.h"
 
 class UBoxComponent;
+struct FBodyInstance;
 class UCameraModifier_Photo;
 class UPrimitiveComponent;
 class UMaterial;
@@ -30,7 +31,6 @@ struct FMeshCutSolid;
 
 struct FPhotoPuzzlePiece
 {
-	UStaticMesh* Mesh = nullptr;
 	TArray<UMaterial*> Materials;
 	FTransform BoxInPhoto;
 	FTransform MeshInBox;
@@ -57,7 +57,6 @@ struct FRewindPhotoEvent
 {
 	float Time = 0.0f;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
-	TArray<TWeakObjectPtr<AActor>> Overwritten;   // 이 배치로 덮어써 숨긴 액터. 되감기 때 되살린다
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
 	TArray<FPhotoPuzzlePiece> Pieces;
 	FFrustumPlanes Volume{};
@@ -77,7 +76,13 @@ class UPhotoPuzzleFrame : public UWidget
 public:
 	UPhotoPuzzleFrame();
 	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void TriggerShutter();
+	void UpdateShutter(float DeltaTime);
+	bool IsShutterPlaying() const;
 	float FilmAspect;
+
+private:
+	float ShutterElapsed = -1.0f;
 };
 
 UCLASS()
@@ -138,7 +143,7 @@ private:
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
-	bool FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const;
+	void FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const;
 	void ClearPreviews();
 
 	struct FPendingCapture;
@@ -150,8 +155,7 @@ private:
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DiscardPhotoEvents(int32 Count);
-	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<AActor>> Overwritten = {},
-		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {});
+	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {});
 	bool StartRewind(bool bAuto, float TargetTime);
 	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void StopRewind();
@@ -215,7 +219,6 @@ public:
 	~APhotoPuzzlePlatform() override;
 	void BeginPlay() override;
 	void EndPlay() override;
-	void ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece);
 	UBoxComponent& GetBox() { return *Box; }
 	const UBoxComponent& GetBox() const { return *Box; }
 	const UStaticMeshComponent& GetMesh() const;
@@ -234,6 +237,7 @@ public:
 		bPlacedPhotoPiece = true;
 		bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
 	}
+	bool IsSimulatingPhysics() const;
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = false;
