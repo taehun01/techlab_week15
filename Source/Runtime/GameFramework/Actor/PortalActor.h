@@ -8,6 +8,7 @@ class FSceneRenderer;
 class APlayerController;
 class UCameraComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
 struct FSceneRenderData;
 struct FSceneViewTargets;
 
@@ -19,9 +20,20 @@ class APortalActor : public AActor
 public:
 	APortalActor();
 	~APortalActor() override;
+	void EndPlay() override;
 	using Super::Serialize;
 	void Serialize(FStructuredArchive::FRecord Record) override;
 	static bool TryTeleportPlayer(APlayerController& Controller);
+
+	const UStaticMeshComponent* GetPhotoCutSource() const;
+	UStaticMeshComponent* StagePhotoCut(UStaticMesh& Mesh);
+	void CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh);
+	void UndoPhotoCut();
+	void DiscardOldestPhotoCut();
+	bool IsOperational() const { return !bPhotoCut; }
+
+	UPROPERTY(EditAnywhere)
+	bool bPhotoCutTarget = false;
 
 	// 같은 레벨에서 출구 창의 중심과 전방을 지정하는 카메라 액터 이름.
 	UPROPERTY(EditAnywhere)
@@ -39,6 +51,11 @@ private:
 	FTransform GetPawnPose(const FTransform& ViewPose) const;
 	FTransform GetExitView(const UCameraComponent& Exit) const;
 
+	struct FPhotoCutState;
+	TArray<TUniquePtr<FPhotoCutState>> PhotoCutHistory;
+	TUniquePtr<UStaticMesh> CutFrameMesh;
+	UStaticMeshComponent* CutFrame = nullptr;
+	bool bPhotoCut = false;
 	UStaticMeshComponent* Frame = nullptr;
 	TUniquePtr<FSceneViewTargets> CaptureTargets;
 	TUniquePtr<FSceneRenderData> CaptureRenderData;

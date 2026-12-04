@@ -5,6 +5,10 @@ function CanCapture(name, markedForCapture, isPlacedPhotoPiece)
     return name == "PhotoSourcePlatform" or markedForCapture
 end
 
+function CanMarkRewindAction(action, defaultAllowed)
+    return defaultAllowed
+end
+
 function CanCut(name)
     return true
 end

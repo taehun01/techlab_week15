@@ -166,7 +166,7 @@ public:
 	// 이번 플레이의 GameMode. 생성 전이나 EndPlay 후에는 nullptr.
 	AGameModeBase* GetAuthGameMode() const { return AuthorityGameMode; }
 	bool IsPaused() const { return bIsPaused; }
-	void SetPaused(bool bPaused) { bIsPaused = bPaused; }
+	void SetPaused(bool bPaused);
 	// 물리 바디를 만들고 시뮬레이션하는 월드인지: 시작한 Game/PIE, 또는 미리보기 물리를 켠 에디터 미리보기 월드
 	bool IsPhysicsActive() const { return (IsGameWorld() && bBegunPlay) || bPreviewPhysicsEnabled; }
 	// 에디터 미리보기 월드(물리 에셋 에디터 Simulate)에서 BeginPlay 없이 물리만 돌린다. 켜는 쪽이 바디를 직접 만들고 지운다.

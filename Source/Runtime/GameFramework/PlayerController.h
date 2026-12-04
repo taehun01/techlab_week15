@@ -38,7 +38,7 @@ public:
 	virtual void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition = nullptr);
 	bool IsKeyDown(int32 Key) const { return Key >= 0 && Key < 256 && bKeyDown[Key]; }
 	virtual void InputAxis(EGameInputAxis Axis, float Delta);
-	void ClearInputState();
+	virtual void ClearInputState();
 	bool IsPortalTransitionActive() const;
 
 	// UE APlayerController와 같다: true를 넘길 때마다 쌓이고 false로 하나씩 푼다. 쌓여 있으면 WASD 이동 입력을 Pawn에 넘기지 않는다.
@@ -59,6 +59,12 @@ public:
 
 	// 새 입력 프레임과 포커스 상실 때 일회성 입력 정리 (파생 클래스는 Super를 부른다)
 	virtual void ResetFrameInput();
+	virtual void GetRewindVisualParams(float& OutStrength, float& OutTimeSeconds, float& OutBandPhase)
+	{
+		OutStrength = 0.0f;
+		OutTimeSeconds = 0.0f;
+		OutBandPhase = 0.0f;
+	}
 
 	// 월드 클릭: 켜 두면 우클릭 좌표를 받아 두었다가 스크립트가 한 번 꺼내 간다 (UE APlayerController의 bEnableClickEvents)
 	void SetWorldClickEnabled(bool bEnabled);

@@ -28,6 +28,17 @@ namespace
 	constexpr uint32 PerObjectSlotConstants = 16;
 	constexpr uint32 MinPerObjectSlots = 1024;
 
+	struct alignas(16) FRewindVhsConstants
+	{
+		float InvWidth;
+		float InvHeight;
+		float Strength;
+		float TimeSeconds;
+		float BandPhase;
+		float Padding[3];
+	};
+	static_assert(sizeof(FRewindVhsConstants) == 32);
+
 	struct FPortalWindowConstants
 	{
 		FMatrix LocalToClip;
@@ -182,6 +193,25 @@ void FRenderer::DrawMeshes(std::span<const FMeshDrawBatch> Batches, FRenderStats
 	}
 }
 
+bool FRenderer::HasRewindVhsConstants() const
+{
+	return RewindVhsConstants && RewindVhsConstants->GetBuffer();
+}
+
+void FRenderer::DrawRewindVhs(const FPipelineState& Pipeline, const FTexture2D& SceneColor, float Strength, float TimeSeconds, float BandPhase)
+{
+	const FRewindVhsConstants Data{1.0f / SceneColor.GetWidth(), 1.0f / SceneColor.GetHeight(), Strength, TimeSeconds, BandPhase, {}};
+	RenderCommand::UpdateBufferData(RewindVhsConstants.get(), &Data, sizeof(Data));
+	RenderCommand::BindPipelineState(Pipeline);
+	RenderCommand::BindVertexBuffer(nullptr);
+	RenderCommand::BindSamplerState(0, ESamplerState::LinearClamp, EShaderBindFlagBits::Pixel);
+	RenderCommand::BindConstantBuffer(0, RewindVhsConstants.get(), EShaderBindFlagBits::Pixel);
+	// The render graph has bound the input texture to slot 0.
+	RenderCommand::Draw(3);
+	RenderCommand::UnbindShaderResources(0, 1, EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel);
+	RenderCommand::BindConstantBuffer(0, nullptr, EShaderBindFlagBits::Pixel);
+}
+
 void FRenderer::EnsurePerObjectSlotCapacity(uint32 SlotCount)
 {
 	if (SlotCount <= PerObjectSlotCapacity)
@@ -257,6 +287,7 @@ void FRenderer::InitScenePasses()
 	CameraOverlay->Init(this);
 	
 	ToneMapConstants = RenderCommand::CreateConstantBuffer(sizeof(FToneMapData));
+	RewindVhsConstants = RenderCommand::CreateConstantBuffer(sizeof(FRewindVhsConstants));
 	DecalConstants = RenderCommand::CreateConstantBuffer(sizeof(FDecalData));
 	SceneText = MakeUnique<FTextRenderer>();
 	SceneText->Init();

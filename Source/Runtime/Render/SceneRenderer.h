@@ -32,6 +32,13 @@ struct FSceneOverlayCallbacks
 	std::function<void(FTexture2D*)> BeforeGameUI;
 };
 
+struct FRewindVisualParams
+{
+	float Strength = 0.0f;
+	float TimeSeconds = 0.0f;
+	float BandPhase = 0.0f;
+};
+
 struct FScenePassCallbacks // 기본 도형 다 그려진 후 그려져야 될 목록들
 {
 	std::function<bool()> HeightFog;
@@ -40,6 +47,7 @@ struct FScenePassCallbacks // 기본 도형 다 그려진 후 그려져야 될 �
 	std::function<void()> DepthVisualization;
 	std::function<void()> CascadeVisualization;
 	FSceneOverlayCallbacks Overlays;
+	FRewindVisualParams RewindVisual;
 };
 
 // 씬 렌더링 조율자

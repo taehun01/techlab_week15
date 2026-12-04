@@ -295,7 +295,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(View.bGameView))
+		if (!Portal || !Portal->IsOperational() || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(View.bGameView))
 			continue;
 
 		const FBox Bounds = Portal->Frame->CalcBounds();
@@ -1310,6 +1310,24 @@ bool FSceneRenderer::AddViewportPasses(FRenderGraphBuilder& Graph, FRenderer* Re
 	if (Overlay.BeforeGameUI && !Graph.AddRasterPass(MakeViewportPass("SceneCapture", FinalColor),
         [&Graph, FinalColor, Capture = Overlay.BeforeGameUI] { Capture(Graph.Resolve(FinalColor)); }))
         return false;
+
+	if (View.bGameView && Callbacks.RewindVisual.Strength > 0.0f && Renderer->HasRewindVhsConstants())
+	{
+		const FPipelineState* Pipeline = FRenderResourceManager::GetPSO(EPSOType::RewindVhs);
+		if (Pipeline && Pipeline->Shader && Pipeline->Shader->VertexShader && Pipeline->Shader->PixelShader)
+		{
+			const FRenderGraphTextureRef Source = FinalColor;
+			const FRewindVisualParams RewindVisual = Callbacks.RewindVisual;
+			FRenderGraphRasterPassDesc Pass = MakeViewportPass("RewindVhs", ScratchColor);
+			Pass.ReadTextures = {Source};
+			if (!Graph.AddRasterPass(std::move(Pass), [Renderer, Pipeline, &Graph, Source, RewindVisual]
+			{
+				Renderer->DrawRewindVhs(*Pipeline, *Graph.Resolve(Source), RewindVisual.Strength, RewindVisual.TimeSeconds, RewindVisual.BandPhase);
+			}))
+				return false;
+			std::swap(FinalColor, ScratchColor);
+		}
+	}
 
 	if (!AddOverlayPass(Graph, "GameUI", FinalColor, Depth, Overlay.GameUI))
 		return false;
