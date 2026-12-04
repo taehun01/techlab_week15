@@ -14,6 +14,7 @@ namespace
 	constexpr char UberLitPath[] = "EngineResources/Shaders/UberLit.hlsl";
 	constexpr char GrayscaleMacro[] = "MATERIAL_RENDER_STYLE_GRAYSCALE";
 	constexpr char PainterlyMacro[] = "MATERIAL_RENDER_STYLE_PAINTERLY";
+	constexpr char SketchMacro[] = "MATERIAL_RENDER_STYLE_SKETCH";
 }
 
 struct FPipelineTableEntry
@@ -86,6 +87,7 @@ void FRenderResourceManager::InitPipelineStates()
 		CompileVertexFactoryVariants(UberLitPath, Key, Name);
 		CompileForwardStyleShader(Key, Name, GrayscaleMacro);
 		CompileForwardStyleShader(Key, Name, PainterlyMacro);
+		CompileForwardStyleShader(Key, Name, SketchMacro);
 	}
 
 	const FString WorldNormalKey = FString(UberLitPath) + "#VIEW_MODE_WORLD_NORMAL";
@@ -121,6 +123,7 @@ FShaderProgram* FRenderResourceManager::GetForwardShaderProgram(ELightingModel M
 	{
 	case EMaterialRenderStyle::Grayscale: StyleMacro = GrayscaleMacro; break;
 	case EMaterialRenderStyle::Painterly: StyleMacro = PainterlyMacro; break;
+	case EMaterialRenderStyle::Sketch: StyleMacro = SketchMacro; break;
 	default: break;
 	}
 	if (StyleMacro)

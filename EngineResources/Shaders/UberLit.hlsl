@@ -169,6 +169,79 @@ float3 ApplyPainterlyDiffuse(float3 Diffuse)
 }
 #endif
 
+#if defined(MATERIAL_RENDER_STYLE_SKETCH)
+// 화면 셀마다 영역 중심의 오프셋과 연필선 각도를 정할 값을 만든다.
+float3 SketchCellRandom(float2 Cell)
+{
+    float3 Seed = frac(Cell.xyx * float3(0.1031f, 0.1030f, 0.0973f));
+    Seed += dot(Seed, Seed.yxz + 33.33f);
+    return frac((Seed.xxy + Seed.yzz) * Seed.zyx);
+}
+
+// 카메라에 대한 물체의 위치와 방향으로 빗금 변화를 제어한다.
+float2 SketchMotionPhase()
+{
+    const float3 ViewOrigin = mul(float4(World[3].xyz, 1.0f), View).xyz;
+    const float3 ViewAxis = mul(float4(World[0].xyz + World[1].xyz, 0.0f), View).xyz;
+    return float2(
+        dot(ViewOrigin, float3(0.007f, 0.011f, -0.005f)) + 2.4f * ViewAxis.y,
+        dot(ViewOrigin, float3(-0.005f, 0.004f, 0.013f)) + 2.0f * ViewAxis.z);
+}
+
+// 가장 가까운 중심을 찾아 불규칙한 영역마다 같은 연필선 각도를 사용한다.
+float2 SketchHatchRegion(float2 Position, out float Angle)
+{
+    const float2 Cell = floor(Position);
+    float NearestDistanceSquared = 4.0f;
+    float2 NearestCenter = Cell + 0.5f;
+    Angle = 0.0f;
+
+    [unroll]
+    for (int Y = -1; Y <= 1; ++Y)
+    {
+        [unroll]
+        for (int X = -1; X <= 1; ++X)
+        {
+            const float2 Neighbor = Cell + float2(X, Y);
+            const float3 Random = SketchCellRandom(Neighbor);
+            const float2 Center = Neighbor + lerp(0.22f, 0.78f, Random.xy);
+            const float2 Delta = Position - Center;
+            const float DistanceSquared = dot(Delta, Delta);
+            if (DistanceSquared < NearestDistanceSquared)
+            {
+                NearestDistanceSquared = DistanceSquared;
+                NearestCenter = Center;
+                Angle = Random.z * 3.14159265f;
+            }
+        }
+    }
+    return NearestCenter;
+}
+
+// 지정된 픽셀 간격과 굵기로 빗금을 그리고 선 경계를 부드럽게 한다.
+float SketchHatchLine(float2 PositionPx, float2 Axis, float SpacingPx, float HalfWidthPx)
+{
+    const float Phase = dot(PositionPx, Axis) / SpacingPx;
+    const float DistancePx = abs(frac(Phase) - 0.5f) * SpacingPx;
+    const float EdgeWidthPx = min(0.5f * (abs(Axis.x) + abs(Axis.y)), HalfWidthPx);
+    return 1.0f - smoothstep(HalfWidthPx - EdgeWidthPx, HalfWidthPx + EdgeWidthPx, DistancePx);
+}
+
+// 시선에 비스듬한 표면과 법선 변화가 큰 부분을 연필 윤곽으로 강조한다.
+float SketchContour(VS_OUT Input, float3 ShadingNormal)
+{
+    // 원근에서는 픽셀에서 카메라로 향하고, 직교에서는 뷰 행렬의 전방 축을 뒤집는다.
+    const float3 ToEye = Projection[0][3] != 0.0f
+        ? normalize(CameraPosition.xyz - Input.WorldPosition)
+        : -float3(View[0][0], View[1][0], View[2][0]);
+    const float Facing = abs(dot(Input.WorldNormal, ToEye)) / max(length(Input.WorldNormal), 1.0e-4f);
+    const float Silhouette = 1.0f - smoothstep(0.08f, 0.24f, Facing);
+    const float NormalChange = max(length(ddx(ShadingNormal)), length(ddy(ShadingNormal)));
+    const float Crease = smoothstep(0.12f, 0.32f, NormalChange);
+    return max(Silhouette, Crease * 0.8f);
+}
+#endif
+
 // 기본값은 머티리얼 값이고, 지형 Splat은 PS에서 덮어쓴다.
 static float4 SurfaceSpecular = SpecularColorShininess;
 
@@ -449,6 +522,24 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 {
     FUberOutput Output;
     float3 ShadingNormal = GetShadingNormal(Input);
+#if defined(MATERIAL_RENDER_STYLE_SKETCH)
+    // 픽셀 크기를 유지하면서 상대 움직임에 따라 영역을 조금씩 이동시킨다.
+    const float2 MotionPhase = SketchMotionPhase();
+    const float2 HatchPixel = Input.Position.xy + 18.0f * sin(MotionPhase);
+    const float RegionSizePx = 44.0f;
+    float HatchAngle;
+    const float2 RegionCenterPx = SketchHatchRegion(HatchPixel / RegionSizePx, HatchAngle) * RegionSizePx;
+    const float2 LocalHatchPx = HatchPixel - RegionCenterPx;
+    // 영역마다 다른 위상을 써서 빗금이 서로 다른 방향으로 회전하게 한다.
+    const float RegionPhase = 2.0f * HatchAngle;
+    HatchAngle += 0.24f * sin(MotionPhase.x + RegionPhase) + 0.20f * cos(MotionPhase.y - RegionPhase);
+    const float2 HatchAxis = float2(cos(HatchAngle), sin(HatchAngle));
+    const float CrossAngle = HatchAngle + 1.10f;
+    const float2 CrossAxis = float2(cos(CrossAngle), sin(CrossAngle));
+    const float Hatch = SketchHatchLine(LocalHatchPx, HatchAxis, 7.0f, 1.0f);
+    const float CrossHatch = SketchHatchLine(LocalHatchPx, CrossAxis, 4.75f, 0.85f);
+    const float Contour = SketchContour(Input, ShadingNormal);
+#endif
     // 양면 머티리얼의 뒷면은 법선을 뒤집어 앞면처럼 조명한다
     if (!bIsFrontFace)
     {
@@ -557,6 +648,15 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #elif defined(MATERIAL_RENDER_STYLE_PAINTERLY)
     const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
     LitColor = max(lerp(float3(Luminance, Luminance, Luminance), LitColor, 1.2f), 0.0f);
+#elif defined(MATERIAL_RENDER_STYLE_SKETCH)
+    // 밝은 면, 한 방향 빗금, 교차 빗금의 세 단계 사이에서 선을 부드럽게 드러낸다.
+    const float Brightness = saturate(dot(Diffuse, float3(0.2126f, 0.7152f, 0.0722f)));
+    const float Strokes = Hatch * 0.90f * (1.0f - smoothstep(0.66f, 0.74f, Brightness));
+    const float CrossStrokes = CrossHatch * 0.85f * (1.0f - smoothstep(0.34f, 0.42f, Brightness));
+    const float HatchCoverage = 1.0f - (1.0f - Strokes) * (1.0f - CrossStrokes);
+    const float Graphite = max(Contour, HatchCoverage);
+    const float3 Paper = float3(0.96f, 0.95f, 0.92f);
+    LitColor = lerp(Paper, float3(0.035f, 0.032f, 0.03f), Graphite);
 #endif
     Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);
     Output.NormalRoughness = float4(ShadingNormal, 0.8f);

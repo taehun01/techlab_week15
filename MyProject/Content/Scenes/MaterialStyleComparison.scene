@@ -6,8 +6,31 @@
       "Properties": {},
       "Actors": [
         {
+          "Class": "ATextRenderActor",
+          "Name": "DefaultLabel",
+          "Properties": {},
+          "RootComponentName": "TextRenderComponent",
+          "Components": [
+            {
+              "Class": "UTextRenderComponent",
+              "Name": "TextRenderComponent",
+              "DefaultSubobjectName": "TextRenderComponent",
+              "Parent": "",
+              "Properties": {
+                "Text": "Default",
+                "TextSize": 22,
+                "Transform": {
+                  "Location": { "X": 700, "Y": -291, "Z": 191 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
           "Class": "AStaticMeshActor",
-          "Name": "RenderStyleDefault",
+          "Name": "RenderStyleDefaultSphere",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
           "Components": [
@@ -19,9 +42,9 @@
               "Properties": {
                 "StaticMesh": "Sphere",
                 "Transform": {
-                  "Location": { "X": 610, "Y": -160, "Z": 125 },
+                  "Location": { "X": 705, "Y": -291, "Z": 109 },
                   "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 1.2, "Y": 1.2, "Z": 1.2 }
+                  "Scale": { "X": 0.58, "Y": 0.58, "Z": 0.58 }
                 }
               },
               "OverrideMaterials": [
@@ -31,9 +54,9 @@
                     "Properties": {},
                     "RenderStyle": "Default",
                     "ShadingModel": "DefaultLit",
-                    "BaseColor": { "X": 0.9, "Y": 0.22, "Z": 0.035, "W": 1 },
-                    "SpecularColor": { "X": 1, "Y": 1, "Z": 1 },
-                    "Shininess": 32,
+                    "BaseColor": { "X": 0.88, "Y": 0.28, "Z": 0.065, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
                     "Textures": ["WhiteTexture", "FlatNormalTexture"]
                   }
                 }
@@ -43,7 +66,102 @@
         },
         {
           "Class": "AStaticMeshActor",
-          "Name": "RenderStyleGrayscale",
+          "Name": "RenderStyleDefaultTorus",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Torus",
+                "Transform": {
+                  "Location": { "X": 680, "Y": -291, "Z": -24 },
+                  "Rotation": { "Pitch": 66, "Yaw": -14, "Roll": 0 },
+                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 0.5 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.12, "Y": 0.67, "Z": 0.52, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["WhiteTexture", "FlatNormalTexture"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStyleDefaultCube",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Cube",
+                "Transform": {
+                  "Location": { "X": 700, "Y": -291, "Z": -151 },
+                  "Rotation": { "Pitch": 15, "Yaw": 32, "Roll": 0 },
+                  "Scale": { "X": 0.91, "Y": 0.91, "Z": 0.91 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.76, "Y": 0.76, "Z": 0.76, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["", ""]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "ATextRenderActor",
+          "Name": "GrayscaleLabel",
+          "Properties": {},
+          "RootComponentName": "TextRenderComponent",
+          "Components": [
+            {
+              "Class": "UTextRenderComponent",
+              "Name": "TextRenderComponent",
+              "DefaultSubobjectName": "TextRenderComponent",
+              "Parent": "",
+              "Properties": {
+                "Text": "Grayscale",
+                "TextSize": 22,
+                "Transform": {
+                  "Location": { "X": 700, "Y": -97, "Z": 191 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStyleGrayscaleSphere",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
           "Components": [
@@ -55,9 +173,9 @@
               "Properties": {
                 "StaticMesh": "Sphere",
                 "Transform": {
-                  "Location": { "X": 610, "Y": 100, "Z": 125 },
+                  "Location": { "X": 705, "Y": -97, "Z": 109 },
                   "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 1.2, "Y": 1.2, "Z": 1.2 }
+                  "Scale": { "X": 0.58, "Y": 0.58, "Z": 0.58 }
                 }
               },
               "OverrideMaterials": [
@@ -67,9 +185,9 @@
                     "Properties": {},
                     "RenderStyle": "Grayscale",
                     "ShadingModel": "DefaultLit",
-                    "BaseColor": { "X": 0.9, "Y": 0.22, "Z": 0.035, "W": 1 },
-                    "SpecularColor": { "X": 1, "Y": 1, "Z": 1 },
-                    "Shininess": 32,
+                    "BaseColor": { "X": 0.88, "Y": 0.28, "Z": 0.065, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
                     "Textures": ["WhiteTexture", "FlatNormalTexture"]
                   }
                 }
@@ -79,7 +197,102 @@
         },
         {
           "Class": "AStaticMeshActor",
-          "Name": "RenderStylePainterly",
+          "Name": "RenderStyleGrayscaleTorus",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Torus",
+                "Transform": {
+                  "Location": { "X": 680, "Y": -97, "Z": -24 },
+                  "Rotation": { "Pitch": 66, "Yaw": -14, "Roll": 0 },
+                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 0.5 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.12, "Y": 0.67, "Z": 0.52, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["WhiteTexture", "FlatNormalTexture"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStyleGrayscaleCube",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Cube",
+                "Transform": {
+                  "Location": { "X": 700, "Y": -97, "Z": -151 },
+                  "Rotation": { "Pitch": 15, "Yaw": 32, "Roll": 0 },
+                  "Scale": { "X": 0.91, "Y": 0.91, "Z": 0.91 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.76, "Y": 0.76, "Z": 0.76, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["", ""]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "ATextRenderActor",
+          "Name": "PainterlyLabel",
+          "Properties": {},
+          "RootComponentName": "TextRenderComponent",
+          "Components": [
+            {
+              "Class": "UTextRenderComponent",
+              "Name": "TextRenderComponent",
+              "DefaultSubobjectName": "TextRenderComponent",
+              "Parent": "",
+              "Properties": {
+                "Text": "Painterly",
+                "TextSize": 22,
+                "Transform": {
+                  "Location": { "X": 700, "Y": 97, "Z": 191 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStylePainterlySphere",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
           "Components": [
@@ -91,9 +304,9 @@
               "Properties": {
                 "StaticMesh": "Sphere",
                 "Transform": {
-                  "Location": { "X": 610, "Y": 360, "Z": 125 },
+                  "Location": { "X": 705, "Y": 97, "Z": 109 },
                   "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 1.2, "Y": 1.2, "Z": 1.2 }
+                  "Scale": { "X": 0.58, "Y": 0.58, "Z": 0.58 }
                 }
               },
               "OverrideMaterials": [
@@ -103,9 +316,248 @@
                     "Properties": {},
                     "RenderStyle": "Painterly",
                     "ShadingModel": "DefaultLit",
-                    "BaseColor": { "X": 0.9, "Y": 0.22, "Z": 0.035, "W": 1 },
-                    "SpecularColor": { "X": 1, "Y": 1, "Z": 1 },
-                    "Shininess": 32,
+                    "BaseColor": { "X": 0.88, "Y": 0.28, "Z": 0.065, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["WhiteTexture", "FlatNormalTexture"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStylePainterlyTorus",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Torus",
+                "Transform": {
+                  "Location": { "X": 680, "Y": 97, "Z": -24 },
+                  "Rotation": { "Pitch": 66, "Yaw": -14, "Roll": 0 },
+                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 0.5 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.12, "Y": 0.67, "Z": 0.52, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["WhiteTexture", "FlatNormalTexture"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStylePainterlyCube",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Cube",
+                "Transform": {
+                  "Location": { "X": 700, "Y": 97, "Z": -151 },
+                  "Rotation": { "Pitch": 15, "Yaw": 32, "Roll": 0 },
+                  "Scale": { "X": 0.91, "Y": 0.91, "Z": 0.91 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.76, "Y": 0.76, "Z": 0.76, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["", ""]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "ATextRenderActor",
+          "Name": "SketchLabel",
+          "Properties": {},
+          "RootComponentName": "TextRenderComponent",
+          "Components": [
+            {
+              "Class": "UTextRenderComponent",
+              "Name": "TextRenderComponent",
+              "DefaultSubobjectName": "TextRenderComponent",
+              "Parent": "",
+              "Properties": {
+                "Text": "Sketch",
+                "TextSize": 22,
+                "Transform": {
+                  "Location": { "X": 700, "Y": 291, "Z": 191 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStyleSketchSphere",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Sphere",
+                "Transform": {
+                  "Location": { "X": 705, "Y": 291, "Z": 109 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.58, "Y": 0.58, "Z": 0.58 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.88, "Y": 0.28, "Z": 0.065, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["WhiteTexture", "FlatNormalTexture"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStyleSketchTorus",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Torus",
+                "Transform": {
+                  "Location": { "X": 680, "Y": 291, "Z": -24 },
+                  "Rotation": { "Pitch": 66, "Yaw": -14, "Roll": 0 },
+                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 0.5 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.12, "Y": 0.67, "Z": 0.52, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["WhiteTexture", "FlatNormalTexture"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "RenderStyleSketchCube",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Cube",
+                "Transform": {
+                  "Location": { "X": 700, "Y": 291, "Z": -151 },
+                  "Rotation": { "Pitch": 15, "Yaw": 32, "Roll": 0 },
+                  "Scale": { "X": 0.91, "Y": 0.91, "Z": 0.91 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": { "X": 0.76, "Y": 0.76, "Z": 0.76, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
+                    "Textures": ["", ""]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ComparisonBackdrop",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Cube",
+                "Transform": {
+                  "Location": { "X": 812, "Y": 0, "Z": 4 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.14, "Y": 8, "Z": 4.64 }
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": { "X": 0.034, "Y": 0.048, "Z": 0.068, "W": 1 },
+                    "SpecularColor": { "X": 0.16, "Y": 0.16, "Z": 0.16 },
+                    "Shininess": 28,
                     "Textures": ["WhiteTexture", "FlatNormalTexture"]
                   }
                 }
@@ -125,11 +577,11 @@
               "DefaultSubobjectName": "UDirectionalLightComponent",
               "Parent": "",
               "Properties": {
-                "Intensity": 1.0,
+                "Intensity": 1.16,
                 "bCastShadows": false,
                 "Transform": {
                   "Location": { "X": 325, "Y": -405, "Z": 465 },
-                  "Rotation": { "Pitch": 35, "Yaw": 0, "Roll": 0 },
+                  "Rotation": { "Pitch": 35, "Yaw": 28, "Roll": 0 },
                   "Scale": { "X": 1, "Y": 1, "Z": 1 }
                 }
               }
@@ -148,7 +600,7 @@
               "DefaultSubobjectName": "USkyLightComponent",
               "Parent": "",
               "Properties": {
-                "Intensity": 0.13,
+                "Intensity": 0.16,
                 "Transform": {
                   "Location": { "X": 325, "Y": 605, "Z": 465 },
                   "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
