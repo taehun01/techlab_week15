@@ -1,9 +1,11 @@
 #include "EnginePCH.h"
 #include "Render/Renderer.h"
+#include "Render/GeometryGenerator.h"
 #include "Render/SceneRenderData.h"
 #include "Render/RenderCommand.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <unordered_map>
 
 #include "Render/PostProcess/HeightFogRenderer.h"
@@ -25,6 +27,40 @@ namespace
 {
 	constexpr uint32 PerObjectSlotConstants = 16;
 	constexpr uint32 MinPerObjectSlots = 1024;
+
+	struct FPortalWindowConstants
+	{
+		FMatrix LocalToClip;
+		float Radius = FGeometryGenerator::PortalOpeningRadius + 0.55f; // 테두리 안쪽과 살짝 겹친다.
+		uint32 SegmentCount = 64;
+		float Foreground = 0.0f;
+		float Padding = 0.0f;
+	};
+
+	// 화면 네 모서리를 원판 좌표로 역투영해 화면을 덮는 최소 반경을 구한다.
+	float GetPortalCoveringRadius(const FMatrix& LocalToClip, float WindowRadius)
+	{
+		float Radius = WindowRadius;
+		for (const float X : {-1.0f, 1.0f})
+		{
+			for (const float Y : {-1.0f, 1.0f})
+			{
+				const float Ax = LocalToClip[0][0] - X * LocalToClip[0][3];
+				const float Bx = LocalToClip[1][0] - X * LocalToClip[1][3];
+				const float Ay = LocalToClip[0][1] - Y * LocalToClip[0][3];
+				const float By = LocalToClip[1][1] - Y * LocalToClip[1][3];
+				const float Determinant = Ax * By - Bx * Ay;
+				if (std::abs(Determinant) <= SMALL_NUMBER)
+					continue;
+				const float Cx = X * LocalToClip[3][3] - LocalToClip[3][0];
+				const float Cy = Y * LocalToClip[3][3] - LocalToClip[3][1];
+				const float U = (Cx * By - Bx * Cy) / Determinant;
+				const float V = (Ax * Cy - Cx * Ay) / Determinant;
+				Radius = std::max(Radius, std::hypot(U, V));
+			}
+		}
+		return Radius * 1.01f;
+	}
 }
 
 FRenderer::FRenderer() = default;
@@ -45,6 +81,28 @@ bool FRenderer::Init()
 void FRenderer::UploadViewMatrix(const FMatrix& ViewProjection)
 {
 	RenderCommand::UpdateBufferData(ViewCB.get(), &ViewProjection, sizeof(ViewProjection));
+}
+
+// 포탈 창 셰이더가 만드는 원판을 현재 장면의 색상과 깊이 타깃에 그린다.
+void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion)
+{
+	if (!PortalWindowConstants)
+		PortalWindowConstants = RenderCommand::CreateConstantBuffer(sizeof(FPortalWindowConstants));
+	if (!PortalWindowConstants)
+		return;
+
+	FPortalWindowConstants Data{LocalToClip};
+	if (Expansion > 0.0f)
+	{
+		Data.Radius = FMath::Lerp(Data.Radius, GetPortalCoveringRadius(LocalToClip, Data.Radius), Expansion);
+		Data.Foreground = 1.0f;
+	}
+	RenderCommand::UpdateBufferData(PortalWindowConstants.get(), &Data, sizeof(Data));
+	RenderCommand::BindPipelineState(Pipeline);
+	RenderCommand::BindConstantBuffer(0, PortalWindowConstants.get(), EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel);
+	RenderCommand::BindSamplerState(0, ESamplerState::LinearClamp, EShaderBindFlagBits::Pixel);
+	RenderCommand::BindVertexBuffer(nullptr);
+	RenderCommand::Draw(Data.SegmentCount * 3);
 }
 
 void FRenderer::BindBatch(const FMeshDrawBatch& Batch)

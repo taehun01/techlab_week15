@@ -529,6 +529,129 @@ FStaticMeshData* FGeometryGenerator::GetMeshData(const FString& InName)
 	return nullptr;
 }
 
+// 원형 창의 중심을 원점으로 하는 포탈 외장 메시와 머티리얼 슬롯을 만든다.
+static TUniquePtr<FStaticMeshData> CreatePortalCabinet()
+{
+	auto Mesh = MakeUnique<FStaticMeshData>();
+	const FVector4 White(1.0f, 1.0f, 1.0f, 1.0f);
+	const auto Box = FGeometryGenerator::CreateCube(1.0f);
+	const auto Disc = FGeometryGenerator::CreateCylinder(1.0f, 1.0f, 64, White);
+	const auto Tube = FGeometryGenerator::CreateCylinder(1.0f, 1.0f, 12, White);
+	constexpr float Opening = FGeometryGenerator::PortalOpeningRadius;
+
+	// 이전 슬롯의 인덱스 범위를 닫고 새 머티리얼 섹션을 연다.
+	auto BeginSection = [&](const char* Name, const FVector4& Color)
+	{
+		const uint32 Start = static_cast<uint32>(Mesh->Indices.Num());
+		if (!Mesh->Sections.IsEmpty())
+		{
+			FStaticMeshSection& Previous = Mesh->Sections[Mesh->Sections.Num() - 1];
+			Previous.IndexCount = Start - Previous.StartIndex;
+		}
+		const uint32 Slot = static_cast<uint32>(Mesh->MaterialSlots.Num());
+		Mesh->MaterialSlots.Add({Name, Color});
+		Mesh->Sections.Add({Start, 0, Slot});
+	};
+
+	// +X를 전면으로 삼아 부품을 배치하고 세워진 Frame의 로컬 좌표로 옮긴다.
+	auto AddPart = [&](const FStaticMeshData& Part, const FVector& Center, const FVector& Size,
+	                   float Pitch = 0.0f, float Yaw = 0.0f)
+	{
+		const int32 Start = Mesh->Vertices.Num();
+		Mesh->Append(Part);
+		const FMatrix Rotation = FRotator(Pitch, Yaw, 0.0f).Quaternion().ToFMatrix();
+		for (int32 Index = Start; Index < Mesh->Vertices.Num(); ++Index)
+		{
+			FVertex& Vertex = Mesh->Vertices[Index];
+			const FVector& Point = Vertex.Position;
+			FVector Position = Center + Rotation.TransformVector(FVector(Point.X * Size.X, Point.Y * Size.Y, Point.Z * Size.Z));
+			// 창 중심이 눈높이에 있어도 받침이 바닥에 닿도록 하단 외장을 늘린다.
+			constexpr float CabinetBaseStart = -62.0f;
+			if (Position.Z < CabinetBaseStart)
+				Position.Z = CabinetBaseStart + (Position.Z - CabinetBaseStart) * (104.0f / 75.5f);
+			Vertex.Position = FVector(-Position.Z, Position.Y, Position.X);
+			Vertex.Color = White;
+		}
+	};
+
+	// 두 지점을 잇는 손잡이와 전면 패널의 선을 그린다.
+	auto AddBar = [&](const FVector& Start, const FVector& End, float Width, bool bRound)
+	{
+		const FVector Delta = End - Start;
+		const float Horizontal = sqrtf(Delta.X * Delta.X + Delta.Y * Delta.Y);
+		const float Pitch = FMath::RadiansToDegrees(atan2f(Horizontal, Delta.Z));
+		const float Yaw = FMath::RadiansToDegrees(atan2f(Delta.Y, Delta.X));
+		const float Length = Delta.Size();
+		const float CrossSize = bRound ? Width * 0.5f : Width;
+		AddPart(bRound ? *Tube : *Box, (Start + End) * 0.5f,
+		        FVector(CrossSize, CrossSize, Length + (bRound ? Width * 0.35f : 0.0f)), Pitch, Yaw);
+	};
+
+	BeginSection("CoralEnamel", {0.67f, 0.084f, 0.047f, 1.0f});
+	const auto Hood = FGeometryGenerator::CreateRing(Opening + 10.0f, 8.0f, 64, 16, White);
+	const int32 HoodStart = Mesh->Vertices.Num();
+	Mesh->Append(*Hood);
+	for (int32 Index = HoodStart; Index < Mesh->Vertices.Num(); ++Index)
+	{
+		FVector& Point = Mesh->Vertices[Index].Position;
+		// 후드 상단이 창 앞으로 더 길게 돌출되도록 단면 깊이를 바꾼다.
+		const float HoodDepth = 2.0f - Point.X / 62.0f;
+		Point.Z = Point.Z * HoodDepth - 8.0f;
+	}
+	AddPart(*Box, {-15, 0, -90}, {42, 86, 86});
+	AddPart(*Box, {-14, 0, -132}, {55, 96, 11});
+	AddPart(*Box, {5, 0, -64}, {23, 93, 29}, -25.0f);
+	AddPart(*Disc, {52, 0, -133}, {61, 54, 8});
+
+	BeginSection("AnodizedBezel", {0.22f, 0.38f, 0.41f, 1.0f});
+	const auto Bezel = FGeometryGenerator::CreateRing(Opening + 3.5f, 3.5f, 64, 16, White);
+	Mesh->Append(*Bezel);
+	for (const float Side : {-1.0f, 1.0f})
+		AddPart(*Tube, {9, Side * 38, -126}, {2, 2, 2}, 90.0f);
+
+	BeginSection("Charcoal", {0.025f, 0.037f, 0.046f, 1.0f});
+	AddPart(*Box, {16.2f, 0, -58.8f}, {2, 85, 21}, -25.0f);
+	AddPart(*Disc, {54, 0, -128.5f}, {54, 47, 2});
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		const FVector Rail[] = {{-7, Side * 42, -64}, {3, Side * 58, -69}, {17, Side * 65, -77},
+		                        {31, Side * 65, -90}, {46, Side * 63, -132}};
+		for (int32 Index = 1; Index < ARRAYSIZE(Rail); ++Index)
+			AddBar(Rail[Index - 1], Rail[Index], 6.0f, true);
+		AddPart(*Box, {46, Side * 63, -134}, {13, 11, 6});
+	}
+	for (int32 Index = 0; Index < 6; ++Index)
+		AddPart(*Box, {6.6f, -21, -103.0f - Index * 3.0f}, {1.5f, 25, 1.0f});
+
+	BeginSection("TealServicePanel", {0.032f, 0.28f, 0.33f, 1.0f});
+	AddPart(*Box, {7, 5, -86}, {3, 59, 13});
+	AddPart(*Box, {17.8f, -15, -58.1f}, {2, 39, 10}, -25.0f);
+
+	BeginSection("TealInlay", {0.095f, 0.49f, 0.47f, 1.0f});
+	AddPart(*Box, {8.6f, -15, -87}, {0.8f, 11, 5});
+	AddPart(*Box, {8.6f, 24, -86}, {0.8f, 9, 7});
+	AddBar({8.6f, -10, -87}, {8.6f, 1, -87}, 0.9f, false);
+	AddBar({8.6f, 1, -87}, {8.6f, 6, -84}, 0.9f, false);
+	AddBar({8.6f, 6, -84}, {8.6f, 20, -84}, 0.9f, false);
+
+	BeginSection("Signal", {1.6f, 0.60f, 0.075f, 1.0f});
+	for (int32 Index = 0; Index < 3; ++Index)
+		AddPart(*Box, {17.8f, 12.0f + Index * 7.0f, -58.1f}, {2.4f, 3.5f, 3.5f}, -25.0f);
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		const float Y = 19.0f * Side;
+		AddBar({48, Y - 9, -127}, {65, Y, -127}, 2.4f, false);
+		AddBar({65, Y, -127}, {48, Y + 9, -127}, 2.4f, false);
+		AddPart(*Box, {77, Y, -127}, {4, 17, 2.0f});
+	}
+
+	FStaticMeshSection& Signal = Mesh->Sections[Mesh->Sections.Num() - 1];
+	Signal.IndexCount = static_cast<uint32>(Mesh->Indices.Num()) - Signal.StartIndex;
+	CalculateNormals(Mesh->Vertices, Mesh->Indices);
+	Mesh->AABB = CalculateAABB(Mesh->Vertices);
+	return Mesh;
+}
+
 void FGeometryGenerator::CreateDefaultMeshDatas()
 {
 	MeshDataMap["Cone"] = CreateCone(100.0f, 100.0f, 20, FVector4(1.0f, 1.0f, 1.0f, 1.0f));
@@ -542,6 +665,7 @@ void FGeometryGenerator::CreateDefaultMeshDatas()
 	MeshDataMap["Arrow"] = CreateArrow(0.1f, 1.0f, 0.2f, 0.5f, 20, FVector4(1.0f, 0.0f, 0.0f, 1.0f));
 	MeshDataMap["Ring"] = CreateRing(1.0f, 0.03f, 32, 16, FVector4(1.0f, 0.0f, 0.0f, 1.0f));
 	MeshDataMap["Torus"] = CreateRing(100.0f, 25.0f, 64, 24, FVector4(1.0f, 0.8f, 0.1f, 1.0f));
+	MeshDataMap["PortalCabinet"] = CreatePortalCabinet();
 	MeshDataMap["ScaleBar"] = CreateScaleBar(0.1f, 1.0f, 0.4f, 20, FVector4(1.0f, 0.0f, 0.0f, 1.0f));
 	MeshDataMap["GizmoSphere"] = CreateSphere(0.2f, 100, 50, FVector4(1.0f, 1.0f, 1.0f, 1.0f));
 }
