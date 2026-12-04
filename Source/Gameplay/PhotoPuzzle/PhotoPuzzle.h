@@ -36,6 +36,7 @@ struct FPhotoPuzzlePiece
 	FTransform MeshInBox;
 	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
 	FStaticMeshData CapturedMesh;
+	std::shared_ptr<const FMeshCutSolid> CapturedSolid;
 	FMatrix CapturedMeshInPhoto;
 	int32 CutMaterialSlot = INDEX_NONE;
 	// Preserve the source marker for Lua when the piece is placed.
@@ -217,11 +218,11 @@ public:
 	const UStaticMeshComponent& GetMesh() const;
 	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform);
 	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
-		std::shared_ptr<const FMeshCutSolid> CutSolid = {});
+		std::shared_ptr<const FMeshCutSolid> Solid, bool bCut);
 	void UndoPhotoCut();
 	void DiscardOldestPhotoCut();
 	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
-	bool HasPhotoCut() const { return PhotoCutSolid || DebugSourceMesh != nullptr; }
+	bool HasDebugPhotoCut() const { return DebugSourceMesh != nullptr; }
 	const FMeshCutSolid* GetPhotoCutSolid() const { return PhotoCutSolid.get(); }
 	bool IsPlacedPhotoPiece() const { return bPlacedPhotoPiece; }
 	void SetPhotoPieceCaptureMetadata(const FPhotoPuzzlePiece& Piece)

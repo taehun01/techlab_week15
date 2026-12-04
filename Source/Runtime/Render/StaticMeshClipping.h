@@ -37,10 +37,18 @@ EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& So
 
 struct FMeshCutSolid;
 
+struct FMeshCutIntersection
+{
+	std::shared_ptr<const FMeshCutSolid> Solid;
+	FStaticMeshData Mesh;
+	int32 CutMaterialSlot = INDEX_NONE;
+};
+
 bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance);
 
 // A successful cut returns the remaining convex cells together with their exterior mesh.
 // Removed returns an empty solid. Other results leave the input solid untouched.
+// If requested, the intersection is written only on Subtracted or Removed.
 EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
 	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
-	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr);

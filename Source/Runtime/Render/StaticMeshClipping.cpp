@@ -585,7 +585,7 @@ bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FP
 
 EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
 	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
-	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot)
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection)
 {
 	OutMesh = {};
 	OutCutMaterialSlot = INDEX_NONE;
@@ -614,7 +614,7 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source
 	}
 
 	// Apply each plane to both sides of every shared face so that subdivisions match.
-	// Only cells inside every plane are discarded.
+	// Cells inside every plane form the intersection; the rest form the remainder.
 	const int32 CapSection = Remaining->MaterialLayout.Sections.Num();
 	TArray<uint8> Inside;
 	Inside.Init(1, Remaining->Cells.Num());
@@ -645,22 +645,38 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source
 			Inside.Add(0);
 		}
 	}
+	std::shared_ptr<FMeshCutSolid> Intersection;
+	if (OutIntersection)
+	{
+		Intersection = std::make_shared<FMeshCutSolid>();
+		Intersection->MaterialLayout = Remaining->MaterialLayout;
+		Intersection->PositionTolerance = Remaining->PositionTolerance;
+		Intersection->NextInterface = Remaining->NextInterface;
+	}
 	for (int32 Index = Inside.Num() - 1; Index >= 0; --Index)
 		if (Inside[Index])
+		{
+			if (Intersection)
+				Intersection->Cells.Add(std::move(Remaining->Cells[Index]));
 			Remaining->Cells.RemoveAtSwap(Index);
+		}
 
-	if (Remaining->Cells.IsEmpty())
+	FMeshCutIntersection Captured;
+	if (Intersection)
 	{
-		OutSolid = std::move(Remaining);
-		return EMeshSubtractResult::Removed;
+		if (!BuildMeshCutBoundary(*Intersection, Captured.Mesh, Captured.CutMaterialSlot))
+			return EMeshSubtractResult::Failed;
+		Captured.Solid = std::move(Intersection);
 	}
-
 	FStaticMeshData Result;
 	int32 CutSlot = INDEX_NONE;
-	if (!BuildMeshCutBoundary(*Remaining, Result, CutSlot))
+	const bool bRemoved = Remaining->Cells.IsEmpty();
+	if (!bRemoved && !BuildMeshCutBoundary(*Remaining, Result, CutSlot))
 		return EMeshSubtractResult::Failed;
 	OutMesh = std::move(Result);
 	OutCutMaterialSlot = CutSlot;
 	OutSolid = std::move(Remaining);
-	return EMeshSubtractResult::Subtracted;
+	if (OutIntersection)
+		*OutIntersection = std::move(Captured);
+	return bRemoved ? EMeshSubtractResult::Removed : EMeshSubtractResult::Subtracted;
 }

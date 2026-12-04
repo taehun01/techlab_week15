@@ -201,11 +201,32 @@ int main()
 		!MeshCutSolidIntersectsVolume(*SecondSolid, RotatedTunnel, 0.001f),
 		"An overlapping cut at a different angle must preserve the oblique opening and a closed exterior");
 	const FPlane CrossingSlab[] = {{{0, 1, 0}, 10}, {{0, -1, 0}, 10}};
+	FMeshCutIntersection Capture;
 	bPassed &= Check(SubtractVolumeFromMeshCutSolid(*Cube, nullptr, Slab, 0.001f, FirstSolid, Output, CutSlot) ==
 		EMeshSubtractResult::Subtracted &&
 		SubtractVolumeFromMeshCutSolid(*Cube, FirstSolid.get(), CrossingSlab, 0.001f, SecondSolid, Output, CutSlot) ==
 		EMeshSubtractResult::Subtracted && CheckBoundary(640000, "Two crossing slabs must keep four closed blocks"),
 		"Repeated cuts must support multiple disconnected remnants");
+	bPassed &= Check(SubtractVolumeFromMeshCutSolid(*Cube, FirstSolid.get(), CrossingSlab, 0.001f,
+		SecondSolid, Output, CutSlot, &Capture) == EMeshSubtractResult::Subtracted &&
+		CheckBoundary(640000, "The world must keep the volume outside the recapture slab"),
+		"Recapture must split the current solid");
+	Output = std::move(Capture.Mesh);
+	bPassed &= CheckBoundary(160000, "The photo must contain both blocks without filling the old gap");
+	if (!Capture.Solid)
+		return 1;
+	bPassed &= Check(!MeshCutSolidIntersectsVolume(*Capture.Solid, Slab, 0.001f) &&
+		MeshCutSolidIntersectsVolume(*Capture.Solid, CrossingSlab, 0.001f),
+		"The captured solid must retain the old opening after placement");
+	const auto PreviousCapture = Capture.Solid;
+	bPassed &= Check(SubtractVolumeFromMeshCutSolid(*Cube, FirstSolid.get(), Slab, 0.001f, SecondSolid,
+		Output, CutSlot, &Capture) == EMeshSubtractResult::Unchanged && Capture.Solid == PreviousCapture,
+		"Capturing only the existing opening must produce no new piece");
+	bPassed &= Check(SubtractVolumeFromMeshCutSolid(*Cube, PreviousCapture.get(), {&SupportingPlane, 1}, 0.001f,
+		SecondSolid, Output, CutSlot, &Capture) == EMeshSubtractResult::Removed && Output.Indices.IsEmpty(),
+		"Fully recapturing the placed blocks must remove their world geometry");
+	Output = std::move(Capture.Mesh);
+	bPassed &= CheckBoundary(160000, "Fully recaptured blocks must keep their original volume");
 	FStaticMeshData PlacedPiece;
 	bPassed &= Check(ClipClosedConvexMesh(*Cube, {&MidPlane, 1}, 0.001f, PlacedPiece, CutSlot) ==
 		EMeshClipResult::Captured, "The first photo must produce a capped piece to place");
