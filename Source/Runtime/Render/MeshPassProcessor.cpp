@@ -9,6 +9,7 @@
 #include "Asset/AssetManager.h"
 #include "Core/EngineTimer.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 static const FAABB ConservativeBounds = FAABB(FVector(0.0f, 0.0f, 0.0f), FVector(FLT_MAX / 4, FLT_MAX / 4, FLT_MAX / 4));
@@ -44,7 +45,7 @@ namespace
 
 	bool BuildBatch(FMeshDrawBatch& Batch, const FVertexFactory* VertexFactory,
 	                UMaterial* Material, EMeshPassType Pass, const FSceneView& View, ELightingModel LightingModel,
-	                const void* OverrideParams = nullptr, uint32 OverrideSize = 0)
+	                bool bStaticMesh, const void* OverrideParams = nullptr, uint32 OverrideSize = 0)
 	{
 		if (!VertexFactory || !VertexFactory->IsValid() || !Material)
 			return false;
@@ -89,8 +90,10 @@ namespace
 			// 뷰포트가 전역 Unlit이거나 머티리얼 자체가 Unlit이면 Unlit 셰이더 사용
 			const ELightingModel EffectiveLighting =
 			    (LightingModel == ELightingModel::Unlit || Material->IsUnlit()) ? ELightingModel::Unlit : LightingModel;
+			const EMaterialRenderStyle RenderStyle = bStaticMesh && VFType == EVertexFactoryType::Local
+			    ? Material->RenderStyle : EMaterialRenderStyle::Default;
 			FShaderProgram* Shader = bWorldNormal ? (Base ? Base->Shader : nullptr)
-			                                      : FRenderResourceManager::GetForwardShaderProgram(EffectiveLighting);
+			                                      : FRenderResourceManager::GetForwardShaderProgram(EffectiveLighting, RenderStyle);
 			if (!Base || !Shader || !Shader->VertexShader || !Shader->PixelShader)
 				return false;
 			Batch.Pipeline = *Base;
@@ -107,6 +110,9 @@ namespace
 			Batch.MaterialStages = EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel;
 			Batch.SamplerStages = Batch.MaterialStages;
 			Batch.bForceWireframe = !bWorldNormal && View.bIsWireframe;
+			Batch.bDrawOutline = !bWorldNormal && !Batch.bForceWireframe && bStaticMesh &&
+			    VFType == EVertexFactoryType::Local && Material->bDrawOutline &&
+			    Material->MaterialDomain == EMaterialDomain::Surface && Material->IsOpaqueOrMasked();
 
 			FForwardMaterialConstants Params{};
 			Params.BaseColor = Material->BaseColor;
@@ -260,10 +266,27 @@ namespace
 		return true;
 	}
 
+	// 메시 경계 상자의 짧은 화면 축을 기준으로 외곽선 두께를 구한다.
+	float ComputeOutlineWidth(const FSceneView& View, const FAABB& Bounds)
+	{
+		const FMatrix& Camera = View.ViewMatrix;
+		const FVector Right(std::abs(Camera.M[0][1]), std::abs(Camera.M[1][1]), std::abs(Camera.M[2][1]));
+		const FVector Up(std::abs(Camera.M[0][2]), std::abs(Camera.M[1][2]), std::abs(Camera.M[2][2]));
+		const float Width = Bounds.Extent.Dot(Right) * std::abs(View.ProjectionMatrix.M[1][0]) * View.ViewRect.Width;
+		const float Height = Bounds.Extent.Dot(Up) * std::abs(View.ProjectionMatrix.M[2][1]) * View.ViewRect.Height;
+		const float ProjectionW = View.bIsPerspective
+		    ? std::max(Camera.TransformPosition(Bounds.Center).X, View.NearClip) : 1.0f;
+		const float ScreenSize = std::min(Width, Height) / ProjectionW;
+		constexpr float ReferenceSize = 100.0f;
+		constexpr float ReferenceWidth = 9.0f;
+		constexpr float MaxWidth = 18.0f;
+		return std::min(ReferenceWidth * ScreenSize / ReferenceSize, MaxWidth);
+	}
+
 	FMeshDrawBatch::FItem BuildItem(const FMatrix& World, const FSceneView& View,
 	                                EMeshPassType Pass, uint32 Slot, uint32 StartIndex, uint32 IndexCount,
 	                                const void* ObjectKey, bool bReceiveShadow, bool bReceivesDecals, const FAABB& Bounds,
-	                                const FPrimitiveSceneProxy* Proxy)
+	                                const FPrimitiveSceneProxy* Proxy, bool bDrawOutline)
 	{
 		FMeshDrawBatch::FItem Item{};
 		Item.ObjectSlot = Slot;
@@ -284,6 +307,12 @@ namespace
 			// 카메라·조명 방향처럼 에디터 아이콘으로 쓰는 메시는 항상 표면 색으로 표시한다.
 			const UStaticMeshComponent* MeshComponent = Proxy ? Cast<UStaticMeshComponent>(Proxy->GetComponent()) : nullptr;
 			Constants.ShadowFlags.W = MeshComponent && MeshComponent->IsEditorIcon() ? 1.0f : 0.0f;
+			// 같은 오브젝트의 외곽선 섹션은 ID와 화면 두께를 공유한다.
+			if (bDrawOutline && Proxy && Slot != InvalidObjectSlot && Constants.ShadowFlags.W == 0.0f)
+			{
+				Constants.OutlineParams.X = static_cast<float>(Slot + 1);
+				Constants.OutlineParams.Y = ComputeOutlineWidth(View, Bounds);
+			}
 			std::memcpy(Item.ObjectData.data(), &Constants, sizeof(Constants));
 			Item.ObjectDataSize = sizeof(Constants);
 		}
@@ -357,7 +386,7 @@ bool FMeshPassProcessor::Build(const FSceneView& View, const FRenderQueue& Queue
 		for (const FStaticDrawGroup* Group : Groups)
 		{
 			FMeshDrawBatch Batch; // Render에게 전달하는 최종 구조체
-			if (!BuildBatch(Batch, Group->Mesh->GetVertexFactory(), Group->Material, Pass, View, LightingModel))
+			if (!BuildBatch(Batch, Group->Mesh->GetVertexFactory(), Group->Material, Pass, View, LightingModel, true))
 				return false;
 			if (!ApplyVertexFactory(Batch))
 				continue;
@@ -367,7 +396,7 @@ bool FMeshPassProcessor::Build(const FSceneView& View, const FRenderQueue& Queue
 			for (const FStaticDrawItem& Item : Group->Items)
 				Batch.Items.Add(BuildItem(Item.Proxy->GetLocalToWorld(), View, Pass, Item.Slot,
 				                          Item.StartIndex, Item.IndexCount, Item.Proxy, Item.Proxy->bReceiveShadow,
-				                          Item.Proxy->bReceivesDecals, Item.Proxy->GetBounds(), Item.Proxy));
+				                          Item.Proxy->bReceivesDecals, Item.Proxy->GetBounds(), Item.Proxy, Batch.bDrawOutline));
 			Out.Add(std::move(Batch));
 		}
 	}
@@ -391,7 +420,7 @@ bool FMeshPassProcessor::Build(const FSceneView& View, const FRenderQueue& Queue
 		FMeshDrawBatch Batch;
 		Batch.LandscapeLODParams = Packet.LandscapeLODParams;
 		if (!BuildBatch(Batch, GetPacketVertexFactory(Packet), Packet.Material, Pass, View,
-		                LightingModel, Packet.MaterialParamData, Packet.MaterialParamDataSize))
+		                LightingModel, Packet.Mesh != nullptr, Packet.MaterialParamData, Packet.MaterialParamDataSize))
 			return false;
 		if (!ApplyVertexFactory(Batch))
 			continue;
@@ -414,7 +443,7 @@ bool FMeshPassProcessor::Build(const FSceneView& View, const FRenderQueue& Queue
 		Batch.Items.Add(BuildItem(PacketWorld(Packet), View, Pass, Packet.Slot,
 		                          Packet.StartIndex, IndexCount, ObjectKey, !Packet.Proxy || Packet.Proxy->bReceiveShadow,
 		                          !Packet.Proxy || Packet.Proxy->bReceivesDecals,
-		                          Packet.Proxy ? Packet.Proxy->GetBounds() : ConservativeBounds, Packet.Proxy));
+		                          Packet.Proxy ? Packet.Proxy->GetBounds() : ConservativeBounds, Packet.Proxy, Batch.bDrawOutline));
 		Batch.Items.Last().InstanceCount = Packet.InstanceCount;
 
 		// 웨이트 히트맵: Forward 패스의 오브젝트 상수 빈 칸(ShadowFlags.y)에 본 번호 + 1을 싣는다

@@ -32,6 +32,7 @@ struct FForwardObjectConstants
 	FMatrix Projection;
 	FMatrix NormalMatrix;
 	FVector4 ShadowFlags; // x: 그림자 수신, y: 디버그 웨이트 본 번호 + 1 (0이면 끔), z: 히트맵 와이어프레임 오버레이 (0: 솔리드, 1: 틴트, 2: 흰색), w: 에디터 아이콘 언릿
+	FVector4 OutlineParams; // x: 오브젝트 ID (0이면 외곽선 비활성), y: 화면 픽셀 단위 외곽선 두께
 };
 
 struct FForwardMaterialConstants
@@ -43,6 +44,6 @@ struct FForwardMaterialConstants
 	FVector4 SpecularColorShininess;
 };
 
-static_assert(sizeof(FForwardObjectConstants) == 272);
+static_assert(sizeof(FForwardObjectConstants) == 288);
 static_assert(sizeof(FForwardMaterialConstants) == 80);
 static_assert(offsetof(FForwardMaterialConstants, SpecularColorShininess) == 64);
