@@ -149,6 +149,42 @@
           ]
         },
         {
+          "Class": "AStaticMeshActor",
+          "Name": "ProtectedWall",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Cube",
+                "Mobility": "Static",
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll",
+                  "CollisionEnabled": "QueryAndPhysics",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                },
+                "Transform": {
+                  "Location": { "X": 750, "Y": -450, "Z": 100 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 6, "Y": 0.5, "Z": 4 }
+                }
+              }
+            },
+            {
+              "Class": "UPhotoProtectionComponent",
+              "Name": "PhotoProtection",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {}
+            }
+          ]
+        },
+        {
           "Class": "ADirectionalLightActor",
           "Name": "Sun",
           "Properties": {},

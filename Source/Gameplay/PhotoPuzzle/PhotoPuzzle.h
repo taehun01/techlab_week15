@@ -34,6 +34,53 @@ struct FPhotoPuzzlePiece
 	FStaticMeshData CapturedMesh;
 	FMatrix CapturedMeshInPhoto;
 	int32 CutMaterialSlot = INDEX_NONE;
+	// 놓아서 생긴 발판이 다시 찍힐 수 있는지. 찍은 원본 발판의 bPhotoCaptureTarget을 이어받는다
+	bool bPhotoCaptureTarget = true;
+};
+
+struct FRewindSample
+{
+	float Time = 0.0f;
+	FVector Location;
+	FRotator ControlRotation;
+	bool bGrounded = false;
+};
+
+struct FRewindPhotoEvent
+{
+	float Time = 0.0f;
+	TArray<TWeakObjectPtr<AActor>> Spawned;
+	TArray<TWeakObjectPtr<AActor>> Overwritten;   // 이 배치로 덮어써 숨긴 액터. 되감기 때 되살린다
+	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
+	TArray<FPhotoPuzzlePiece> Pieces;
+	FFrustumPlanes Volume{};
+	FMatrix PhotoToClip;
+	TSharedPtr<UTexture2D> Texture;
+	FVector2 ImageSize = FVector2(300.0f, 188.0f);
+	FString Status;
+	bool bHeld = false;
+	bool bUsed = false;
+};
+
+struct FRewindSample
+{
+	float Time = 0.0f;
+	FVector Location;
+	FRotator ControlRotation;
+	bool bGrounded = false;
+};
+
+struct FRewindPhotoEvent
+{
+	float Time = 0.0f;
+	TArray<TWeakObjectPtr<AActor>> Spawned;
+	TArray<TWeakObjectPtr<AActor>> Overwritten;   // 이 배치로 덮어써 숨긴 액터. 되감기 때 되살린다
+	TArray<FPhotoPuzzlePiece> Pieces;
+	TSharedPtr<UTexture2D> Texture;
+	FVector2 ImageSize = FVector2(300.0f, 188.0f);
+	FString Status;
+	bool bHeld = false;
+	bool bUsed = false;
 };
 
 UCLASS()
@@ -94,6 +141,10 @@ public:
 	void EndPlay() override;
 	void Tick(float DeltaTime) override;
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
+	void ResetFrameInput() override;
+	bool IsRewinding() const { return bRewinding; }
+	bool StartAutoRewind();
+	void SetRewindEnabled(bool bInEnabled);
 
 private:
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
@@ -108,21 +159,44 @@ private:
 	TUniquePtr<FPendingCapture> PendingCapture;
 	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
 	FFrustumPlanes VolumeInPhoto{};
+	FMatrix PhotoToClip;
+	FFrustumPlanes PlacementVolume{};
+	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
+	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<AActor>> Overwritten = {},
+		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {});
+	bool StartRewind(bool bAuto, float TargetTime);
+	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void StopRewind();
+	void ApplyPhotoEvent(const FRewindPhotoEvent& Event);
+
+	struct FPendingCapture;
+	TUniquePtr<FPendingCapture> PendingCapture;
+	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
+	FFrustumPlanes VolumeInPhoto{};
 	FFrustumPlanes PlacementVolume{};
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
+	TArray<FRewindSample> RewindSamples;
+	TArray<FRewindPhotoEvent> RewindEvents;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
-	UTexture2D* CapturedTexture = nullptr;
+	TSharedPtr<UTexture2D> CapturedTexture;
 	FString CaptureStatus;
 	FString PlacementStatus;
+	float RecordTime = 0.0f;
+	float SampleAccum = 0.0f;
+	float LastGroundedTime = 0.0f;
+	float RewindTime = 0.0f;
+	float RewindTargetTime = 0.0f;
+	float RewindHoldTime = 0.0f;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
 	bool bPhotoHeld = false;
@@ -131,6 +205,15 @@ private:
 
 	UPROPERTY(EditAnywhere)
 	float CaptureMaxDepth = 2000.0f;
+	bool bRewindEnabled = true;
+	bool bRewinding = false;
+	bool bAutoRewind = false;
+	bool bHasGroundedSample = false;
+
+	// 찍은 사진 앵커의 pitch·yaw·roll을 이 각도(도) 단위로 끊는다. 0이면 보는 각도 그대로 놓는다 (기본).
+	// 끊으면 경계 근처에서 같은 시점이어도 한 단계 어긋나고, 눈을 중심으로 회전해 먼 조각이 크게 튄다
+	UPROPERTY(EditAnywhere)
+	float PlacementAngleSnap = 0.0f;
 };
 
 UCLASS()
@@ -158,6 +241,7 @@ public:
 	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform);
 	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
 		const FFrustumPlanes* CutPlanes = nullptr);
+	void UndoPhotoCut();
 	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
 	bool HasPhotoCut() const { return bPhotoCut || DebugSourceMesh != nullptr; }
 
@@ -179,6 +263,17 @@ private:
 	TUniquePtr<UMaterial> DebugCutMaterial;
 	TUniquePtr<UStaticMesh> DebugResultMesh;
 
+	struct FPhotoCutState
+	{
+		TUniquePtr<UStaticMesh> PreviousMesh;
+		UStaticMeshComponent* PreviousComponent = nullptr;
+		FBodyInstance SourceCollision;
+		FBodyInstance BoxCollision;
+		bool bSourceUsedDefaultCollision = false;
+		bool bBoxUsedDefaultCollision = false;
+		bool bSourceVisible = false;
+	};
+	TUniquePtr<FPhotoCutState> PhotoCutState;
 	TUniquePtr<UStaticMesh> PhotoResultMesh;
 	UStaticMeshComponent* PhotoResultComponent = nullptr;
 	FFrustumPlanes PreviousCutPlanes{};
