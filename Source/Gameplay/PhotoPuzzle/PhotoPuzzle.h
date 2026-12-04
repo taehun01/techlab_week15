@@ -11,8 +11,10 @@
 #include "PhotoPuzzle.generated.h"
 
 class APhotoPickupActor;
+class APerspectivePhotoActor;
 class UBoxComponent;
 struct FBodyInstance;
+class UCameraComponent;
 class UCameraModifier_Photo;
 class UInteractableComponent;
 class UPrimitiveComponent;
@@ -76,6 +78,7 @@ struct FRewindPhotoEvent
 	TArray<TWeakObjectPtr<AActor>> Spawned;
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
+	TWeakObjectPtr<APerspectivePhotoActor> MaterializedPerspective; // 원근 정렬로 실체화된 퍼즐 액터. 되감기 때 조각으로 복원한다
 	TArray<FPhotoPuzzlePiece> Pieces;
 	FFrustumPlanes Volume{};
 	FMatrix PhotoToClip;
@@ -152,8 +155,10 @@ public:
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
 	void AddControllerPitchInput(float Value) override {}
+	UCameraComponent* GetEyeCamera() const { return EyeCamera; }
 
 private:
+	UCameraComponent* EyeCamera = nullptr;
 	FVector StartLocation;
 };
 
@@ -194,6 +199,10 @@ private:
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
 	void FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const;
+	void FindCutTargetsForVolume(const FFrustumPlanes& Volume, const APerspectivePhotoActor* ExcludedOwner,
+		TArray<APhotoPuzzlePlatform*>& OutTargets) const;
+	void UpdatePerspectivePuzzles(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void MaterializePerspectivePhoto(APerspectivePhotoActor& Puzzle);
 	void ClearPreviews();
 
 	struct FPendingCapture;
@@ -210,7 +219,8 @@ private:
 	void SetAllInteractablesRewindSuspended(bool bSuspended);
 	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
 		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {},
-		APhotoPickupActor* PickedUpPhoto = nullptr);
+		APhotoPickupActor* PickedUpPhoto = nullptr,
+		APerspectivePhotoActor* MaterializedPerspective = nullptr);
 	bool StartRewind(bool bAuto, float TargetTime);
 	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void StopRewind();
@@ -219,6 +229,7 @@ private:
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TWeakObjectPtr<AActor> HeldActor;
 	TWeakObjectPtr<UInteractableComponent> FocusedInteractable;
+	TWeakObjectPtr<APerspectivePhotoActor> AligningPerspective;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
 	TArray<FRewindSample> RewindSamples;
@@ -261,6 +272,8 @@ private:
 	float AimBlendAlpha = 0.0f;
 	float PhotoRollAngle = 0.0f;
 	float PlaceHoldTime = 0.0f;
+	float PerspectiveInputCooldown = 0.0f;
+	bool bPerspectiveLookInputThisFrame = false;
 	bool bPlaceHolding = false;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
