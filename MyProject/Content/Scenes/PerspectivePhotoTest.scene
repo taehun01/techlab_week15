@@ -157,7 +157,7 @@
             "HeightTolerance": 35,
             "AngleToleranceDeg": 10,
             "SnapLerpSpeed": 8,
-            "AlignHoldDuration": 1.5,
+            "AlignHoldDuration": 0.75,
             "bCutWorldInFrustum": false,
             "Fragments": [
               { "UMin": 0.0, "VMin": 0.0, "UMax": 0.45, "VMax": 1.0, "Depth": 150, "bGeneratePost": true },

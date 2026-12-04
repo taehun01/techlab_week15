@@ -56,6 +56,7 @@ public:
 	void PostConstruct() override;
 	void PostDuplicate(bool bDuplicateForPIE) override;
 	void PostEditChangeProperty(const FProperty& Property) override;
+	void RegisterAllComponents() override;
 	using Super::Serialize;
 	void Serialize(FStructuredArchive::FRecord Record) override;
 
@@ -156,7 +157,7 @@ public:
 
 	// 정확히 맞춰진 상태에서 움직이지 않고 유지해야 하는 시간 (초)
 	UPROPERTY(EditAnywhere, meta = (ClampMin = 0, ClampMax = 10, Delta = 0.1))
-	float AlignHoldDuration = 1.5f;
+	float AlignHoldDuration = 0.75f;
 
 	// true면 실체화 시 기준 프레임 절두체 안의 기존 APhotoPuzzlePlatform도 함께 잘라낸다
 	UPROPERTY(EditAnywhere)
@@ -168,7 +169,6 @@ public:
 	UPROPERTY(EditAnywhere, meta = (ClampMin = 50, Delta = 20))
 	float CutFarDepth = 1200.0f;
 
-protected:
 	bool ShouldSerializeComponent(const UActorComponent* Component) const override;
 
 private:
@@ -208,6 +208,7 @@ private:
 	TWeakObjectPtr<UTexture2D> CapturedSceneTexture;
 	float AlignElapsed = 0.0f;
 	int32 PendingCaptureFrames = 0;
+	bool bFragmentsDirty = true;
 	bool bMaterialized = false;
 	bool bTargetsCached = false;
 };

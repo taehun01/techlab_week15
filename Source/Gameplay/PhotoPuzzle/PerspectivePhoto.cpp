@@ -88,9 +88,10 @@ void APerspectivePhotoActor::EnsureDefaultFragments()
 void APerspectivePhotoActor::PostConstruct()
 {
 	Super::PostConstruct();
-	if (HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
-		return;
-	RebuildFragments();
+	// PIE 복제(StaticDuplicateObject) 중에는 PostConstruct 직후 AActor::Serialize(PPF_Duplicate)가
+	// Components 배열을 덮어쓰므로 여기서 동적 AddComponent를 호출하면 고아 컴포넌트가 생긴다.
+	// 실제 생성은 직렬화·복제가 끝난 뒤 RegisterAllComponents / PostDuplicate / BeginPlay에서 수행한다.
+	bFragmentsDirty = true;
 }
 
 void APerspectivePhotoActor::PostDuplicate(bool bDuplicateForPIE)
@@ -98,7 +99,19 @@ void APerspectivePhotoActor::PostDuplicate(bool bDuplicateForPIE)
 	Super::PostDuplicate(bDuplicateForPIE);
 	if (HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
 		return;
-	RebuildFragments();
+	bFragmentsDirty = true;
+	if (!bDuplicateForPIE)
+		RebuildFragments();
+}
+
+void APerspectivePhotoActor::RegisterAllComponents()
+{
+	if (bFragmentsDirty && !HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
+	{
+		bFragmentsDirty = false;
+		RebuildFragments();
+	}
+	Super::RegisterAllComponents();
 }
 
 void APerspectivePhotoActor::PostEditChangeProperty(const FProperty& Property)
@@ -106,6 +119,7 @@ void APerspectivePhotoActor::PostEditChangeProperty(const FProperty& Property)
 	Super::PostEditChangeProperty(Property);
 	if (HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
 		return;
+	bFragmentsDirty = false;
 	RebuildFragments();
 	if (bAutoCaptureScene && GetWorld())
 		CaptureSceneFromViewpoint();
@@ -114,10 +128,12 @@ void APerspectivePhotoActor::PostEditChangeProperty(const FProperty& Property)
 void APerspectivePhotoActor::Serialize(FStructuredArchive::FRecord Record)
 {
 	Super::Serialize(Record);
-	if (Record.GetUnderlyingArchive().IsLoading() && !HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
+	const FArchive& Ar = Record.GetUnderlyingArchive();
+	if (Ar.IsLoading() && !Ar.HasAnyPortFlags(EPropertyPortFlags::PPF_Duplicate) &&
+		!HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
 	{
 		EnsureDefaultFragments();
-		RebuildFragments();
+		bFragmentsDirty = true;
 	}
 }
 
@@ -241,6 +257,7 @@ void APerspectivePhotoActor::RefreshMaterials()
 
 void APerspectivePhotoActor::RebuildFragments()
 {
+	bFragmentsDirty = false;
 	ClearFragments();
 	if (!ViewpointRoot || HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
 		return;
@@ -333,11 +350,12 @@ void APerspectivePhotoActor::RebuildFragments()
 
 void APerspectivePhotoActor::BeginPlay()
 {
-	Super::BeginPlay();
 	bMaterialized = false;
 	AlignElapsed = 0.0f;
 	ClearCapturedTexture();
-	RebuildFragments();
+	Super::BeginPlay();
+	if (bFragmentsDirty || FragmentPictureComponents.IsEmpty())
+		RebuildFragments();
 	CacheAndHideTargetActors();
 	PendingCaptureFrames = bAutoCaptureScene ? 2 : 0;
 	if (bAutoCaptureScene)
