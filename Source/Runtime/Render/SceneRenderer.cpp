@@ -10,6 +10,7 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/PortalActor.h"
+#include "GameFramework/PlayerController.h"
 #include "Tasks/Tasks.h"
 #include "Core/Stats/LightweightStats.h"
 #include "Components/StaticMeshComponent.h"
@@ -128,32 +129,19 @@ namespace
 	}
 
 	// 입구에서 본 카메라 자세를 출구 뒤로 옮겨 메인 뷰와 같은 화면 좌표를 쓴다.
-	bool MakePortalCaptureView(const FSceneView& MainView, const USceneComponent& Frame,
+	bool MakePortalCaptureView(const FSceneView& MainView, const FVector& CaptureSourceLocation, const FMatrix& EntryToExit,
 	                           const UCameraComponent& Exit, FSceneView& CaptureView)
 	{
-		FMatrix EntryToWorld = Frame.GetWorldRotation().Quaternion().ToFMatrix();
-		const FVector EntryLocation = Frame.GetWorldLocation();
-		EntryToWorld.SetOrigin(EntryLocation);
-		const FVector EntryNormal = EntryToWorld.TransformVector(FVector(0.0f, 0.0f, 1.0f));
-		const float EntrySide = FVector::Dot(MainView.ViewLocation - EntryLocation, EntryNormal) >= 0.0f ? 1.0f : -1.0f;
-
 		const FVector ExitLocation = Exit.GetWorldLocation();
-		FMatrix ExitToWorld = Exit.GetWorldRotation().Quaternion().ToFMatrix();
-		ExitToWorld.SetOrigin(ExitLocation);
-		// 바라보는 쪽의 법선을 출구의 -X에 대응시켜 원판 양쪽에서 출구 뒤에 카메라가 놓이게 한다.
-		const FMatrix AcrossPortal(
-		    0.0f, 0.0f, -1.0f, 0.0f,
-		    0.0f, -EntrySide, 0.0f, 0.0f,
-		    -EntrySide, 0.0f, 0.0f, 0.0f,
-		    0.0f, 0.0f, 0.0f, 1.0f);
-		const FMatrix EntryToExit = EntryToWorld.Inverse() * AcrossPortal * ExitToWorld;
-		FMatrix CameraToWorld = MainView.ViewMatrix.Inverse() * EntryToExit;
+		FMatrix SourceCameraToWorld = MainView.ViewMatrix.Inverse();
+		SourceCameraToWorld.SetOrigin(CaptureSourceLocation);
+		const FMatrix CameraToWorld = SourceCameraToWorld * EntryToExit;
 
 		CaptureView.ViewLocation = CameraToWorld.TransformPosition(FVector::ZeroVector);
 		CaptureView.ViewRotation = MatrixToRotator(CameraToWorld);
 		CaptureView.ViewForward = CameraToWorld.TransformVector(FVector(1.0f, 0.0f, 0.0f));
 		CaptureView.ViewMatrix = CameraToWorld.Inverse();
-		const FVector ExitNormal = ExitToWorld.TransformVector(FVector(1.0f, 0.0f, 0.0f));
+		const FVector ExitNormal = Exit.GetWorldRotation().Quaternion().GetForwardVector();
 		const FVector ClipNormal = CaptureView.ViewMatrix.TransformVector(ExitNormal);
 		constexpr float ExitPlaneBias = 0.05f;
 		const float ClipDistance = FVector::Dot(ExitNormal, CaptureView.ViewLocation - ExitLocation) - ExitPlaneBias;
@@ -162,8 +150,9 @@ namespace
 
 		CaptureView.ViewProjectionMatrix = CaptureView.ViewMatrix * CaptureView.ProjectionMatrix;
 		CaptureView.Frustum = ExtractFrustumPlanes(CaptureView.ViewProjectionMatrix);
+		const FVector CaptureOffset = CaptureSourceLocation - MainView.ViewLocation;
 		for (FVector& Corner : CaptureView.FrustumCorners.Corners)
-			Corner = EntryToExit.TransformPosition(Corner);
+			Corner = EntryToExit.TransformPosition(Corner + CaptureOffset);
 		return true;
 	}
 }
@@ -301,6 +290,8 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 	CaptureOptions.bUsePreviewSkybox = false;
 	// 타일 깊이 복원은 X(전방)만으로 깊이가 정해지는 투영을 전제로 한다.
 	CaptureOptions.LightCullingMode = ELightCullingMode::Off;
+	const APlayerController* Controller = View.bGameView ? World->GetPlayerController() : nullptr;
+	const APortalActor* ActivePortal = Controller ? Controller->ActivePortal.Get() : nullptr;
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
@@ -317,7 +308,11 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		if (!Camera || !Camera->IsRegistered())
 			continue;
 		FSceneView CaptureView = View;
-		if (!MakePortalCaptureView(View, *Portal->Frame, *Camera, CaptureView))
+		const float Expansion = Portal == ActivePortal ? Portal->GetWindowExpansion() : 0.0f;
+		// 플레이어는 창 앞에 머무르고 창 안의 시점만 마지막 도착 시점으로 움직인다.
+		const FVector CaptureSourceLocation = FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Expansion);
+		const FMatrix EntryToExit = Portal->GetEntryToExitTransform(CaptureSourceLocation, *Camera);
+		if (!MakePortalCaptureView(View, CaptureSourceLocation, EntryToExit, *Camera, CaptureView))
 			continue;
 		CaptureView.ViewIndex = INDEX_NONE;
 		CaptureView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(CaptureWidth), static_cast<float>(CaptureHeight)};
@@ -338,7 +333,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		if (Capture.Render(Renderer, CaptureTargets, CaptureOptions))
 		{
 			const FMatrix LocalToClip = Portal->Frame->GetWorldMatrix() * View.ViewProjectionMatrix;
-			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip});
+			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion});
 		}
 	}
 }
@@ -946,10 +941,10 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 			{
 				FRenderGraphRasterPassDesc Pass = MakeViewportPass("PortalWindow", FinalColor, Depth);
 				Pass.ReadTextures = {Graph.ImportTexture(Window.Color, "PortalCaptureHDR")};
-				if (!Graph.AddRasterPass(std::move(Pass), [this, Renderer, Pipeline, LocalToClip = Window.LocalToClip]
+				if (!Graph.AddRasterPass(std::move(Pass), [this, Renderer, Pipeline, Window]
 				                         {
 					                         if (bCorePassSucceeded)
-						                         Renderer->DrawPortalWindow(*Pipeline, LocalToClip);
+						                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion);
 				                         }))
 					return false;
 			}

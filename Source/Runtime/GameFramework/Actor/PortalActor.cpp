@@ -5,6 +5,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Collision/HitResult.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PawnMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -15,6 +16,44 @@
 #include "Render/SceneRenderData.h"
 #include "Render/SceneViewTargets.h"
 #include "Serialization/StructuredArchive.h"
+
+#include <algorithm>
+
+namespace
+{
+	constexpr float ApproachDuration = 1.0f;
+	constexpr float ExpansionDuration = 1.0f;
+	constexpr float FramingDistance = 105.0f;
+
+	// 접근 경로는 스윕으로, 제자리의 도착 공간은 겹침 검사로 확인한다.
+	bool IsPawnPathBlocked(const APawn& Pawn, const FVector& Start, const FTransform& Goal)
+	{
+		const auto* Capsule = Cast<UCapsuleComponent>(Pawn.GetRootComponent());
+		if (!Capsule || !Capsule->IsQueryCollisionEnabled())
+			return false;
+
+		const float Radius = Capsule->GetScaledCapsuleRadius();
+		const float Inset = std::min(0.05f, Radius * 0.1f);
+		const FCollisionShape Shape = FCollisionShape::MakeCapsule(Radius - Inset, Capsule->GetScaledCapsuleHalfHeight() - Inset);
+		const UWorld* World = Pawn.GetWorld();
+		const FCollisionQueryParams Params(&Pawn);
+		if ((Goal.Location - Start).SizeSquared() <= SMALL_NUMBER)
+		{
+			TArray<FOverlapResult> Overlaps;
+			return World->OverlapMultiByChannel(Overlaps, Goal.Location, Goal.Rotation, ECC_Pawn, Shape, Params);
+		}
+		FHitResult Hit;
+		return World->SweepSingleByChannel(Hit, Start, Goal.Location, Goal.Rotation, ECC_Pawn, Shape, Params);
+	}
+
+	// 전환 동안 남아 있는 이동 입력과 속도가 포즈를 바꾸지 않게 한다.
+	void StopPawnMovement(APawn& Pawn)
+	{
+		Pawn.ConsumeMovementInputVector();
+		if (UPawnMovementComponent* Movement = Pawn.GetMovementComponent())
+			Movement->StopMovementImmediately();
+	}
+}
 
 // 포탈 전면을 로컬 +X로 두고 창의 기존 위치에 외장 메시를 배치한다.
 APortalActor::APortalActor()
@@ -45,41 +84,60 @@ void APortalActor::Serialize(FStructuredArchive::FRecord Record)
 		Frame->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("PortalCabinet"));
 }
 
-// 가까운 포탈을 찾아 플레이어의 카메라가 목적지 카메라의 위치와 회전을 갖도록 이동한다.
+// 플레이어 가까이에서 쓸 수 있는 포탈의 전환을 시작한다.
 bool APortalActor::TryTeleportPlayer(APlayerController& Controller)
 {
 	UWorld* World = Controller.GetWorld();
 	APawn* Pawn = Controller.GetPawn();
 	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
 	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
-	if (!Level || !Root || !World->IsGameWorld() || !World->HasBegunPlay() || World->IsPaused() || Controller.IsMoveInputIgnored())
+	if (!Level || !Root || !World->IsGameWorld() || !World->HasBegunPlay() || World->IsPaused() ||
+	    Controller.IsMoveInputIgnored() || Controller.IsPortalTransitionActive())
+		return false;
+	const APlayerCameraManager* CameraManager = Controller.GetCameraManager();
+	if (!CameraManager || CameraManager->IsBlending() || CameraManager->GetViewTarget().Target.Get() != Pawn)
 		return false;
 
 	FMinimalViewInfo PlayerView;
 	Pawn->CalcCamera(0.0f, PlayerView);
+	if (PlayerView.bIsOrthogonal)
+		return false;
 	constexpr float InteractionDistance = 220.0f;
 	float ClosestDistanceSquared = InteractionDistance * InteractionDistance;
+	APortalActor* ClosestPortal = nullptr;
 	const UCameraComponent* DestinationCamera = nullptr;
 	for (AActor* Actor : Level->GetActors())
 	{
-		const APortalActor* Portal = Cast<APortalActor>(Actor);
+		APortalActor* Portal = Cast<APortalActor>(Actor);
 		if (!Portal || World->IsPendingDestroy(Portal) || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(true))
 			continue;
-		const float DistanceSquared = (Portal->Frame->GetWorldLocation() - PlayerView.Location).SizeSquared();
+		const FVector ToPortal = Portal->Frame->GetWorldLocation() - PlayerView.Location;
+		const float DistanceSquared = ToPortal.SizeSquared();
 		if (DistanceSquared >= ClosestDistanceSquared)
 			continue;
 		const UCameraComponent* Camera = Portal->FindDestinationCamera();
 		if (Camera && Camera->IsRegistered())
 		{
+			ClosestPortal = Portal;
 			DestinationCamera = Camera;
 			ClosestDistanceSquared = DistanceSquared;
 		}
 	}
-	if (!DestinationCamera)
-		return false;
+	return ClosestPortal && ClosestPortal->BeginTeleport(Controller, PlayerView, *DestinationCamera);
+}
 
-	bool bUsesControlRotation = false;
-	for (const UActorComponent* Component : Pawn->GetComponents())
+// 창에 접근할 마지막 시점과 그 시점에 대응하는 출구 위치를 준비한다.
+bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalViewInfo& PlayerView, const UCameraComponent& Exit)
+{
+	APawn& Pawn = *Controller.GetPawn();
+	const USceneComponent& Root = *Pawn.GetRootComponent();
+	StartView = FTransform(PlayerView.Rotation, PlayerView.Location);
+	const FMatrix RootRotation = Root.GetWorldRotation().Quaternion().ToFMatrix();
+	ViewToPawnRotation = RootRotation * StartView.Rotation.ToFMatrix().GetTransposed();
+	LocalCameraOffset = RootRotation.GetTransposed().TransformVector(PlayerView.Location - Root.GetWorldLocation());
+
+	bUsesControlRotation = false;
+	for (const UActorComponent* Component : Pawn.GetComponents())
 	{
 		if (const UCameraComponent* Camera = Cast<UCameraComponent>(Component))
 		{
@@ -88,31 +146,108 @@ bool APortalActor::TryTeleportPlayer(APlayerController& Controller)
 		}
 	}
 
-	const FRotator DestinationRotation = DestinationCamera->GetWorldRotation();
-	const FMatrix CurrentRootRotation = Root->GetWorldRotation().Quaternion().ToFMatrix();
-	const FMatrix UndoCurrentViewRotation = PlayerView.Rotation.Quaternion().ToFMatrix().GetTransposed();
-	const FMatrix DestinationRootRotation = bUsesControlRotation
-	    ? FRotator(0.0f, DestinationRotation.Yaw, 0.0f).Quaternion().ToFMatrix()
-	    : CurrentRootRotation * UndoCurrentViewRotation * DestinationRotation.Quaternion().ToFMatrix();
-	const FVector LocalCameraOffset = CurrentRootRotation.GetTransposed().TransformVector(PlayerView.Location - Root->GetWorldLocation());
-	const FVector DestinationLocation = DestinationCamera->GetWorldLocation() - DestinationRootRotation.TransformVector(LocalCameraOffset);
-	const FRotator RootRotation = MatrixToRotator(DestinationRootRotation);
+	const FVector EntryCenter = Frame->GetWorldLocation();
+	const FVector EntryNormal = Frame->GetWorldRotation().Quaternion().GetUpVector();
+	const float EntrySide = FVector::Dot(PlayerView.Location - EntryCenter, EntryNormal) >= 0.0f ? 1.0f : -1.0f;
+	constexpr float ClosestApproach = 2.0f;
+	const float ApproachDistance = FMath::Clamp(PlayerView.NearClip - 0.05f, ClosestApproach, 10.0f);
+	const FVector CrossingLocation = EntryCenter + EntryNormal * (EntrySide * ApproachDistance);
+	const FMatrix EntryToExit = GetEntryToExitTransform(CrossingLocation, Exit);
+	const FMatrix ApproachRotation = Exit.GetWorldRotation().Quaternion().ToFMatrix() * EntryToExit.Inverse();
+	const FRotator FacingRotation = MatrixToRotator(ApproachRotation);
+	ApproachView = FTransform(FacingRotation, EntryCenter + EntryNormal * (EntrySide * FramingDistance));
+	CrossingView = FTransform(FacingRotation, CrossingLocation);
 
-	if (const UCapsuleComponent* Capsule = Cast<UCapsuleComponent>(Root))
+	FTransform ExitPawnPose = GetPawnPose(GetExitView(Exit));
+	if (ApproachDistance > ClosestApproach && IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose))
 	{
-		const FCollisionShape Shape = FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius(), Capsule->GetScaledCapsuleHalfHeight());
-		TArray<FOverlapResult> Overlaps;
-		if (World->OverlapMultiByChannel(Overlaps, DestinationLocation, RootRotation.Quaternion(), ECC_Pawn, Shape, FCollisionQueryParams(Pawn)))
-			return false;
+		// 기울어진 출구 뒤에서 캡슐이 바닥에 닿으면 창 면에 더 가까운 시점을 쓴다.
+		CrossingView.Location = EntryCenter + EntryNormal * (EntrySide * ClosestApproach);
+		ExitPawnPose = GetPawnPose(GetExitView(Exit));
 	}
+	const FTransform ApproachPawnPose = GetPawnPose(ApproachView);
+	if (IsPawnPathBlocked(Pawn, Root.GetWorldLocation(), ApproachPawnPose) ||
+	    IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose))
+		return false;
 
+	TransitionElapsed = 0.0f;
 	Controller.StopFollowingPath();
-	Pawn->ConsumeMovementInputVector();
-	if (UPawnMovementComponent* Movement = Pawn->GetMovementComponent())
-		Movement->StopMovementImmediately();
-	Root->SetWorldLocationAndRotation(DestinationLocation, RootRotation, false);
-	Controller.ControlRotation = DestinationRotation;
+	StopPawnMovement(Pawn);
+	Controller.ActivePortal = this;
 	return true;
+}
+
+// 창 앞까지 접근하고 원형 화면이 뷰포트를 덮은 다음 가상 카메라의 시점으로 건너간다.
+bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime)
+{
+	APawn* Pawn = Controller.GetPawn();
+	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
+	const UCameraComponent* Exit = FindDestinationCamera();
+	if (!Root || !Exit || !Exit->IsRegistered() || !Frame->IsRegistered() ||
+	    !Frame->IsShown(true) || GetWorld()->IsPendingDestroy(this))
+		return false;
+
+	constexpr float TotalDuration = ApproachDuration + ExpansionDuration;
+	const bool bCrossing = TransitionElapsed >= TotalDuration;
+	// 프레임 간격이 길어도 창 크기의 시작 프레임과 화면을 덮은 마지막 프레임을 그린다.
+	const float PhaseEnd = TransitionElapsed < ApproachDuration ? ApproachDuration : TotalDuration;
+	TransitionElapsed = FMath::Clamp(TransitionElapsed + DeltaTime, 0.0f, PhaseEnd);
+	const float T = FMath::Clamp(TransitionElapsed / ApproachDuration, 0.0f, 1.0f);
+	const float Alpha = T * T * (3.0f - 2.0f * T);
+	const FTransform ViewPose = bCrossing ? GetExitView(*Exit) : FTransform(
+	    FMath::LerpRotator(StartView.Rotation.ToFRotator(), ApproachView.Rotation.ToFRotator(), Alpha),
+	    FMath::Lerp(StartView.Location, ApproachView.Location, Alpha));
+	const FTransform PawnPose = GetPawnPose(ViewPose);
+	const FVector SweepStart = bCrossing ? PawnPose.Location : Root->GetWorldLocation();
+	if (IsPawnPathBlocked(*Pawn, SweepStart, PawnPose))
+		return false;
+
+	StopPawnMovement(*Pawn);
+	Root->SetWorldLocationAndRotation(PawnPose.Location, PawnPose.Rotation.ToFRotator(), false);
+	Controller.ControlRotation = ViewPose.Rotation.ToFRotator();
+	return !bCrossing;
+}
+
+// 창 크기에서 화면 전체까지 펼쳐지는 진행률을 보간한다.
+float APortalActor::GetWindowExpansion() const
+{
+	const float T = FMath::Clamp((TransitionElapsed - ApproachDuration) / ExpansionDuration, 0.0f, 1.0f);
+	return T * T * (3.0f - 2.0f * T);
+}
+
+// 눈의 위치와 회전을 유지하도록 카메라 오프셋을 폰의 루트 자세에서 보정한다.
+FTransform APortalActor::GetPawnPose(const FTransform& ViewPose) const
+{
+	const FMatrix PawnRotation = bUsesControlRotation
+	    ? FRotator(0.0f, ViewPose.Rotation.ToFRotator().Yaw, 0.0f).Quaternion().ToFMatrix()
+	    : ViewToPawnRotation * ViewPose.Rotation.ToFMatrix();
+	return FTransform(MatrixToRotator(PawnRotation), ViewPose.Location - PawnRotation.TransformVector(LocalCameraOffset));
+}
+
+// 확장이 끝난 가상 카메라에 창 렌더링과 같은 좌표 변환을 적용한다.
+FTransform APortalActor::GetExitView(const UCameraComponent& Exit) const
+{
+	const FMatrix CameraToWorld = CrossingView.GetLocalMatrix() * GetEntryToExitTransform(CrossingView.Location, Exit);
+	return FTransform(MatrixToRotator(CameraToWorld), CameraToWorld.TransformPosition(FVector::ZeroVector));
+}
+
+// 입구 쪽 카메라의 위치와 방향을 출구 카메라 기준 좌표로 옮긴다.
+FMatrix APortalActor::GetEntryToExitTransform(const FVector& ViewLocation, const UCameraComponent& Exit) const
+{
+	FMatrix EntryToWorld = Frame->GetWorldRotation().Quaternion().ToFMatrix();
+	const FVector EntryCenter = Frame->GetWorldLocation();
+	EntryToWorld.SetOrigin(EntryCenter);
+	const FVector EntryNormal = EntryToWorld.TransformVector(FVector(0.0f, 0.0f, 1.0f));
+	const float EntrySide = FVector::Dot(ViewLocation - EntryCenter, EntryNormal) >= 0.0f ? 1.0f : -1.0f;
+
+	FMatrix ExitToWorld = Exit.GetWorldRotation().Quaternion().ToFMatrix();
+	ExitToWorld.SetOrigin(Exit.GetWorldLocation());
+	const FMatrix AcrossPortal(
+	    0.0f, 0.0f, -1.0f, 0.0f,
+	    0.0f, -EntrySide, 0.0f, 0.0f,
+	    -EntrySide, 0.0f, 0.0f, 0.0f,
+	    0.0f, 0.0f, 0.0f, 1.0f);
+	return EntryToWorld.Inverse() * AcrossPortal * ExitToWorld;
 }
 
 // 씬을 불러오거나 PIE로 복제한 뒤에도 현재 레벨에서 카메라를 찾는다.

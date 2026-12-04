@@ -8,7 +8,8 @@ cbuffer PortalWindowConstants : register(b0)
     float4x4 LocalToClip;
     float Radius;
     uint SegmentCount;
-    float2 Padding;
+    float Foreground;
+    float Padding;
 };
 
 struct FPortalVertex
@@ -31,12 +32,12 @@ FPortalVertex mainVS(uint VertexID : SV_VertexID)
     return Output;
 }
 
-// 메인 화면과 같은 픽셀 위치의 목적지 색을 읽고 원판의 깊이를 기록한다.
+// 메인 화면과 같은 픽셀의 목적지 색을 읽고, 확장 중에는 원판을 화면 앞에 그린다.
 float4 mainPS(FPortalVertex Input, out float Depth : SV_DEPTH) : SV_TARGET
 {
     float3 NDC = Input.ProjectedPosition.xyz / Input.ProjectedPosition.w;
     clip(1.0f - NDC.z);
-    Depth = max(NDC.z, 0.0f);
+    Depth = Foreground > 0.0f ? 0.0f : max(NDC.z, 0.0f);
     float2 UV = NDC.xy * float2(0.5f, -0.5f) + 0.5f;
     return float4(DestinationColor.Sample(LinearClamp, UV).rgb, 1.0f);
 }

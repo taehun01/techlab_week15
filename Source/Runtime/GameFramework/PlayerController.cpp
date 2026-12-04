@@ -25,6 +25,11 @@ void APlayerController::Tick(float DeltaTime)
 
 void APlayerController::ProcessPlayerInput(float DeltaTime)
 {
+	if (IsPortalTransitionActive())
+	{
+		MouseAxisX = MouseAxisY = 0.0f;
+		return;
+	}
 	if (!PossessedPawn)
 		return;
 	float Forward = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::W)]) -
@@ -106,6 +111,7 @@ void APlayerController::Possess(APawn* InPawn)
 
 void APlayerController::UnPossess()
 {
+	ActivePortal.Reset();
 	StopFollowingPath();
 	if (PossessedPawn)
 		PossessedPawn->UnPossessed();
@@ -220,6 +226,8 @@ void APlayerController::InputKey(int32 Key, bool bDown, const FVector2* Viewport
 		else if (!bDown)
 			bPortalConsumedUpKey = false;
 	}
+	if (IsPortalTransitionActive())
+		return;
 
 	if (bJustPressed && Key == static_cast<int32>(EKeyCode::RButton) && bWorldClickEnabled && CanAcceptWorldClick())
 	{
@@ -233,6 +241,8 @@ void APlayerController::InputKey(int32 Key, bool bDown, const FVector2* Viewport
 
 void APlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
+	if (IsPortalTransitionActive())
+		return;
 	// 휠은 시점 회전이 아니므로 SetIgnoreLookInput(true) 중에도 받는다 (탑다운 줌 등)
 	if (Axis == EGameInputAxis::MouseWheel)
 	{
@@ -265,10 +275,21 @@ void APlayerController::SpawnPlayerCameraManager()
 }
 void APlayerController::UpdateCameraManager(float DeltaTime)
 {
+	if (APortalActor* Portal = ActivePortal.Get())
+	{
+		if (!Portal->UpdateTeleport(*this, DeltaTime))
+			ActivePortal.Reset();
+	}
 	if (PlayerCameraManager)
 	{
 		PlayerCameraManager->UpdateCamera(DeltaTime);
 	}
+}
+
+// 포탈 접근이 끝날 때까지 일반 조작 입력을 잠근다.
+bool APlayerController::IsPortalTransitionActive() const
+{
+	return ActivePortal.IsValid();
 }
 
 void APlayerController::SetIgnoreLookInput(bool bIgnore)

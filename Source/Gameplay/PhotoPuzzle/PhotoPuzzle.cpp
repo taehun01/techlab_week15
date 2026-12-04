@@ -1476,7 +1476,7 @@ void APhotoPuzzlePlayerController::UpdatePerspectivePuzzles(APhotoPuzzleCharacte
 	constexpr float DefaultEyeZ = 65.0f;
 	UCameraComponent* EyeCam = Character.GetEyeCamera();
 
-	if (bRewinding || IsPhotoAiming() || bCapturePending)
+	if (IsPortalTransitionActive() || bRewinding || IsPhotoAiming() || bCapturePending)
 	{
 		if (AligningPerspective.IsValid())
 		{
@@ -2309,6 +2309,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 
 void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
+	if (IsPortalTransitionActive())
+		return;
 	Super::InputAxis(Axis, Delta);
 	if ((Axis == EGameInputAxis::MouseX || Axis == EGameInputAxis::MouseY) && std::abs(Delta) > 0.01f)
 		bPerspectiveLookInputThisFrame = true;
@@ -2324,6 +2326,8 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	const bool bPressed = bDown && !IsKeyDown(Key);
 	const bool bReleased = !bDown && IsKeyDown(Key);
 	Super::InputKey(Key, bDown, ViewportPosition);
+	if (IsPortalTransitionActive())
+		return;
 
 	if (Key == static_cast<int32>(EKeyCode::R))
 	{

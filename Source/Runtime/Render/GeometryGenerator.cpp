@@ -564,7 +564,11 @@ static TUniquePtr<FStaticMeshData> CreatePortalCabinet()
 		{
 			FVertex& Vertex = Mesh->Vertices[Index];
 			const FVector& Point = Vertex.Position;
-			const FVector Position = Center + Rotation.TransformVector(FVector(Point.X * Size.X, Point.Y * Size.Y, Point.Z * Size.Z));
+			FVector Position = Center + Rotation.TransformVector(FVector(Point.X * Size.X, Point.Y * Size.Y, Point.Z * Size.Z));
+			// 창 중심이 눈높이에 있어도 받침이 바닥에 닿도록 하단 외장을 늘린다.
+			constexpr float CabinetBaseStart = -62.0f;
+			if (Position.Z < CabinetBaseStart)
+				Position.Z = CabinetBaseStart + (Position.Z - CabinetBaseStart) * (104.0f / 75.5f);
 			Vertex.Position = FVector(-Position.Z, Position.Y, Position.X);
 			Vertex.Color = White;
 		}

@@ -80,7 +80,7 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": -220, "Y": 0, "Z": 138 },
+                  "Location": { "X": -220, "Y": 0, "Z": 166 },
                   "Rotation": { "Pitch": 0, "Yaw": 180, "Roll": 0 },
                   "Scale": { "X": 1, "Y": 1, "Z": 1 }
                 }
@@ -100,8 +100,8 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 1420, "Y": 0, "Z": 138 },
-                  "Rotation": { "Pitch": 0, "Yaw": 180, "Roll": 0 },
+                  "Location": { "X": 1100, "Y": 250, "Z": 166 },
+                  "Rotation": { "Pitch": 0, "Yaw": -90, "Roll": 0 },
                   "Scale": { "X": 1, "Y": 1, "Z": 1 }
                 }
               }
@@ -120,8 +120,8 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 1000, "Y": -115, "Z": 168 },
-                  "Rotation": { "Pitch": -8, "Yaw": 18, "Roll": 0 },
+                  "Location": { "X": 1000, "Y": -115, "Z": 166 },
+                  "Rotation": { "Pitch": 8, "Yaw": 18, "Roll": 0 },
                   "Scale": { "X": 1, "Y": 1, "Z": 1 }
                 }
               }
@@ -140,8 +140,8 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": -680, "Y": 140, "Z": 168 },
-                  "Rotation": { "Pitch": 0, "Yaw": -17, "Roll": 0 },
+                  "Location": { "X": -680, "Y": 140, "Z": 166 },
+                  "Rotation": { "Pitch": 0, "Yaw": -86, "Roll": 0 },
                   "Scale": { "X": 1, "Y": 1, "Z": 1 }
                 }
               }
@@ -159,7 +159,7 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": -390, "Y": 145, "Z": 95 },
+                  "Location": { "X": -630, "Y": -120, "Z": 95 },
                   "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
                   "Scale": { "X": 0.8, "Y": 0.8, "Z": 1.9 }
                 }
