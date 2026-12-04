@@ -15,6 +15,7 @@ namespace
 	constexpr char GrayscaleMacro[] = "MATERIAL_RENDER_STYLE_GRAYSCALE";
 	constexpr char PainterlyMacro[] = "MATERIAL_RENDER_STYLE_PAINTERLY";
 	constexpr char SketchMacro[] = "MATERIAL_RENDER_STYLE_SKETCH";
+	constexpr char PixelArtMacro[] = "MATERIAL_RENDER_STYLE_PIXEL_ART";
 }
 
 struct FPipelineTableEntry
@@ -88,6 +89,7 @@ void FRenderResourceManager::InitPipelineStates()
 		CompileForwardStyleShader(Key, Name, GrayscaleMacro);
 		CompileForwardStyleShader(Key, Name, PainterlyMacro);
 		CompileForwardStyleShader(Key, Name, SketchMacro);
+		CompileForwardStyleShader(Key, Name, PixelArtMacro);
 	}
 
 	const FString WorldNormalKey = FString(UberLitPath) + "#VIEW_MODE_WORLD_NORMAL";
@@ -124,6 +126,7 @@ FShaderProgram* FRenderResourceManager::GetForwardShaderProgram(ELightingModel M
 	case EMaterialRenderStyle::Grayscale: StyleMacro = GrayscaleMacro; break;
 	case EMaterialRenderStyle::Painterly: StyleMacro = PainterlyMacro; break;
 	case EMaterialRenderStyle::Sketch: StyleMacro = SketchMacro; break;
+	case EMaterialRenderStyle::PixelArt: StyleMacro = PixelArtMacro; break;
 	default: break;
 	}
 	if (StyleMacro)

@@ -323,6 +323,7 @@ void UMaterial::Serialize(FStructuredArchive::FRecord Record)
 		case EMaterialRenderStyle::Grayscale: RenderStyleStr = "Grayscale"; break;
 		case EMaterialRenderStyle::Painterly: RenderStyleStr = "Painterly"; break;
 		case EMaterialRenderStyle::Sketch:    RenderStyleStr = "Sketch"; break;
+		case EMaterialRenderStyle::PixelArt:  RenderStyleStr = "PixelArt"; break;
 		default:                              RenderStyleStr = "Default"; break;
 		}
 	}
@@ -338,6 +339,8 @@ void UMaterial::Serialize(FStructuredArchive::FRecord Record)
 			RenderStyle = EMaterialRenderStyle::Painterly;
 		else if (RenderStyleStr == "Sketch")
 			RenderStyle = EMaterialRenderStyle::Sketch;
+		else if (RenderStyleStr == "PixelArt")
+			RenderStyle = EMaterialRenderStyle::PixelArt;
 		else
 			RenderStyle = EMaterialRenderStyle::Default;
 	}

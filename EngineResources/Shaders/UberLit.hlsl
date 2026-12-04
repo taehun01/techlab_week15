@@ -91,6 +91,45 @@ struct FUberOutput
 #endif
 };
 
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+static const float PixelArtCellSize = 16.0f;
+
+// 원근 보간된 표면 속성을 사각 픽셀 중심에서 다시 계산한다.
+float4 SamplePixelArtAttribute(float4 Value, float2 Offset, float InvW, float CellInvW)
+{
+    const float4 Weighted = Value * InvW;
+    return (Weighted + ddx(Weighted) * Offset.x + ddy(Weighted) * Offset.y) / CellInvW;
+}
+
+// 색과 조명에 쓰는 표면 속성만 칸 중심에 맞추고 래스터 위치와 알파는 유지한다.
+VS_OUT SnapPixelArtSurface(VS_OUT Input)
+{
+    const float2 CellCenter = (floor(Input.Position.xy / PixelArtCellSize) + 0.5f) * PixelArtCellSize;
+    float2 Offset = CellCenter - Input.Position.xy;
+    const float InvW = Input.Position.w;
+    float CellInvW = InvW + ddx(InvW) * Offset.x + ddy(InvW) * Offset.y;
+    // 칸 중심에서 원근 보간의 분모가 너무 작아지면 현재 픽셀의 속성을 사용한다.
+    const bool bUseCellCenter = CellInvW > InvW * 0.5f;
+    Offset = bUseCellCenter ? Offset : float2(0.0f, 0.0f);
+    CellInvW = bUseCellCenter ? CellInvW : InvW;
+
+    VS_OUT Result = Input;
+    Result.UV = SamplePixelArtAttribute(float4(Input.UV, 0.0f, 0.0f), Offset, InvW, CellInvW).xy;
+    Result.Color.rgb = SamplePixelArtAttribute(Input.Color, Offset, InvW, CellInvW).rgb;
+#if !LIGHTING_MODEL_UNLIT
+    Result.WorldNormal = SamplePixelArtAttribute(float4(Input.WorldNormal, 0.0f), Offset, InvW, CellInvW).xyz;
+    Result.WorldTangent.xyz = SamplePixelArtAttribute(Input.WorldTangent, Offset, InvW, CellInvW).xyz;
+#if LIGHTING_MODEL_GOURAUD
+    Result.VertexDiffuse = SamplePixelArtAttribute(float4(Input.VertexDiffuse, 0.0f), Offset, InvW, CellInvW).xyz;
+    Result.VertexSpecular = SamplePixelArtAttribute(float4(Input.VertexSpecular, 0.0f), Offset, InvW, CellInvW).xyz;
+#else
+    Result.WorldPosition = SamplePixelArtAttribute(float4(Input.WorldPosition, 0.0f), Offset, InvW, CellInvW).xyz;
+#endif
+#endif
+    return Result;
+}
+#endif
+
 // 광원의 그림자 (1 = 빛 받음). 채널이 없거나 이 물체의 bReceiveShadow가 꺼져 있으면 1.
 // Gouraud는 채널을 받지 않으므로 정점 셰이더에서 불려도 마스크를 읽지 않는다.
 float GetLightShadow(FLightRenderParameters Light, float3 PixelPosition)
@@ -111,8 +150,12 @@ float3 DecodeMapNormal(float3 Sample, float Encoding)
 }
 
 // 조명과 World Normal 보기가 같은 노멀맵 해석 및 TBN 변환을 사용한다.
-float3 GetShadingNormal(VS_OUT Input)
+float3 GetShadingNormal(VS_OUT Input, float2 OriginalUV)
 {
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+    const float2 UvDx = ddx(OriginalUV) * PixelArtCellSize;
+    const float2 UvDy = ddy(OriginalUV) * PixelArtCellSize;
+#endif
     float LengthSquared = dot(Input.WorldNormal, Input.WorldNormal);
     float3 N = LengthSquared > 1.0e-8f
         ? Input.WorldNormal * rsqrt(LengthSquared)
@@ -134,7 +177,11 @@ float3 GetShadingNormal(VS_OUT Input)
 #endif
     if (bHasMapNormal)
     {
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+        MapNormal = DecodeMapNormal(NormalTexture.SampleGrad(ColorSampler, Input.UV, UvDx, UvDy).xyz, SurfaceParams.w);
+#else
         MapNormal = DecodeMapNormal(NormalTexture.Sample(ColorSampler, Input.UV).xyz, SurfaceParams.w);
+#endif
         if (SurfaceParams.x > 0.5f)
             MapNormal.y = -MapNormal.y;
     }
@@ -521,7 +568,13 @@ VS_OUT Uber_VS(FVertexFactoryInput Input)
 FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 {
     FUberOutput Output;
-    float3 ShadingNormal = GetShadingNormal(Input);
+    const float2 OriginalUV = Input.UV;
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+    const float2 UvDx = ddx(OriginalUV) * PixelArtCellSize;
+    const float2 UvDy = ddy(OriginalUV) * PixelArtCellSize;
+    Input = SnapPixelArtSurface(Input);
+#endif
+    float3 ShadingNormal = GetShadingNormal(Input, OriginalUV);
 #if defined(MATERIAL_RENDER_STYLE_SKETCH)
     // 픽셀 크기를 유지하면서 상대 움직임에 따라 영역을 조금씩 이동시킨다.
     const float2 MotionPhase = SketchMotionPhase();
@@ -551,7 +604,7 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
         float MaskAlpha = BaseColor.a;
         if (SurfaceParams.z > 0.5f)
         {
-            MaskAlpha *= ColorTexture.Sample(ColorSampler, Input.UV).a;
+            MaskAlpha *= ColorTexture.Sample(ColorSampler, OriginalUV).a;
         }
         else
         {
@@ -593,11 +646,14 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #endif
     if (SurfaceParams.z > 0.5f)
     {
-        float4 TextureColor = ColorTexture.Sample(ColorSampler, Input.UV);
+        float4 TextureColor = ColorTexture.Sample(ColorSampler, OriginalUV);
 #if defined(MATERIAL_RENDER_STYLE_PAINTERLY)
         // 가까이서도 잔무늬를 줄이고, 멀리서는 기존 밉 선택으로 앨리어싱을 줄인다.
         const float ColorMip = max(2.0f, ColorTexture.CalculateLevelOfDetail(ColorSampler, Input.UV));
         TextureColor.rgb = ColorTexture.SampleLevel(ColorSampler, Input.UV, ColorMip).rgb;
+#elif defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+        // 칸으로 이동하기 전의 UV 기울기로 색 텍스처 밉을 고른다.
+        TextureColor.rgb = ColorTexture.SampleGrad(ColorSampler, Input.UV, UvDx, UvDy).rgb;
 #endif
         SurfaceColor = float4(pow(max(TextureColor.rgb, 0.0f), 2.2f), TextureColor.a);
 #if VF_MESH_PARTICLE
@@ -657,6 +713,11 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     const float Graphite = max(Contour, HatchCoverage);
     const float3 Paper = float3(0.96f, 0.95f, 0.92f);
     LitColor = lerp(Paper, float3(0.035f, 0.032f, 0.03f), Graphite);
+#elif defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+    // 어두운 색의 단계를 더 촘촘히 두고 HDR 밝기를 유지한다.
+    const float ColorSteps = 12.0f;
+    const float3 BandedColor = floor(sqrt(max(LitColor, 0.0f)) * ColorSteps + 0.5f) / ColorSteps;
+    LitColor = BandedColor * BandedColor;
 #endif
     Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);
     Output.NormalRoughness = float4(ShadingNormal, 0.8f);

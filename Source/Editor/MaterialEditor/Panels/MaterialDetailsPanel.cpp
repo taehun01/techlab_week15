@@ -227,7 +227,7 @@ void FMaterialDetailsPanel::DrawContent()
 
 			DrawPropRowLabel("Render Style");
 			ImGui::SetNextItemWidth(-1.0f);
-			const char* RenderStyleNames[] = { "Default", "Grayscale", "Painterly", "Sketch" };
+			const char* RenderStyleNames[] = { "Default", "Grayscale", "Painterly", "Sketch", "Pixel Art" };
 			int32 RenderStyleIdx = static_cast<int32>(Material->RenderStyle);
 			if (ImGui::Combo("##RenderStyle", &RenderStyleIdx, RenderStyleNames, IM_ARRAYSIZE(RenderStyleNames)))
 			{
