@@ -120,8 +120,8 @@ private:
 	UInteractableComponent* Interactable = nullptr;
 };
 
-// 월드에 놓인 픽업 사진 액터 (#10)
-//   바닥·탁자 위에 놓인 폴라로이드 사진. [E]로 주우면 플레이어가 3D 사진 카드로 손에 들게 된다.
+// 월드에 놓인 픽업 사진 액터 (#10, #52)
+//   바닥·탁자 위에 놓인 폴라로이드 사진. [E]로 주우면 연결된 .kphoto 사진 에셋을 손에 들게 된다.
 UCLASS()
 class APhotoPickupActor : public AActor
 {
@@ -129,32 +129,39 @@ class APhotoPickupActor : public AActor
 
 public:
 	APhotoPickupActor();
+
+	void PostConstruct() override;
+	void PostDuplicate(bool bDuplicateForPIE) override;
+	void PostEditChangeProperty(const FProperty& Property) override;
+	void RegisterAllComponents() override;
+	using Super::Serialize;
+	void Serialize(FStructuredArchive::FRecord Record) override;
 	void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere)
-	FString PhotoTitle = "Bridge Photo";
+	FString PhotoTitle = "Photo";
 
 	UPROPERTY(EditAnywhere)
-	FString ImagePath = "Content/PhotoPuzzle/BridgePhoto.png";
+	FString PhotoAssetPath;
 
-	// true면 준비된 다리 사진(GetBridgePhoto)의 조각 데이터를 지급한다
-	UPROPERTY(EditAnywhere)
-	bool bUseStarterBridgePhoto = true;
-
+	void RefreshPhotoVisual();
 	void SetPickedUp(bool bInPickedUp);
 	bool IsPickedUp() const { return bPickedUp; }
 	UTexture2D* GetPhotoTexture() const { return LoadedTexture; }
+	float GetPhotoAspect() const { return PhotoAspect; }
+	const FString& GetResolvedThumbnailPath() const { return ResolvedThumbnailPath; }
 	UInteractableComponent* GetInteractable() const { return Interactable; }
 
 private:
-	void RefreshPhotoVisual();
-
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* FrameMesh = nullptr;
 	UStaticMeshComponent* PictureMesh = nullptr;
 	UInteractableComponent* Interactable = nullptr;
 	UMaterial* PictureMaterial = nullptr;
 	UTexture2D* LoadedTexture = nullptr;
+	FString ResolvedThumbnailPath;
+	float PhotoAspect = 1.5f;
+	bool bVisualDirty = true;
 	bool bPickedUp = false;
 };
 

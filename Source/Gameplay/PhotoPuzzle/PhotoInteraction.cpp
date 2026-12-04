@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
+#include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 
 #include "Asset/AssetManager.h"
 #include "Components/BoxComponent.h"
@@ -7,6 +8,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Render/Material.h"
 #include "Render/Texture2D.h"
+#include "Serialization/Archive.h"
+#include "Serialization/StructuredArchiveSlots.h"
 
 #include <algorithm>
 
@@ -302,21 +305,100 @@ APhotoPickupActor::APhotoPickupActor()
 	Interactable->ActionLabel = "Pick up";
 }
 
+void APhotoPickupActor::PostConstruct()
+{
+	Super::PostConstruct();
+	bVisualDirty = true;
+}
+
+void APhotoPickupActor::PostDuplicate(bool bDuplicateForPIE)
+{
+	Super::PostDuplicate(bDuplicateForPIE);
+	if (HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
+		return;
+	bVisualDirty = true;
+	if (!bDuplicateForPIE)
+		RefreshPhotoVisual();
+}
+
+void APhotoPickupActor::RegisterAllComponents()
+{
+	if (bVisualDirty && !HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
+		RefreshPhotoVisual();
+	Super::RegisterAllComponents();
+}
+
+void APhotoPickupActor::PostEditChangeProperty(const FProperty& Property)
+{
+	Super::PostEditChangeProperty(Property);
+	if (HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
+		return;
+	RefreshPhotoVisual();
+}
+
+void APhotoPickupActor::Serialize(FStructuredArchive::FRecord Record)
+{
+	Super::Serialize(Record);
+	const FArchive& Ar = Record.GetUnderlyingArchive();
+	if (Ar.IsLoading() && !Ar.HasAnyPortFlags(EPropertyPortFlags::PPF_Duplicate) &&
+		!HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
+	{
+		bVisualDirty = true;
+	}
+}
+
 void APhotoPickupActor::BeginPlay()
 {
 	Super::BeginPlay();
 	bPickedUp = false;
-	if (Interactable)
-		Interactable->DisplayName = PhotoTitle;
 	RefreshPhotoVisual();
 }
 
 void APhotoPickupActor::RefreshPhotoVisual()
 {
-	if (!PictureMesh)
+	if (!PictureMesh || HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))
 		return;
 
-	LoadedTexture = ImagePath.empty() ? nullptr : UAssetManager::Get().LoadTexture(ImagePath, false);
+	bVisualDirty = false;
+	if (Interactable)
+		Interactable->DisplayName = PhotoTitle;
+
+	ResolvedThumbnailPath.clear();
+	PhotoAspect = 1.5f;
+	if (!PhotoAssetPath.empty())
+	{
+		FPhotoAssetMetadata Metadata;
+		if (PhotoAsset::ReadMetadataFromFile(PhotoAssetPath, Metadata))
+		{
+			ResolvedThumbnailPath = Metadata.ThumbnailPath;
+			PhotoAspect = Metadata.Aspect;
+		}
+		else
+		{
+			ResolvedThumbnailPath = PhotoAsset::DeriveThumbnailPath(PhotoAssetPath);
+		}
+	}
+
+	const float ClampedAspect = std::clamp(PhotoAspect, 0.6f, 2.2f);
+	constexpr float BaseLongSide = 36.0f;
+	const float PhotoW = ClampedAspect >= 1.0f ? BaseLongSide : BaseLongSide * ClampedAspect;
+	const float PhotoH = ClampedAspect >= 1.0f ? BaseLongSide / ClampedAspect : BaseLongSide;
+	constexpr float SideBorder = 3.0f;
+	constexpr float TopBorder = 3.0f;
+	constexpr float BottomBorder = 7.4f;
+	const float FrameW = PhotoW + SideBorder * 2.0f;
+	const float FrameH = PhotoH + TopBorder + BottomBorder;
+
+	if (FrameMesh)
+		FrameMesh->SetRelativeScale3D(FVector(FrameW / 100.0f, FrameH / 100.0f, 0.02f));
+	PictureMesh->SetRelativeLocation(FVector(0.0f, (BottomBorder - TopBorder) * 0.5f, 1.15f));
+	PictureMesh->SetRelativeScale3D(FVector(PhotoW / 100.0f, PhotoH / 100.0f, 1.0f));
+	if (Box)
+		Box->BoxExtent = FVector(FrameW * 0.5f + 1.0f, FrameH * 0.5f + 1.0f, 4.0f);
+
+	LoadedTexture = ResolvedThumbnailPath.empty()
+		? nullptr
+		: UAssetManager::Get().LoadTexture(ResolvedThumbnailPath, false);
 	if (!PictureMaterial)
 	{
 		if (const auto* Base = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial"))

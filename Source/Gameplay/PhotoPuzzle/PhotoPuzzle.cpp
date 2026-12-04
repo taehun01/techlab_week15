@@ -33,7 +33,6 @@
 
 namespace
 {
-constexpr float PlacementGrid = 50.0f;
 constexpr float CaptureClipTolerance = 0.001f;
 constexpr float RewindSampleInterval = 0.05f;
 constexpr double RewindVisualFadeSeconds = 0.24;
@@ -80,22 +79,6 @@ float LerpAngle(float A, float B, float Alpha)
 	return A + Delta * Alpha;
 }
 
-struct FPhotoDefinition
-{
-	const char* ImagePath;
-	const char* MeshPath;
-	FTransform PlatformInPhoto;
-};
-
-const FPhotoDefinition& GetBridgePhoto()
-{
-	// Built-in Cube and PlatformBox are both 100 cm on each side before scaling.
-	static const FPhotoDefinition Photo{
-		"Content/PhotoPuzzle/BridgePhoto.png", "Cube",
-		FTransform(FRotator(0, 0, 0), FVector(0, 0, -14), FVector(8.9f, 2.0f, 0.3f))};
-	return Photo;
-}
-
 float Snap(float Value, float Grid)
 {
 	return std::round(Value / Grid) * Grid;
@@ -109,23 +92,14 @@ float SnapAngle(float Degrees, float AngleSnap)
 
 // 사진 조각의 기준 좌표계. 찍을 때와 놓을 때 반드시 같은 함수로 만들어야
 // "놓을 월드 행렬 = 조각의 앵커 상대 행렬 x 지금 앵커" 가 찍은 모양 그대로 재현된다
-FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, bool bCaptured, float AngleSnap, float RollOffsetDeg = 0.0f)
+FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, float AngleSnap, float RollOffsetDeg = 0.0f)
 {
 	// 2D 화면(Y-down)의 시계 방향(+) 회전과 맞추기 위해 3D Roll은 반대 부호로 적용한다
 	const FQuat RollQuat = std::abs(RollOffsetDeg) > KINDA_SMALL_NUMBER
 		? FRotator(0.0f, 0.0f, -RollOffsetDeg).Quaternion()
 		: FQuat::Identity();
 
-	if (!bCaptured)
-	{
-		// 준비된 사진(다리)은 레벨 설계에 맞춰 눈앞 바닥에 수평으로, 15도·격자 단위로 놓는다
-		const float Yaw = ViewRotation.Yaw;
-		const FVector Origin = Eye + FRotator(0, Yaw, 0).Quaternion().GetForwardVector() * 575.0f;
-		return FTransform(FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion() * RollQuat,
-			FVector(Snap(Origin.X, PlacementGrid), Snap(Origin.Y, PlacementGrid), 0.0f));
-	}
-
-	// 찍은 사진은 카메라 시점(위치, pitch, yaw, roll) 그대로 따라간다.
+	// 카메라 시점(위치, pitch, yaw, roll) 그대로 따라간다.
 	// 위치는 끊지 않는다. 끊으면 같은 시점에서도 사진 전체가 격자만큼 밀린다
 	const FRotator Rotation(SnapAngle(ViewRotation.Pitch, AngleSnap), SnapAngle(ViewRotation.Yaw, AngleSnap),
 		SnapAngle(ViewRotation.Roll, AngleSnap));
@@ -168,21 +142,9 @@ FFrustumPlanes ToLocalVolume(const FFrustumPlanes& Volume, const FMatrix& LocalT
 	return Local;
 }
 
-// Box 변환(위치·회전·스케일) + 반크기 Extent로 만든 박스를 6평면 볼륨으로 만든다 (안쪽이 양의 반공간)
-FFrustumPlanes MakeBoxVolume(const FTransform& Box, const FVector& Extent)
+TSharedPtr<UTexture2D> MakeNonOwningTexturePtr(UTexture2D* Texture)
 {
-	const FVector Half = Extent * Box.Scale.GetAbs();
-	const FVector Axes[3] = {Box.Rotation.RotateVector(XAxisVector), Box.Rotation.RotateVector(YAxisVector),
-		Box.Rotation.RotateVector(ZAxisVector)};
-	const float Halves[3] = {Half.X, Half.Y, Half.Z};
-	FFrustumPlanes Volume{};
-	for (int32 Axis = 0; Axis < 3; ++Axis)
-	{
-		const float Center = FVector::Dot(Axes[Axis], Box.Location);
-		Volume.Planes[Axis * 2] = {Axes[Axis], Halves[Axis] - Center};
-		Volume.Planes[Axis * 2 + 1] = {-Axes[Axis], Halves[Axis] + Center};
-	}
-	return Volume;
+	return Texture ? TSharedPtr<UTexture2D>(Texture, [](UTexture2D*) {}) : TSharedPtr<UTexture2D>{};
 }
 
 bool VolumeMayIntersectBounds(const FFrustumPlanes& Volume, const UPrimitiveComponent& Component)
@@ -220,8 +182,14 @@ TUniquePtr<UStaticMesh> MakePhotoMesh(UObject* Owner, FStaticMeshData Data,
 	Mesh->IndexBuffer = std::move(Indices);
 	Mesh->Materials = Materials;
 	Mesh->Materials.SetNum(Mesh->MeshData.MaterialSlots.Num());
-	if (CutSlot != INDEX_NONE && !Materials.IsEmpty())
-		Mesh->Materials[CutSlot] = Materials[0];
+	UMaterial* FallbackMat = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial");
+	for (int32 Slot = 0; Slot < Mesh->Materials.Num(); ++Slot)
+	{
+		if (!Mesh->Materials[Slot])
+			Mesh->Materials[Slot] = FallbackMat;
+	}
+	if (CutSlot != INDEX_NONE && !Mesh->Materials.IsEmpty())
+		Mesh->Materials[CutSlot] = Mesh->Materials[0];
 	Mesh->RebuildRenderData();
 	return Mesh;
 }
@@ -893,20 +861,6 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	BlockedPreviewMaterial = MakePhotoMaterial(FVector4(1.0f, 0.12f, 0.08f, 0.57f), EMaterialBlendMode::Translucent);
 	CreateHeldPhotoCard();
 
-	bool bHasWorldPhotoPickup = false;
-	if (UWorld* World = GetWorld())
-	{
-		for (ULevel* Level : World->GetLevels())
-			for (AActor* Actor : Level->GetActors())
-				if (Cast<APhotoPickupActor>(Actor))
-				{
-					bHasWorldPhotoPickup = true;
-					break;
-				}
-	}
-	if (!bHasWorldPhotoPickup)
-		GrantStarterBridgePhoto(GetBridgePhoto().ImagePath);
-
 	PhotoHUD = NewObject<UUserWidget>();
 	auto* Canvas = NewObject<UCanvasPanel>(PhotoHUD);
 	PhotoFrame = NewObject<UPhotoPuzzleFrame>(Canvas);
@@ -916,8 +870,6 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	Canvas->AddChild(PhotoFrame);
 
 	PhotoImage = NewObject<UPhotoPuzzleImage>(Canvas);
-	PhotoImage->TexturePath = GetBridgePhoto().ImagePath;
-	PhotoImage->OnLoaded();
 	PhotoImage->Anchors = FVector4(0, 0, 1, 1);
 	PhotoImage->Offsets = FVector4(0, 0, 0, 0);
 	PhotoImage->SetThumbnailSize(FVector2(300.0f, 188.0f));
@@ -986,6 +938,7 @@ void APhotoPuzzlePlayerController::EndPlay()
 	PlaceHoldTime = 0.0f;
 	RewindSamples.Reset();
 	DiscardPhotoEvents(RewindEvents.Num());
+	CurrentPhotoAssetPath.clear();
 	CapturedTexture.reset();
 	BackdropTexture.reset();
 	Super::EndPlay();
@@ -1069,36 +1022,51 @@ void APhotoPuzzlePlayerController::UpdateHeldPhotoTransform(APhotoPuzzleCharacte
 	HeldPhotoRoot->SetTransform(FTransform(CamQuat * HandTilt, Location, FVector(1.0f, 1.0f, 1.0f)));
 }
 
-void APhotoPuzzlePlayerController::GrantStarterBridgePhoto(const FString& ImagePath)
+void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath)
 {
-	PhotoPieces.Reset();
-	// 처음 가진 다리 사진도 찍은 사진과 같은 슬라이싱 경로로 놓는다
-	FPhotoPuzzlePiece& Bridge = PhotoPieces.Emplace_GetRef();
-	if (const UStaticMesh* BridgeMesh = UAssetManager::GetAssetByPath<UStaticMesh>(GetBridgePhoto().MeshPath))
-		Bridge.CapturedMesh = BridgeMesh->GetMeshData();
-	Bridge.Materials.Add(MakePhotoMaterial(FVector4(0.12f, 0.55f, 0.5f, 1), EMaterialBlendMode::Opaque));
-	Bridge.BoxInPhoto = GetBridgePhoto().PlatformInPhoto;
-	Bridge.CapturedMeshInPhoto = Bridge.BoxInPhoto.GetLocalMatrix();
-	VolumeInPhoto = MakeBoxVolume(Bridge.BoxInPhoto, Bridge.BoxExtent);
-	PhotoToClip = FMatrix();
-	PhotoBackdropMesh = FStaticMeshData{};
-	CapturedTexture.reset();
-	BackdropTexture.reset();
-	StarterPhotoImagePath = ImagePath.empty() ? GetBridgePhoto().ImagePath : ImagePath;
+	++CaptureGeneration;
+	bBackdropCapturePending = false;
+
+	PhotoPieces = Asset.Pieces;
+	VolumeInPhoto = Asset.VolumeInPhoto;
+	PhotoToClip = Asset.PhotoToClip;
+	CurrentPhotoAssetPath = PhotoAsset::NormalizeAssetPath(AssetPath);
+
+	UTexture2D* ThumbTex = Asset.ThumbnailPath.empty()
+		? nullptr
+		: UAssetManager::Get().LoadTexture(Asset.ThumbnailPath, false);
+	CapturedTexture = MakeNonOwningTexturePtr(ThumbTex);
+
+	if (Asset.bIncludeBackdrop)
+	{
+		PhotoBackdropMesh = Asset.BackdropMesh;
+		UTexture2D* BgTex = Asset.BackdropTexturePath.empty()
+			? nullptr
+			: UAssetManager::Get().LoadTexture(Asset.BackdropTexturePath, false);
+		BackdropTexture = BgTex ? MakeNonOwningTexturePtr(BgTex) : CapturedTexture;
+	}
+	else
+	{
+		PhotoBackdropMesh = FStaticMeshData{};
+		BackdropTexture.reset();
+	}
+
+	const float AssetAspect = std::clamp(Asset.Aspect, 0.25f, 4.0f);
+	const float ThumbW = 300.0f * std::min(1.0f, AssetAspect);
+	const float ThumbH = ThumbW / AssetAspect;
+	UpdateHeldPhotoVisual(CapturedTexture.get(), AssetAspect);
+	if (PhotoImage)
+	{
+		PhotoImage->TexturePath = Asset.ThumbnailPath;
+		PhotoImage->SetTexture(CapturedTexture.get());
+		PhotoImage->SetThumbnailSize(FVector2(ThumbW, ThumbH));
+		PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
+	}
+
 	bHasPhoto = true;
 	bPhotoUsed = false;
 	bPhotoPreviewDirty = true;
 	RebuildPreviews();
-
-	UTexture2D* StarterTex = UAssetManager::Get().LoadTexture(StarterPhotoImagePath, false);
-	UpdateHeldPhotoVisual(StarterTex, 300.0f / 188.0f);
-	if (PhotoImage)
-	{
-		PhotoImage->TexturePath = StarterPhotoImagePath;
-		PhotoImage->OnLoaded();
-		PhotoImage->SetThumbnailSize(FVector2(300.0f, 188.0f));
-		PhotoImage->SetMeshOverlay({}, FMatrix());
-	}
 }
 
 void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
@@ -1207,22 +1175,24 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		auto* Pickup = Cast<APhotoPickupActor>(&Target);
 		if (!Pickup || Pickup->IsPickedUp())
 			return;
-		ClearInteractionFocus();
 
+		FPhotoAssetData LoadedAsset;
+		FString LoadError;
+		if (!PhotoAsset::LoadFromFile(Pickup->PhotoAssetPath, LoadedAsset, &LoadError))
+		{
+			CaptureStatus = "Failed to load photo";
+			KRS_LOG(Warning, "[PhotoPuzzle] Failed to load photo asset '{}': {}",
+				Pickup->PhotoAssetPath, LoadError);
+			return;
+		}
+
+		ClearInteractionFocus();
 		PushPhotoEvent({}, {}, Pickup);
 		Pickup->SetPickedUp(true);
-		if (Pickup->bUseStarterBridgePhoto)
-			GrantStarterBridgePhoto(Pickup->ImagePath);
-		else
-		{
-			StarterPhotoImagePath = Pickup->ImagePath;
-			bHasPhoto = true;
-			bPhotoUsed = false;
-			UpdateHeldPhotoVisual(Pickup->GetPhotoTexture(), 300.0f / 188.0f);
-		}
+		ApplyLoadedPhotoAsset(LoadedAsset, Pickup->PhotoAssetPath);
 		CaptureStatus = "Picked up " + Pickup->PhotoTitle;
 		SetPhotoHeld(true);
-		KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {}", Pickup->PhotoTitle);
+		KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {} ({})", Pickup->PhotoTitle, Pickup->PhotoAssetPath);
 	}
 }
 
@@ -1348,7 +1318,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 
 	UWorld& World = *GetWorld();
 	auto Capture = std::make_unique<FPendingCapture>();
-	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation, true, PlacementAngleSnap);
+	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation, PlacementAngleSnap);
 	const FMatrix AnchorMatrix = Anchor.GetLocalMatrix();
 	const FMatrix WorldToAnchor = AnchorMatrix.Inverse();
 	const FMatrix CroppedViewProjection = GetCroppedViewProjection(View, Frame);
@@ -1536,7 +1506,7 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	}
 	CapturedTexture = std::move(Capture->Texture);
 	BackdropTexture = CapturedTexture;
-	StarterPhotoImagePath.clear();
+	CurrentPhotoAssetPath.clear();
 	++CaptureGeneration;
 	VolumeInPhoto = Capture->PhotoVolume;
 	PhotoToClip = Capture->PhotoToClip;
@@ -1639,7 +1609,7 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 {
 	FMinimalViewInfo View;
 	Character.CalcCamera(0.0f, View);
-	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr, PlacementAngleSnap, PhotoRollAngle);
+	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, PlacementAngleSnap, PhotoRollAngle);
 	PlacementAnchor = Anchor;
 	PlacementVolume = ToLocalVolume(VolumeInPhoto, Anchor.GetLocalMatrix().Inverse());
 
@@ -2009,7 +1979,7 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.PhotoToClip = PhotoToClip;
 	Ev.BackdropMesh = PhotoBackdropMesh;
 	Ev.Texture = CapturedTexture;
-	Ev.StarterImagePath = StarterPhotoImagePath;
+	Ev.PhotoAssetPath = CurrentPhotoAssetPath;
 	Ev.BackdropTexture = BackdropTexture;
 	if (PhotoImage)
 		Ev.ImageSize = PhotoImage->GetThumbnailSize();
@@ -2047,8 +2017,8 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	PlacementStatus.clear();
 	PhotoPieces = Ev.Pieces;
 	CapturedTexture = Ev.Texture;
-	StarterPhotoImagePath = Ev.StarterImagePath;
-	BackdropTexture = Ev.BackdropTexture ? Ev.BackdropTexture : Ev.Texture;
+	CurrentPhotoAssetPath = Ev.PhotoAssetPath;
+	BackdropTexture = Ev.BackdropTexture;
 	++CaptureGeneration;
 	bBackdropCapturePending = false;
 	CaptureStatus = Ev.Status;
@@ -2067,33 +2037,27 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	else if (HeldState == EHeldObjectState::Photo && !IsPhotoHeld())
 		HeldState = HeldActor.IsValid() ? EHeldObjectState::Item : EHeldObjectState::None;
 
-	if (CapturedTexture)
+	if (bHasPhoto)
 	{
 		const float Aspect = Ev.ImageSize.Y > 1.0f ? (Ev.ImageSize.X / Ev.ImageSize.Y) : (300.0f / 188.0f);
 		UpdateHeldPhotoVisual(CapturedTexture.get(), Aspect);
 		if (PhotoImage)
 		{
+			PhotoImage->TexturePath.clear();
 			PhotoImage->SetTexture(CapturedTexture.get());
 			PhotoImage->SetThumbnailSize(Ev.ImageSize);
 			PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
 		}
 	}
-	else if (bHasPhoto)
-	{
-		const FString Path = StarterPhotoImagePath.empty() ? GetBridgePhoto().ImagePath : StarterPhotoImagePath;
-		UTexture2D* StarterTex = UAssetManager::Get().LoadTexture(Path, false);
-		UpdateHeldPhotoVisual(StarterTex, 300.0f / 188.0f);
-		if (PhotoImage)
-		{
-			PhotoImage->TexturePath = Path;
-			PhotoImage->OnLoaded();
-			PhotoImage->SetThumbnailSize(FVector2(300.0f, 188.0f));
-			PhotoImage->SetMeshOverlay({}, FMatrix());
-		}
-	}
 	else
 	{
 		UpdateHeldPhotoVisual(nullptr, 300.0f / 188.0f);
+		if (PhotoImage)
+		{
+			PhotoImage->TexturePath.clear();
+			PhotoImage->SetTexture(nullptr);
+			PhotoImage->SetMeshOverlay({}, FMatrix());
+		}
 	}
 }
 
@@ -2830,7 +2794,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	{
 		SetPhotoHeld(!bHeld);
 	}
-	else if (Key == static_cast<int32>(EKeyCode::G) && bHeld && CapturedTexture && PhotoImage)
+	else if (Key == static_cast<int32>(EKeyCode::G) && bHeld && bHasPhoto && PhotoImage)
 	{
 		PhotoImage->ToggleMeshOverlay();
 	}

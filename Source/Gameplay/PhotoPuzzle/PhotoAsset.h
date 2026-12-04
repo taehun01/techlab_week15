@@ -53,6 +53,15 @@ struct FPhotoAssetData
 	TArray<FPhotoPuzzlePiece> Pieces;
 };
 
+struct FPhotoAssetMetadata
+{
+	int32 Version = FPhotoAssetData::CurrentVersion;
+	float Aspect = 1.5f;
+	bool bIncludeBackdrop = false;
+	FString ThumbnailPath;
+	FString BackdropTexturePath;
+};
+
 namespace PhotoAsset
 {
 using FMeshSourceResolver = std::function<bool(const FString& MeshPath, FStaticMeshData& OutMesh)>;
@@ -74,4 +83,5 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 bool SaveToFile(const FPhotoAssetData& Asset, const FString& AssetPath, FString* OutError = nullptr);
 bool LoadFromFile(const FString& AssetPath, FPhotoAssetData& OutAsset, FString* OutError = nullptr,
 	const FMeshSourceResolver& MeshResolver = {});
+bool ReadMetadataFromFile(const FString& AssetPath, FPhotoAssetMetadata& OutMetadata, FString* OutError = nullptr);
 }

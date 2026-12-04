@@ -94,7 +94,7 @@ struct FRewindPhotoEvent
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
 	TSharedPtr<UTexture2D> Texture;
-	FString StarterImagePath;
+	FString PhotoAssetPath;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	FVector2 ImageSize = FVector2(300.0f, 188.0f);
 	FString Status;
@@ -244,7 +244,7 @@ private:
 	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
-	void GrantStarterBridgePhoto(const FString& ImagePath);
+	void ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
@@ -308,7 +308,7 @@ private:
 	TSharedPtr<UTexture2D> BackdropTexture;
 	uint32 CaptureGeneration = 0;
 	bool bBackdropCapturePending = false;
-	FString StarterPhotoImagePath;
+	FString CurrentPhotoAssetPath;
 	FString CaptureStatus;
 	FString PlacementStatus;
 	EHeldObjectState HeldState = EHeldObjectState::None;

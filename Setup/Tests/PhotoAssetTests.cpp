@@ -146,6 +146,14 @@ int main()
 
 		FPhotoAssetData Loaded;
 		bPassed &= Check(PhotoAsset::LoadFromFile(FilePath.string(), Loaded, &Err), "LoadFromFile should succeed");
+
+		FPhotoAssetMetadata Meta;
+		bPassed &= Check(PhotoAsset::ReadMetadataFromFile(FilePath.string(), Meta, &Err) &&
+			Meta.Version == FPhotoAssetData::CurrentVersion &&
+			NearEqual(Meta.Aspect, 0.75f) && Meta.bIncludeBackdrop &&
+			Meta.ThumbnailPath == "Content/Test/Sample.png" &&
+			Meta.BackdropTexturePath == "Content/Test/Sample_Backdrop.png",
+			"ReadMetadataFromFile must match saved metadata");
 		bPassed &= Check(Loaded.Version == FPhotoAssetData::CurrentVersion, "Loaded Version must match CurrentVersion");
 		bPassed &= Check(NearEqual(Loaded.Aspect, 0.75f) && NearEqual(Loaded.NearClip, 12.0f) &&
 			NearEqual(Loaded.CaptureMaxDepth, 1500.0f) && Loaded.bIncludeBackdrop,
@@ -235,6 +243,11 @@ int main()
 		FString Err;
 		bPassed &= Check(PhotoAsset::LoadFromFile(AiPath.string(), AiAsset, &Err),
 			"Minimal AI .kphoto with SourceMeshPath=\"Cube\" should load cleanly");
+		FPhotoAssetMetadata AiMeta;
+		bPassed &= Check(PhotoAsset::ReadMetadataFromFile(AiPath.string(), AiMeta, &Err) &&
+			NearEqual(AiMeta.Aspect, 1.5f) && !AiMeta.bIncludeBackdrop &&
+			fs::path(AiMeta.ThumbnailPath).filename() == "AiBridge.png",
+			"ReadMetadataFromFile must auto-derive ThumbnailPath for minimal AI .kphoto");
 		bPassed &= Check(fs::path(AiAsset.ThumbnailPath).filename() == "AiBridge.png",
 			"Omitted ThumbnailPath should auto-derive from .kphoto path");
 		bPassed &= Check(PointInsideFrustum(AiAsset.VolumeInPhoto, FVector(300.0f, 0.0f, 0.0f)) &&
@@ -291,6 +304,11 @@ int main()
 		memcpy(MissingBytes.GetData(), MissingGeom, MissingBytes.Num());
 		bPassed &= Check(!PhotoAsset::LoadFromBytes(MissingBytes, Dummy, {}, &Err) && !Err.empty(),
 			"Piece without Solid/CapturedMesh/SourceMeshPath must fail cleanly");
+
+		Err.clear();
+		FPhotoAssetMetadata MissingMeta;
+		bPassed &= Check(!PhotoAsset::ReadMetadataFromFile((TempDir / "DoesNotExist.kphoto").string(), MissingMeta, &Err) && !Err.empty(),
+			"ReadMetadataFromFile on missing file must fail with non-empty error");
 	}
 
 	// 7. Synchronous atomic PNG save + readback

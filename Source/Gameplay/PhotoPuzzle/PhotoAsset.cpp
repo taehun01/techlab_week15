@@ -257,6 +257,40 @@ bool DefaultResolveMeshSource(const FString& MeshPath, FStaticMeshData& OutMesh)
 	}
 	return false;
 }
+bool ReadFileBytes(const FString& AssetPath, TArray<uint8>& OutBytes, FString* OutError)
+{
+	OutBytes.Reset();
+	const fs::path DiskPath = PhotoAsset::ResolveDiskPath(AssetPath);
+	if (DiskPath.empty())
+	{
+		SetError(OutError, "Empty asset path");
+		return false;
+	}
+
+	std::ifstream File(DiskPath, std::ios::binary | std::ios::ate);
+	if (!File.is_open())
+	{
+		SetError(OutError, "Could not open .kphoto file: " + AssetPath);
+		return false;
+	}
+
+	const std::streamsize Size = File.tellg();
+	if (Size <= 0)
+	{
+		SetError(OutError, ".kphoto file is empty: " + AssetPath);
+		return false;
+	}
+
+	OutBytes.SetNum(static_cast<int32>(Size));
+	File.seekg(0, std::ios::beg);
+	if (!File.read(reinterpret_cast<char*>(OutBytes.GetData()), Size))
+	{
+		OutBytes.Reset();
+		SetError(OutError, "Failed to read .kphoto file: " + AssetPath);
+		return false;
+	}
+	return true;
+}
 }
 
 namespace PhotoAsset
@@ -837,36 +871,86 @@ bool SaveToFile(const FPhotoAssetData& Asset, const FString& AssetPath, FString*
 bool LoadFromFile(const FString& AssetPath, FPhotoAssetData& OutAsset, FString* OutError,
 	const FMeshSourceResolver& MeshResolver)
 {
-	const fs::path DiskPath = ResolveDiskPath(AssetPath);
-	if (DiskPath.empty())
-	{
-		SetError(OutError, "Empty asset path");
-		return false;
-	}
-
-	std::ifstream File(DiskPath, std::ios::binary | std::ios::ate);
-	if (!File.is_open())
-	{
-		SetError(OutError, "Could not open .kphoto file: " + AssetPath);
-		return false;
-	}
-
-	const std::streamsize Size = File.tellg();
-	if (Size <= 0)
-	{
-		SetError(OutError, ".kphoto file is empty: " + AssetPath);
-		return false;
-	}
-
 	TArray<uint8> Bytes;
-	Bytes.SetNum(static_cast<int32>(Size));
-	File.seekg(0, std::ios::beg);
-	if (!File.read(reinterpret_cast<char*>(Bytes.GetData()), Size))
+	if (!ReadFileBytes(AssetPath, Bytes, OutError))
+		return false;
+	return LoadFromBytes(Bytes, OutAsset, AssetPath, OutError, MeshResolver);
+}
+
+bool ReadMetadataFromFile(const FString& AssetPath, FPhotoAssetMetadata& OutMetadata, FString* OutError)
+{
+	TArray<uint8> Bytes;
+	if (!ReadFileBytes(AssetPath, Bytes, OutError))
+		return false;
+
+	try
 	{
-		SetError(OutError, "Failed to read .kphoto file: " + AssetPath);
+		FMemoryReader Reader(Bytes, true);
+		FJsonArchiveInputFormatter Formatter(Reader);
+		if (Reader.IsError())
+		{
+			SetError(OutError, "Invalid JSON syntax in .kphoto data");
+			return false;
+		}
+
+		FStructuredArchive Ar(Formatter);
+		FStructuredArchive::FRecord Root = Ar.Open().EnterRecord();
+
+		FPhotoAssetMetadata Loaded;
+		Loaded.Version = 0;
+		Root << SA_VALUE("Version", Loaded.Version);
+		if (Loaded.Version != FPhotoAssetData::CurrentVersion)
+		{
+			SetError(OutError, "Unsupported .kphoto version");
+			return false;
+		}
+
+		if (auto AspectSlot = Root.TryEnterField("Aspect", false))
+			AspectSlot.GetValue() << Loaded.Aspect;
+		if (!std::isfinite(Loaded.Aspect) || Loaded.Aspect <= 0.0f)
+		{
+			SetError(OutError, "Invalid Aspect in .kphoto");
+			return false;
+		}
+
+		if (auto BgFlagSlot = Root.TryEnterField("bIncludeBackdrop", false))
+			BgFlagSlot.GetValue() << Loaded.bIncludeBackdrop;
+
+		if (auto ThumbSlot = Root.TryEnterField("ThumbnailPath", false))
+		{
+			ThumbSlot.GetValue() << Loaded.ThumbnailPath;
+			Loaded.ThumbnailPath = NormalizeAssetPath(Loaded.ThumbnailPath);
+		}
+		if (Loaded.ThumbnailPath.empty())
+			Loaded.ThumbnailPath = DeriveThumbnailPath(AssetPath);
+
+		if (auto BgTexSlot = Root.TryEnterField("BackdropTexturePath", false))
+		{
+			BgTexSlot.GetValue() << Loaded.BackdropTexturePath;
+			Loaded.BackdropTexturePath = NormalizeAssetPath(Loaded.BackdropTexturePath);
+		}
+		if (Loaded.bIncludeBackdrop && Loaded.BackdropTexturePath.empty())
+			Loaded.BackdropTexturePath = DeriveBackdropTexturePath(AssetPath);
+
+		if (Reader.IsError())
+		{
+			SetError(OutError, "Failed reading .kphoto metadata fields");
+			return false;
+		}
+
+		Ar.Close();
+		OutMetadata = std::move(Loaded);
+		return true;
+	}
+	catch (const std::exception& Ex)
+	{
+		SetError(OutError, Ex.what());
 		return false;
 	}
-
-	return LoadFromBytes(Bytes, OutAsset, AssetPath, OutError, MeshResolver);
+	catch (...)
+	{
+		SetError(OutError, "Unexpected exception while reading .kphoto metadata");
+		return false;
+	}
 }
 }
