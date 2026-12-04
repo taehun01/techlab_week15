@@ -23,6 +23,7 @@ public:
 	void SetStaticMesh(UStaticMesh* InStaticMesh);
 	bool TrySetStaticMeshWithCollision(UStaticMesh* InStaticMesh, const FName& CollisionProfile);
 	bool PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FName& CollisionProfile);
+	bool PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FBodyInstance& Settings);
 	UStaticMesh* GetStaticMesh() const { return StaticMesh; }
 	virtual UStaticMesh* GetRenderMesh() const override { return StaticMesh; }
 

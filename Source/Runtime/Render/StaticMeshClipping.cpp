@@ -572,6 +572,22 @@ bool BuildMeshCutBoundary(const FMeshCutSolid& Solid, FStaticMeshData& OutMesh, 
 }
 }
 
+TArray<TArray<FVector>> GetMeshCutSolidConvexHulls(const FMeshCutSolid& Solid)
+{
+	TArray<TArray<FVector>> Hulls;
+	for (const TArray<FPolygon>& Cell : Solid.Cells)
+	{
+		std::map<FPosition, FVector> Points;
+		for (const FPolygon& Face : Cell)
+			for (const FVertex& Corner : Face.Vertices)
+				Points.try_emplace(PositionKey(Corner.Position), Corner.Position);
+		auto& Hull = Hulls.Emplace_GetRef();
+		for (const auto& Point : Points)
+			Hull.Add(Point.second);
+	}
+	return Hulls;
+}
+
 bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance)
 {
 	for (const TArray<FPolygon>& Cell : Solid.Cells)

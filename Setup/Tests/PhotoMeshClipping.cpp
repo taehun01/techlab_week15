@@ -215,6 +215,11 @@ int main()
 	bPassed &= CheckBoundary(160000, "The photo must contain both blocks without filling the old gap");
 	if (!Capture.Solid)
 		return 1;
+	const auto Hulls = GetMeshCutSolidConvexHulls(*Capture.Solid);
+	bPassed &= Check(Hulls.Num() == 2 && std::all_of(Hulls.begin(), Hulls.end(), [](const auto& Hull) {
+		return Hull.Num() >= 4 && (std::all_of(Hull.begin(), Hull.end(), [](const FVector& P) { return P.X <= -10; }) ||
+			std::all_of(Hull.begin(), Hull.end(), [](const FVector& P) { return P.X >= 10; }));
+	}), "Convex collision hulls must leave the space between captured blocks open");
 	bPassed &= Check(!MeshCutSolidIntersectsVolume(*Capture.Solid, Slab, 0.001f) &&
 		MeshCutSolidIntersectsVolume(*Capture.Solid, CrossingSlab, 0.001f),
 		"The captured solid must retain the old opening after placement");

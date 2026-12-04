@@ -216,6 +216,8 @@ struct FPreparedPhotoChange
 	UStaticMeshComponent* Replacement = nullptr;
 	FTransform RelativeTransform;
 	std::shared_ptr<const FMeshCutSolid> Solid;
+	std::shared_ptr<const FBodyInstance> PhysicsSettings;
+	bool bUseBoxPhysics = false;
 };
 
 class FPhotoWorldChanges
@@ -271,6 +273,10 @@ public:
 		if (!Change.Target)
 			return false;
 		Change.Target->SetPhotoPieceCaptureMetadata(Piece);
+		Change.PhysicsSettings = Piece.PhysicsSettings;
+		Change.bUseBoxPhysics = Piece.Mobility == EComponentMobility::Movable && Piece.PhysicsSettings;
+		if (Change.bUseBoxPhysics && !Piece.CapturedSolid)
+			return false;
 		Change.Solid = Piece.CapturedSolid;
 		Change.RelativeTransform = Piece.MeshInBox;
 		Change.Mesh = MakePhotoMesh(Change.Target, Piece.CapturedMesh, Piece.Materials, Piece.CutMaterialSlot);
@@ -283,18 +289,26 @@ public:
 		for (FPreparedPhotoChange& Change : Changes)
 			if (Change.Mesh)
 			{
-				Change.Replacement = Change.Target->StagePhotoMesh(*Change.Mesh, Change.RelativeTransform);
+				Change.Replacement = Change.Target->StagePhotoMesh(*Change.Mesh, Change.RelativeTransform,
+					Change.PhysicsSettings.get(), Change.bUseBoxPhysics ? Change.Solid.get() : nullptr);
 				if (!Change.Replacement)
 					return false;
 			}
-		for (const FPreparedPhotoChange& Change : Changes)
-			if (Change.Replacement && !Change.Replacement->GetBodyInstance().AddToScene())
+		for (FPreparedPhotoChange& Change : Changes)
+		{
+			if (!Change.Replacement)
+				continue;
+			FBodyInstance& Body = Change.bUseBoxPhysics
+				? Change.Target->GetBox().GetBodyInstance()
+				: Change.Replacement->GetBodyInstance();
+			if (Body.IsValidBodyInstance() && !Body.AddToScene())
 				return false;
+		}
 
 		for (FPreparedPhotoChange& Change : Changes)
 		{
 			Change.Target->CommitPhotoMesh(Change.Replacement, std::move(Change.Mesh), std::move(Change.Solid),
-				!Change.NewActor);
+				!Change.NewActor, Change.bUseBoxPhysics);
 			Change.Replacement = nullptr;
 			if (Change.NewActor)
 			{
@@ -586,6 +600,16 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 			Piece.BoxInPhoto = BoxToWorld.GetRelativeTransform(Anchor);
 			Piece.MeshInBox = Mesh.GetTransform();
 			Piece.BoxExtent = Box.BoxExtent;
+			const UPrimitiveComponent& BodyComponent = Box.GetBodyInstance().IsValidBodyInstance() ||
+				!Mesh.GetBodyInstance().IsValidBodyInstance()
+				? static_cast<const UPrimitiveComponent&>(Box) : static_cast<const UPrimitiveComponent&>(Mesh);
+			Piece.Mobility = BodyComponent.GetMobility();
+			auto Settings = std::make_shared<FBodyInstance>();
+			const FBodyInstance& Body = BodyComponent.GetBodyInstance();
+			Settings->CopyBodyInstancePropertiesFrom(Body);
+			if (Body.IsValidBodyInstance() && Piece.Mobility == EComponentMobility::Movable)
+				Settings->bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
+			Piece.PhysicsSettings = std::move(Settings);
 			Piece.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
 			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
 				Piece.Materials.Add(Mesh.GetMaterial(Slot));
@@ -1300,17 +1324,37 @@ bool APhotoPuzzlePlatform::IntersectsPhotoVolume(const FFrustumPlanes& WorldVolu
 		EMeshClipResult::Empty;
 }
 
-UStaticMeshComponent* APhotoPuzzlePlatform::StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform)
+UStaticMeshComponent* APhotoPuzzlePlatform::StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform,
+	const FBodyInstance* Settings, const FMeshCutSolid* MovableSolid)
 {
 	auto* Replacement = Cast<UStaticMeshComponent>(AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
 	if (!Replacement)
 		return nullptr;
 
 	Replacement->SetVisibility(false);
-	Replacement->SetMobility(EComponentMobility::Static);
+	Replacement->SetMobility(MovableSolid ? EComponentMobility::Movable : EComponentMobility::Static);
 	Replacement->SetTransform(RelativeTransform);
+	if (MovableSolid)
+	{
+		Box->SetMobility(EComponentMobility::Movable);
+		auto Hulls = GetMeshCutSolidConvexHulls(*MovableSolid);
+		const FMatrix MeshToBox = Replacement->GetWorldMatrix() * Box->GetWorldMatrix().Inverse();
+		for (auto& Hull : Hulls)
+			for (FVector& Point : Hull)
+				Point = MeshToBox.TransformPosition(Point);
+		if (!Box->PrepareConvexCollision(std::move(Hulls), *Settings))
+		{
+			DestroyComponent(Replacement);
+			return nullptr;
+		}
+		Replacement->SetCollisionProfileName(FName("NoCollision"));
+		Replacement->SetStaticMesh(&Result);
+		return Replacement;
+	}
 	Result.UseRuntimeTriangleMeshCollision();
-	if (!Replacement->PrepareStaticMeshCollision(Result, FName("BlockAll")))
+	const bool bPrepared = Settings ? Replacement->PrepareStaticMeshCollision(Result, *Settings)
+		: Replacement->PrepareStaticMeshCollision(Result, FName("BlockAll"));
+	if (!bPrepared)
 	{
 		DestroyComponent(Replacement);
 		return nullptr;
@@ -1319,7 +1363,7 @@ UStaticMeshComponent* APhotoPuzzlePlatform::StagePhotoMesh(UStaticMesh& Result, 
 }
 
 void APhotoPuzzlePlatform::CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
-	std::shared_ptr<const FMeshCutSolid> Solid, bool bCut)
+	std::shared_ptr<const FMeshCutSolid> Solid, bool bCut, bool bUseBoxPhysics)
 {
 	UStaticMeshComponent* Source = PhotoResultComponent ? PhotoResultComponent : Mesh;
 	if (bCut)
@@ -1341,7 +1385,8 @@ void APhotoPuzzlePlatform::CommitPhotoMesh(UStaticMeshComponent* Replacement, TU
 
 	Source->SetVisibility(false);
 	Source->SetCollisionProfileName(FName("NoCollision"));
-	Box->SetCollisionProfileName(FName("NoCollision"));
+	if (!bUseBoxPhysics)
+		Box->SetCollisionProfileName(FName("NoCollision"));
 	if (Replacement)
 	{
 		Replacement->SetVisibility(true);

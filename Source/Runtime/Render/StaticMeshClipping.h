@@ -37,6 +37,8 @@ EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& So
 
 struct FMeshCutSolid;
 
+TArray<TArray<FVector>> GetMeshCutSolidConvexHulls(const FMeshCutSolid& Solid);
+
 struct FMeshCutIntersection
 {
 	std::shared_ptr<const FMeshCutSolid> Solid;

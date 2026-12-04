@@ -37,6 +37,8 @@ struct FPhotoPuzzlePiece
 	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
 	FStaticMeshData CapturedMesh;
 	std::shared_ptr<const FMeshCutSolid> CapturedSolid;
+	std::shared_ptr<const FBodyInstance> PhysicsSettings;
+	EComponentMobility Mobility = EComponentMobility::Static;
 	FMatrix CapturedMeshInPhoto;
 	int32 CutMaterialSlot = INDEX_NONE;
 	// Preserve the source marker for Lua when the piece is placed.
@@ -214,11 +216,13 @@ public:
 	void BeginPlay() override;
 	void EndPlay() override;
 	void ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece);
+	UBoxComponent& GetBox() { return *Box; }
 	const UBoxComponent& GetBox() const { return *Box; }
 	const UStaticMeshComponent& GetMesh() const;
-	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform);
+	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform,
+		const FBodyInstance* Settings, const FMeshCutSolid* MovableSolid);
 	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
-		std::shared_ptr<const FMeshCutSolid> Solid, bool bCut);
+		std::shared_ptr<const FMeshCutSolid> Solid, bool bCut, bool bUseBoxPhysics);
 	void UndoPhotoCut();
 	void DiscardOldestPhotoCut();
 	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
