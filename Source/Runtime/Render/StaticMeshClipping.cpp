@@ -4,6 +4,7 @@
 #include <limits>
 #include <map>
 #include <tuple>
+#include <vector>
 
 namespace
 {
@@ -20,6 +21,8 @@ struct FPolygon
 {
 	TArray<FVertex> Vertices;
 	int32 Section = 0;
+	// A split gives its two new faces opposite IDs; original faces have no ID.
+	int32 Interface = 0;
 };
 
 FPosition PositionKey(const FVector& Point)
@@ -121,7 +124,7 @@ bool HasArea(const TArray<FVertex>& Vertices)
 
 FPolygon ClipPolygon(const FPolygon& Polygon, const FPlane& Plane, float Tolerance)
 {
-	FPolygon Result{{}, Polygon.Section};
+	FPolygon Result{{}, Polygon.Section, Polygon.Interface};
 	const auto AddCorner = [&Result](const FVertex& Corner) {
 		if (Result.Vertices.IsEmpty() || Result.Vertices.Last().Position != Corner.Position)
 			Result.Vertices.Add(Corner);
@@ -246,24 +249,32 @@ bool WritePolygon(const FPolygon& Polygon, FStaticMeshData& Mesh)
 
 enum class ESolidClip { Empty, Whole, Partial, Failed };
 
+ESolidClip ClassifySolid(const TArray<FPolygon>& Polygons, const FPlane& Plane, float Tolerance)
+{
+	bool bInside = false;
+	bool bOutside = false;
+	for (const FPolygon& Polygon : Polygons)
+		for (const FVertex& Vertex : Polygon.Vertices)
+		{
+			const double Distance = SignedDistance(Plane, Vertex.Position);
+			bInside |= Distance > Tolerance;
+			bOutside |= Distance < -Tolerance;
+		}
+	if (!bInside)
+		return ESolidClip::Empty;
+	return bOutside ? ESolidClip::Partial : ESolidClip::Whole;
+}
+
 ESolidClip ClipSolid(TArray<FPolygon>& Polygons, std::span<const FPlane> Planes, float Tolerance,
 	int32 CapSection, TArray<FPolygon>* Exterior = nullptr)
 {
 	bool bCut = false;
 	for (const FPlane& Plane : Planes)
 	{
-		bool bInside = false;
-		bool bOutside = false;
-		for (const FPolygon& Polygon : Polygons)
-			for (const FVertex& Vertex : Polygon.Vertices)
-			{
-				const double Distance = SignedDistance(Plane, Vertex.Position);
-				bInside |= Distance > Tolerance;
-				bOutside |= Distance < -Tolerance;
-			}
-		if (!bInside)
+		const ESolidClip Side = ClassifySolid(Polygons, Plane, Tolerance);
+		if (Side == ESolidClip::Empty)
 			return ESolidClip::Empty;
-		if (!bOutside)
+		if (Side == ESolidClip::Whole)
 			continue;
 
 		TArray<FPolygon> Clipped;
@@ -350,9 +361,28 @@ bool IsConvex(const TArray<FPolygon>& Polygons, float Tolerance)
 	return true;
 }
 
+float GetPositionTolerance(const TArray<FPolygon>& Polygons)
+{
+	float Extent = 0.0f;
+	const FVector Origin = Polygons[0].Vertices[0].Position;
+	for (const FPolygon& Polygon : Polygons)
+		for (const FVertex& Corner : Polygon.Vertices)
+			Extent = std::max(Extent, (Corner.Position - Origin).Size());
+	return Extent * std::numeric_limits<float>::epsilon() * 4.0f;
+}
+
+bool IsValidCutVolume(std::span<const FPlane> Planes, float Tolerance)
+{
+	return std::isfinite(Tolerance) && Tolerance > 0.0f && !Planes.empty() &&
+		std::all_of(Planes.begin(), Planes.end(), [](const FPlane& Plane) {
+			const float LengthSquared = Plane.Normal.SizeSquared();
+			return std::isfinite(Plane.Distance) && std::isfinite(LengthSquared) && LengthSquared > 0.0f;
+		});
+}
+
 // Later splits can add vertices along earlier outside edges. Insert those positions on
 // both sides before triangulation, then verify the resulting directed boundary edges.
-bool ConformBoundary(TArray<FPolygon>& Polygons, float Tolerance)
+bool ConformBoundary(TArray<FPolygon>& Polygons, float Tolerance, bool bAllowSharedEdges = false)
 {
 	std::map<FPosition, FVector> Positions;
 	for (const FPolygon& Polygon : Polygons)
@@ -397,8 +427,9 @@ bool ConformBoundary(TArray<FPolygon>& Polygons, float Tolerance)
 			AddEdge(Edges, Conformed[Index].Position, Conformed[(Index + 1) % Conformed.Num()].Position);
 		Polygon.Vertices = std::move(Conformed);
 	}
-	return std::all_of(Edges.begin(), Edges.end(), [](const auto& Item) {
-		return Item.second.Count == 2 && Item.second.Direction == 0;
+	return std::all_of(Edges.begin(), Edges.end(), [bAllowSharedEdges](const auto& Item) {
+		// Two cut openings can share an edge without sharing a face.
+		return (Item.second.Count == 2 || bAllowSharedEdges) && Item.second.Direction == 0;
 	});
 }
 }
@@ -453,22 +484,13 @@ EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& So
 {
 	OutMesh = {};
 	OutCutMaterialSlot = INDEX_NONE;
-	if (!std::isfinite(Tolerance) || Tolerance <= 0.0f || Planes.empty())
+	if (!IsValidCutVolume(Planes, Tolerance))
 		return EMeshSubtractResult::Failed;
-	for (const FPlane& Plane : Planes)
-		if (!std::isfinite(Plane.Distance) || !std::isfinite(Plane.Normal.SizeSquared()) ||
-			Plane.Normal.SizeSquared() <= 0.0f)
-			return EMeshSubtractResult::Failed;
 
 	TArray<FPolygon> Intersection;
 	if (!ReadPolygons(Source, Intersection))
 		return EMeshSubtractResult::UnsupportedMesh;
-	float Extent = 0.0f;
-	const FVector Origin = Intersection[0].Vertices[0].Position;
-	for (const FPolygon& Polygon : Intersection)
-		for (const FVertex& Corner : Polygon.Vertices)
-			Extent = std::max(Extent, (Corner.Position - Origin).Size());
-	const float PositionTolerance = Extent * std::numeric_limits<float>::epsilon() * 4.0f;
+	const float PositionTolerance = GetPositionTolerance(Intersection);
 	if (!IsConvex(Intersection, PositionTolerance))
 		return EMeshSubtractResult::UnsupportedMesh;
 
@@ -503,5 +525,142 @@ EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& So
 		return EMeshSubtractResult::Failed;
 	OutMesh = std::move(Result);
 	OutCutMaterialSlot = CutSlot;
+	return EMeshSubtractResult::Subtracted;
+}
+
+struct FMeshCutSolid
+{
+	TArray<TArray<FPolygon>> Cells;
+	FStaticMeshData MaterialLayout;
+	float PositionTolerance = 0.0f;
+	int32 NextInterface = 1;
+};
+
+namespace
+{
+bool BuildMeshCutBoundary(const FMeshCutSolid& Solid, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot)
+{
+	TArray<FPolygon> Boundary;
+	std::map<std::pair<int32, std::vector<FPosition>>, const FPolygon*> Interfaces;
+	for (const TArray<FPolygon>& Cell : Solid.Cells)
+		for (const FPolygon& Face : Cell)
+		{
+			if (Face.Interface == 0)
+			{
+				Boundary.Add(Face);
+				continue;
+			}
+			std::vector<FPosition> Corners;
+			Corners.reserve(Face.Vertices.Num());
+			for (const FVertex& Corner : Face.Vertices)
+				Corners.push_back(PositionKey(Corner.Position));
+			std::sort(Corners.begin(), Corners.end());
+			const auto [Entry, Inserted] = Interfaces.try_emplace(
+				std::make_pair(std::abs(Face.Interface), std::move(Corners)), &Face);
+			if (!Inserted)
+			{
+				if (Entry->second->Interface != -Face.Interface)
+					return false;
+				Interfaces.erase(Entry);
+			}
+		}
+	for (const auto& Entry : Interfaces)
+		Boundary.Add(*Entry.second);
+
+	return ConformBoundary(Boundary, Solid.PositionTolerance, true) &&
+		WritePolygons(Solid.MaterialLayout, Boundary, OutMesh, OutCutMaterialSlot);
+}
+}
+
+bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance)
+{
+	for (const TArray<FPolygon>& Cell : Solid.Cells)
+	{
+		TArray<FPolygon> Intersection = Cell;
+		if (ClipSolid(Intersection, Planes, Tolerance, Solid.MaterialLayout.Sections.Num()) != ESolidClip::Empty)
+			return true;
+	}
+	return false;
+}
+
+EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
+	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot)
+{
+	OutMesh = {};
+	OutCutMaterialSlot = INDEX_NONE;
+	if (!IsValidCutVolume(Planes, Tolerance))
+		return EMeshSubtractResult::Failed;
+
+	auto Remaining = std::make_shared<FMeshCutSolid>();
+	if (Current)
+	{
+		if (!MeshCutSolidIntersectsVolume(*Current, Planes, Tolerance))
+			return EMeshSubtractResult::Unchanged;
+		*Remaining = *Current;
+	}
+	else
+	{
+		TArray<FPolygon>& Original = Remaining->Cells.Emplace_GetRef();
+		if (!ReadPolygons(Source, Original))
+			return EMeshSubtractResult::UnsupportedMesh;
+		Remaining->PositionTolerance = GetPositionTolerance(Original);
+		if (!IsConvex(Original, Remaining->PositionTolerance))
+			return EMeshSubtractResult::UnsupportedMesh;
+		Remaining->MaterialLayout.Sections = Source.Sections;
+		Remaining->MaterialLayout.MaterialSlots = Source.MaterialSlots;
+		if (!MeshCutSolidIntersectsVolume(*Remaining, Planes, Tolerance))
+			return EMeshSubtractResult::Unchanged;
+	}
+
+	// Apply each plane to both sides of every shared face so that subdivisions match.
+	// Only cells inside every plane are discarded.
+	const int32 CapSection = Remaining->MaterialLayout.Sections.Num();
+	TArray<uint8> Inside;
+	Inside.Init(1, Remaining->Cells.Num());
+	for (const FPlane& Plane : Planes)
+	{
+		const int32 CellCount = Remaining->Cells.Num();
+		for (int32 Index = 0; Index < CellCount; ++Index)
+		{
+			TArray<FPolygon>& Cell = Remaining->Cells[Index];
+			const ESolidClip Side = ClassifySolid(Cell, Plane, Tolerance);
+			if (Side == ESolidClip::Empty)
+			{
+				Inside[Index] = 0;
+				continue;
+			}
+			if (Side == ESolidClip::Whole)
+				continue;
+
+			TArray<FPolygon> Outside = Cell;
+			const FPlane Reverse{-Plane.Normal, -Plane.Distance};
+			if (ClipSolid(Outside, {&Reverse, 1}, Tolerance, CapSection) != ESolidClip::Partial ||
+				ClipSolid(Cell, {&Plane, 1}, Tolerance, CapSection) != ESolidClip::Partial)
+				return EMeshSubtractResult::Failed;
+			const int32 Interface = Remaining->NextInterface++;
+			Cell.Last().Interface = Interface;
+			Outside.Last().Interface = -Interface;
+			Remaining->Cells.Add(std::move(Outside));
+			Inside.Add(0);
+		}
+	}
+	for (int32 Index = Inside.Num() - 1; Index >= 0; --Index)
+		if (Inside[Index])
+			Remaining->Cells.RemoveAtSwap(Index);
+
+	if (Remaining->Cells.IsEmpty())
+	{
+		OutSolid = std::move(Remaining);
+		return EMeshSubtractResult::Removed;
+	}
+
+	FStaticMeshData Result;
+	int32 CutSlot = INDEX_NONE;
+	if (!BuildMeshCutBoundary(*Remaining, Result, CutSlot))
+		return EMeshSubtractResult::Failed;
+	OutMesh = std::move(Result);
+	OutCutMaterialSlot = CutSlot;
+	OutSolid = std::move(Remaining);
 	return EMeshSubtractResult::Subtracted;
 }

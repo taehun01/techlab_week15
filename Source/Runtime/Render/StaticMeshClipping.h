@@ -4,6 +4,7 @@
 #include "Render/StaticMeshData.h"
 
 #include <span>
+#include <memory>
 
 enum class EMeshClipResult : uint8
 {
@@ -33,3 +34,13 @@ enum class EMeshSubtractResult : uint8
 // Only Subtracted populates OutMesh. Disconnected remnants share one mesh.
 EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& Source, std::span<const FPlane> Planes,
 	float Tolerance, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
+
+struct FMeshCutSolid;
+
+bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance);
+
+// A successful cut returns the remaining convex cells together with their exterior mesh.
+// Removed returns an empty solid. Other results leave the input solid untouched.
+EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
+	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);

@@ -8,6 +8,9 @@
 #include "Render/StaticMeshData.h"
 #include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
+
+#include <memory>
+
 #include "PhotoPuzzle.generated.h"
 
 class UBoxComponent;
@@ -23,6 +26,7 @@ class APhotoPuzzlePlatform;
 struct FLuaScriptInstance;
 struct FPhotoFrame;
 struct FSceneView;
+struct FMeshCutSolid;
 
 struct FPhotoPuzzlePiece
 {
@@ -142,6 +146,7 @@ private:
 	FFrustumPlanes PlacementVolume{};
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void DiscardPhotoEvents(int32 Count);
 	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<AActor>> Overwritten = {},
 		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {});
 	bool StartRewind(bool bAuto, float TargetTime);
@@ -212,10 +217,12 @@ public:
 	const UStaticMeshComponent& GetMesh() const;
 	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform);
 	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
-		const FFrustumPlanes* CutPlanes = nullptr);
+		std::shared_ptr<const FMeshCutSolid> CutSolid = {});
 	void UndoPhotoCut();
+	void DiscardOldestPhotoCut();
 	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
-	bool HasPhotoCut() const { return bPhotoCut || DebugSourceMesh != nullptr; }
+	bool HasPhotoCut() const { return PhotoCutSolid || DebugSourceMesh != nullptr; }
+	const FMeshCutSolid* GetPhotoCutSolid() const { return PhotoCutSolid.get(); }
 	bool IsPlacedPhotoPiece() const { return bPlacedPhotoPiece; }
 	void SetPhotoPieceCaptureMetadata(const FPhotoPuzzlePiece& Piece)
 	{
@@ -243,6 +250,7 @@ private:
 
 	struct FPhotoCutState
 	{
+		std::shared_ptr<const FMeshCutSolid> PreviousSolid;
 		TUniquePtr<UStaticMesh> PreviousMesh;
 		UStaticMeshComponent* PreviousComponent = nullptr;
 		FBodyInstance SourceCollision;
@@ -251,11 +259,10 @@ private:
 		bool bBoxUsedDefaultCollision = false;
 		bool bSourceVisible = false;
 	};
-	TUniquePtr<FPhotoCutState> PhotoCutState;
+	TArray<TUniquePtr<FPhotoCutState>> PhotoCutHistory;
+	std::shared_ptr<const FMeshCutSolid> PhotoCutSolid;
 	TUniquePtr<UStaticMesh> PhotoResultMesh;
 	UStaticMeshComponent* PhotoResultComponent = nullptr;
-	FFrustumPlanes PreviousCutPlanes{};
-	bool bPhotoCut = false;
 	bool bPlacedPhotoPiece = false;
 
 	UBoxComponent* Box = nullptr;
