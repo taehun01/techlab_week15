@@ -360,8 +360,15 @@ void USceneComponent::Serialize(FStructuredArchive::FRecord Record)
 		TArray<USceneComponent*> SavedChildren;
 		if (Ar.IsSaving())
 			for (USceneComponent* Child : AttachChildren)
-				if (bPIE || (Child && Child->GetOuter() == GetOuter()))
-					SavedChildren.Add(Child);
+			{
+				if (!Child)
+					continue;
+				if (!bPIE && Child->GetOuter() != GetOuter())
+					continue;
+				if (const AActor* ChildOwner = Child->GetOwner(); ChildOwner && !ChildOwner->ShouldSerializeComponent(Child))
+					continue;
+				SavedChildren.Add(Child);
+			}
 		int32 Num = SavedChildren.Num();
 		FStructuredArchive::FArray ChildArray = Record.EnterArray("AttachChildren", Num);
 		if (Ar.IsLoading())

@@ -1,0 +1,248 @@
+{
+  "Version": 5,
+  "World": {
+    "Properties": {},
+    "PersistentLevel": {
+      "Properties": {},
+      "Actors": [
+        {
+          "Class": "AWorldSettings",
+          "Name": "WorldSettings",
+          "Properties": {
+            "DefaultGameMode": "APhotoPuzzleGameMode"
+          },
+          "Components": []
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "StartPlatform",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": -100, "Y": 0, "Z": -35 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 8, "Y": 6, "Z": 0.7 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "DestinationPlatform",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 1250, "Y": 0, "Z": -35 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 6, "Y": 6, "Z": 0.7 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "PerspectiveBridge",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 625, "Y": 0, "Z": -15 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 7.0, "Y": 2.2, "Z": 0.3 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "BridgeLeftPillar",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 580, "Y": -105, "Z": 110 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 2.2 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "BridgeRightPillar",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 580, "Y": 105, "Z": 110 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 2.2 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "BridgeArchTop",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 580, "Y": 0, "Z": 235 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.6, "Y": 2.8, "Z": 0.45 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APerspectivePhotoActor",
+          "Name": "PerspectiveBridgePuzzle",
+          "Properties": {
+            "bAutoCaptureScene": true,
+            "CaptureWidth": 1024,
+            "ImagePath": "",
+            "FrameDistance": 220,
+            "FrameWidth": 240,
+            "FrameHeight": 200,
+            "FrameBorder": 14,
+            "BoardThickness": 5,
+            "PostFloorLocalZ": -165,
+            "bKeepFrameOnMaterialize": true,
+            "PositionTolerance": 50,
+            "HeightTolerance": 35,
+            "AngleToleranceDeg": 10,
+            "SnapLerpSpeed": 8,
+            "AlignHoldDuration": 0.75,
+            "bCutWorldInFrustum": false,
+            "Fragments": [
+              { "UMin": 0.0, "VMin": 0.0, "UMax": 0.45, "VMax": 1.0, "Depth": 150, "bGeneratePost": true },
+              { "UMin": 0.45, "VMin": 0.0, "UMax": 1.0, "VMax": 0.52, "Depth": 215, "bGeneratePost": false },
+              { "UMin": 0.45, "VMin": 0.52, "UMax": 1.0, "VMax": 1.0, "Depth": 280, "bGeneratePost": true }
+            ],
+            "TargetActorNames": [
+              "PerspectiveBridge",
+              "BridgeLeftPillar",
+              "BridgeRightPillar",
+              "BridgeArchTop"
+            ]
+          },
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "ViewpointRoot",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": -20, "Y": 0, "Z": 165 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APlayerStart",
+          "Name": "PlayerStart",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UCapsuleComponent",
+              "Name": "CapsuleComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": -260, "Y": -140, "Z": 102 },
+                  "Rotation": { "Pitch": 0, "Yaw": 18, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzleExit",
+          "Name": "Exit",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "ExitBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 1380, "Y": 0, "Z": 120 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASkySphereActor",
+          "Name": "SkySphere",
+          "Properties": {},
+          "Components": []
+        },
+        {
+          "Class": "ADirectionalLightActor",
+          "Name": "Sun",
+          "Properties": {},
+          "Components": []
+        },
+        {
+          "Class": "AAmbientLightActor",
+          "Name": "AmbientLight",
+          "Properties": {},
+          "Components": []
+        }
+      ]
+    }
+  }
+}

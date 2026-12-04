@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
+#include "Gameplay/PhotoPuzzle/PerspectivePhoto.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 
@@ -637,12 +638,12 @@ APhotoPuzzleCharacter::APhotoPuzzleCharacter()
 	SkeletalMeshComponent->SetCollisionProfileName(FName("NoCollision"));
 	SkeletalMeshComponent->SetHiddenInGame(true);
 
-	auto* Camera = CreateDefaultSubobject<UCameraComponent>("EyeCamera");
-	Camera->SetupAttachment(CapsuleComponent);
-	Camera->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
-	Camera->SetExternalInputManaged(true);
+	EyeCamera = CreateDefaultSubobject<UCameraComponent>("EyeCamera");
+	EyeCamera->SetupAttachment(CapsuleComponent);
+	EyeCamera->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
+	EyeCamera->SetExternalInputManaged(true);
 	// Pitch belongs to the camera so the movement capsule stays upright.
-	Camera->bUsePawnControlRotation = true;
+	EyeCamera->bUsePawnControlRotation = true;
 }
 
 void APhotoPuzzleCharacter::BeginPlay()
@@ -757,6 +758,9 @@ void APhotoPuzzlePlayerController::EndPlay()
 	if (PhotoHUD)
 		PhotoHUD->Destroy();
 	HeldActor.Reset();
+	AligningPerspective.Reset();
+	PerspectiveInputCooldown = 0.0f;
+	bPerspectiveLookInputThisFrame = false;
 	HeldState = EHeldObjectState::None;
 	HoldState = EPhotoHoldState::None;
 	AimBlendAlpha = 0.0f;
@@ -1101,6 +1105,9 @@ void APhotoPuzzlePlayerController::DropHeldItem(APhotoPuzzleCharacter& Character
 	Interactable->EndHold(FTransform(DropQuat, DropPos, Item->GetActorScale3D()));
 	KRS_LOG(Info, "[PhotoPuzzle] Dropped item: {}", Interactable->DisplayName);
 	HeldActor.Reset();
+	AligningPerspective.Reset();
+	PerspectiveInputCooldown = 0.0f;
+	bPerspectiveLookInputThisFrame = false;
 	HeldState = EHeldObjectState::None;
 }
 
@@ -1392,16 +1399,221 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 //   - 사진 발판이 아닌 액터는 자르지 않는다. 그대로 두고 조각과 겹친다
 void APhotoPuzzlePlayerController::FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const
 {
+	FindCutTargetsForVolume(PlacementVolume, nullptr, OutTargets);
+}
+
+void APhotoPuzzlePlayerController::FindCutTargetsForVolume(const FFrustumPlanes& Volume,
+	const APerspectivePhotoActor* ExcludedOwner, TArray<APhotoPuzzlePlatform*>& OutTargets) const
+{
 	for (ULevel* Level : GetWorld()->GetLevels())
 		for (AActor* Actor : Level->GetActors())
 		{
 			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
 			if (!Platform || GetWorld()->IsPendingDestroy(Platform) || !PhotoProtection::CanOverwrite(Platform) ||
 				Platform->HasPhotoCut() || Platform->IsSimulatingPhysics() ||
-				!Platform->IntersectsPhotoVolume(PlacementVolume))
+				(ExcludedOwner && ExcludedOwner->IsTargetActor(Platform)) ||
+				!Platform->IntersectsPhotoVolume(Volume))
 				continue;
 			OutTargets.Add(Platform);
 		}
+}
+
+void APhotoPuzzlePlayerController::UpdatePerspectivePuzzles(APhotoPuzzleCharacter& Character, float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+		return;
+
+	for (ULevel* Level : World->GetLevels())
+		for (AActor* Actor : Level->GetActors())
+			if (auto* Puzzle = Cast<APerspectivePhotoActor>(Actor); Puzzle && !World->IsPendingDestroy(Puzzle))
+				Puzzle->TickPendingCapture();
+
+	const bool bMoveInput =
+		IsKeyDown(static_cast<int32>(EKeyCode::W)) ||
+		IsKeyDown(static_cast<int32>(EKeyCode::A)) ||
+		IsKeyDown(static_cast<int32>(EKeyCode::S)) ||
+		IsKeyDown(static_cast<int32>(EKeyCode::D)) ||
+		IsKeyDown(static_cast<int32>(EKeyCode::Space));
+	const bool bPlayerInput = bMoveInput || bPerspectiveLookInputThisFrame;
+	bPerspectiveLookInputThisFrame = false;
+
+	constexpr float DefaultEyeZ = 65.0f;
+	UCameraComponent* EyeCam = Character.GetEyeCamera();
+
+	if (bRewinding || IsPhotoAiming() || bCapturePending)
+	{
+		if (AligningPerspective.IsValid())
+		{
+			AligningPerspective->ResetAlignmentHold();
+			AligningPerspective.Reset();
+		}
+		return;
+	}
+
+	// 플레이어가 직접 움직이거나 시점을 돌리면 자동 보정과 유지 타이머를 즉시 해제하고,
+	// 필요했던 눈높이 미세 보정도 움직이는 동안 자연스럽게 기본값(65cm)으로 되돌린다.
+	// 반대로 가만히 있는 동안에는 눈높이를 건드리지 않아 실체화 직후 화면 변화가 0이 된다.
+	if (bPlayerInput)
+	{
+		if (AligningPerspective.IsValid())
+		{
+			AligningPerspective->ResetAlignmentHold();
+			AligningPerspective.Reset();
+		}
+		PerspectiveInputCooldown = 0.25f;
+		if (EyeCam)
+		{
+			FVector RelLoc = EyeCam->GetRelativeLocation();
+			if (std::abs(RelLoc.Z - DefaultEyeZ) > 0.01f)
+			{
+				const float RestoreAlpha = 1.0f - std::exp(-10.0f * std::clamp(DeltaTime, 0.0f, 0.1f));
+				RelLoc.Z += (DefaultEyeZ - RelLoc.Z) * RestoreAlpha;
+				if (std::abs(RelLoc.Z - DefaultEyeZ) <= 0.05f)
+					RelLoc.Z = DefaultEyeZ;
+				EyeCam->SetRelativeLocation(RelLoc);
+			}
+		}
+		return;
+	}
+
+	if (PerspectiveInputCooldown > 0.0f)
+	{
+		PerspectiveInputCooldown = std::max(0.0f, PerspectiveInputCooldown - DeltaTime);
+		return;
+	}
+
+	if (!Character.CharacterMovementComponent->IsMovingOnGround())
+	{
+		if (AligningPerspective.IsValid())
+		{
+			AligningPerspective->ResetAlignmentHold();
+			AligningPerspective.Reset();
+		}
+		return;
+	}
+
+	FMinimalViewInfo View;
+	Character.CalcCamera(0.0f, View);
+
+	APerspectivePhotoActor* ActivePuzzle = AligningPerspective.Get();
+	if (ActivePuzzle && (World->IsPendingDestroy(ActivePuzzle) || ActivePuzzle->IsMaterialized()))
+	{
+		AligningPerspective.Reset();
+		ActivePuzzle = nullptr;
+	}
+
+	if (!ActivePuzzle)
+	{
+		for (ULevel* Level : World->GetLevels())
+		{
+			for (AActor* Actor : Level->GetActors())
+			{
+				auto* Puzzle = Cast<APerspectivePhotoActor>(Actor);
+				if (!Puzzle || World->IsPendingDestroy(Puzzle) || Puzzle->IsMaterialized())
+					continue;
+				if (Puzzle->IsWithinEntryTolerance(View))
+				{
+					AligningPerspective = Puzzle;
+					ActivePuzzle = Puzzle;
+					Puzzle->ResetAlignmentHold();
+					break;
+				}
+			}
+			if (ActivePuzzle)
+				break;
+		}
+	}
+
+	if (!ActivePuzzle)
+		return;
+
+	// 어그러진 진입 상태에서 정확한 목표 시점(ViewpointRoot)으로 부드럽게 보정 모션을 수행한다
+	Character.CharacterMovementComponent->StopMovementImmediately();
+	const FTransform Target = ActivePuzzle->GetTargetViewTransform();
+	const FRotator TargetRot = Target.Rotation.ToFRotator();
+	const FVector CapPos = Character.CapsuleComponent->GetWorldLocation();
+	const float Dt = std::clamp(DeltaTime, 0.0f, 0.1f);
+	const float Alpha = 1.0f - std::exp(-std::max(ActivePuzzle->SnapLerpSpeed, 1.0f) * Dt);
+
+	const float NextX = CapPos.X + (Target.Location.X - CapPos.X) * Alpha;
+	const float NextY = CapPos.Y + (Target.Location.Y - CapPos.Y) * Alpha;
+	ControlRotation = FRotator(
+		LerpAngle(ControlRotation.Pitch, TargetRot.Pitch, Alpha),
+		LerpAngle(ControlRotation.Yaw, TargetRot.Yaw, Alpha),
+		0.0f);
+	Character.CapsuleComponent->SetWorldLocationAndRotation(
+		FVector(NextX, NextY, CapPos.Z), FRotator(0.0f, ControlRotation.Yaw, 0.0f), false);
+
+	if (EyeCam)
+	{
+		const float DesiredRelZ = std::clamp(Target.Location.Z - CapPos.Z,
+			DefaultEyeZ - ActivePuzzle->HeightTolerance, DefaultEyeZ + ActivePuzzle->HeightTolerance);
+		FVector RelLoc = EyeCam->GetRelativeLocation();
+		RelLoc.Z += (DesiredRelZ - RelLoc.Z) * Alpha;
+		EyeCam->SetRelativeLocation(RelLoc);
+	}
+
+	// 보정이 완료되어 0 오차로 딱 맞물렸는지 검사 후, 정확한 값으로 고정하고 가만히 유지 시간을 센다
+	Character.CalcCamera(0.0f, View);
+	if (!ActivePuzzle->IsExactlyAligned(View))
+		return;
+
+	ControlRotation = FRotator(TargetRot.Pitch, TargetRot.Yaw, 0.0f);
+	Character.CapsuleComponent->SetWorldLocationAndRotation(
+		FVector(Target.Location.X, Target.Location.Y, CapPos.Z), FRotator(0.0f, TargetRot.Yaw, 0.0f), false);
+	if (EyeCam)
+		EyeCam->SetRelativeLocation(FVector(0.0f, 0.0f, Target.Location.Z - CapPos.Z));
+
+	if (ActivePuzzle->AdvanceAlignmentHold(DeltaTime))
+	{
+		MaterializePerspectivePhoto(*ActivePuzzle);
+		AligningPerspective.Reset();
+	}
+}
+
+void APhotoPuzzlePlayerController::MaterializePerspectivePhoto(APerspectivePhotoActor& Puzzle)
+{
+	if (Puzzle.IsMaterialized())
+		return;
+
+	UWorld& World = *GetWorld();
+	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
+	TArray<TWeakObjectPtr<AActor>> Spawned;
+
+	if (Puzzle.bCutWorldInFrustum)
+	{
+		const FFrustumPlanes CutVolume = Puzzle.BuildWorldCutVolume();
+		TArray<APhotoPuzzlePlatform*> Targets;
+		FindCutTargetsForVolume(CutVolume, &Puzzle, Targets);
+
+		FPhotoWorldChanges Changes;
+		for (APhotoPuzzlePlatform* Target : Targets)
+		{
+			if (!Changes.PrepareCut(*Target, CutVolume))
+				KRS_LOG(Warning, "[PerspectivePhoto] Could not cut {} - left in place", Target->GetName());
+		}
+
+		if (Changes.Num() > 0 && !Changes.Apply(World, CutTargets, Spawned))
+		{
+			KRS_LOG(Warning, "[PerspectivePhoto] Frustum cut failed for {}", Puzzle.GetName());
+			return;
+		}
+
+		for (ULevel* Level : World.GetLevels())
+			for (AActor* Actor : Level->GetActors())
+			{
+				if (!Actor || World.IsPendingDestroy(Actor) || Actor == &Puzzle ||
+					Puzzle.IsTargetActor(Actor) || Cast<APhotoPuzzleBackdrop>(Actor))
+					continue;
+				if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(CutVolume, *Actor))
+					PhotoProtection::TriggerBlockedEffect(Actor);
+			}
+	}
+
+	Puzzle.SetMaterialized(true);
+	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, &Puzzle);
+	KRS_LOG(Info, "[PerspectivePhoto] Materialized {} (cut {} targets)", Puzzle.GetName(), CutTargets.Num());
 }
 
 void APhotoPuzzlePlayerController::PlacePhoto()
@@ -1485,13 +1697,15 @@ void APhotoPuzzlePlayerController::SetRewindEnabled(bool bInEnabled)
 }
 
 void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
-	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets, APhotoPickupActor* PickedUpPhoto)
+	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets, APhotoPickupActor* PickedUpPhoto,
+	APerspectivePhotoActor* MaterializedPerspective)
 {
 	FRewindPhotoEvent& Ev = RewindEvents.Emplace_GetRef();
 	Ev.Time = RecordTime;
 	Ev.Spawned = std::move(Spawned);
 	Ev.CutTargets = std::move(CutTargets);
 	Ev.PickedUpPhoto = PickedUpPhoto;
+	Ev.MaterializedPerspective = MaterializedPerspective;
 	Ev.Pieces = PhotoPieces;
 	Ev.Volume = VolumeInPhoto;
 	Ev.PhotoToClip = PhotoToClip;
@@ -1514,6 +1728,9 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev)
 			GetWorld()->DestroyActor(Actor);
 	if (APhotoPickupActor* Picked = Ev.PickedUpPhoto.Get(); Picked && !GetWorld()->IsPendingDestroy(Picked))
 		Picked->SetPickedUp(false);
+	if (APerspectivePhotoActor* Perspective = Ev.MaterializedPerspective.Get();
+		Perspective && !GetWorld()->IsPendingDestroy(Perspective))
+		Perspective->SetMaterialized(false);
 
 	for (const auto& TargetPtr : Ev.CutTargets)
 		if (APhotoPuzzlePlatform* Target = TargetPtr.Get(); Target && !GetWorld()->IsPendingDestroy(Target))
@@ -1689,6 +1906,15 @@ bool APhotoPuzzlePlayerController::StartRewind(bool bAuto, float TargetTime)
 	}
 	bPlaceHolding = false;
 	PlaceHoldTime = 0.0f;
+	if (AligningPerspective.IsValid())
+	{
+		AligningPerspective->ResetAlignmentHold();
+		AligningPerspective.Reset();
+	}
+	PerspectiveInputCooldown = 0.0f;
+	bPerspectiveLookInputThisFrame = false;
+	if (UCameraComponent* EyeCam = Character->GetEyeCamera())
+		EyeCam->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
 	ClearInteractionFocus();
 	SetAllInteractablesRewindSuspended(true);
 
@@ -1914,6 +2140,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 		UpdateInteractionFocus(*Character);
 		if (HeldState == EHeldObjectState::Item)
 			UpdateHeldItem(*Character, DeltaTime);
+		UpdatePerspectivePuzzles(*Character, DeltaTime);
 	}
 
 	// Ready(3D 손에 들기) <-> Aiming(중앙 카메라 영역 배치 조준) 보간
@@ -2039,6 +2266,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
 	Super::InputAxis(Axis, Delta);
+	if ((Axis == EGameInputAxis::MouseX || Axis == EGameInputAxis::MouseY) && std::abs(Delta) > 0.01f)
+		bPerspectiveLookInputThisFrame = true;
 	if (Axis == EGameInputAxis::MouseWheel && Delta != 0.0f && IsPhotoAiming() && !bRewinding && !GetWorld()->IsPaused())
 	{
 		constexpr float WheelNotch = 120.0f;
