@@ -142,6 +142,18 @@ int main()
 		"An oblique tunnel must stitch the cap and wall subdivisions");
 	const FPlane Slab[] = {{{1, 0, 0}, 10}, {{-1, 0, 0}, 10}};
 	bPassed &= CheckDifference(Slab, 800000, "A through slab must keep both disconnected pieces in one closed mesh");
+	FStaticMeshData PlacedPiece;
+	bPassed &= Check(ClipClosedConvexMesh(*Cube, {&MidPlane, 1}, 0.001f, PlacedPiece, CutSlot) ==
+		EMeshClipResult::Captured, "The first photo must produce a capped piece to place");
+	const FPlane RecapturePlane{{0, 1, 0}, 0};
+	bPassed &= Check(ClipClosedConvexMesh(PlacedPiece, {&RecapturePlane, 1}, 0.001f, Output, CutSlot) ==
+		EMeshClipResult::Captured && IsClosed(Output) && Output.AABB.Min == FVector(0, 0, -50) &&
+		Output.AABB.Max == FVector(50, 50, 50), "Recapture must keep only the inside of the placed piece");
+	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(PlacedPiece, {&RecapturePlane, 1}, 0.001f, Output, CutSlot) ==
+		EMeshSubtractResult::Subtracted && IsClosed(Output) && Output.AABB.Min == FVector(0, -50, -50) &&
+		Output.AABB.Max == FVector(50, 0, 50), "Recapture must leave the closed outside of the placed piece");
+	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(PlacedPiece, {&SupportingPlane, 1}, 0.001f, Output, CutSlot) ==
+		EMeshSubtractResult::Removed && Output.Indices.IsEmpty(), "Full recapture must remove the placed piece");
 	for (const FPlane& Plane : {FPlane{{1, 0, 0}, -60}, FPlane{{1, 0, 0}, -50},
 		FPlane{{1, 1, 0}, -100}, FPlane{{1, 1, 1}, -150}})
 		bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, {&Plane, 1}, 0.001f, Output, CutSlot) ==

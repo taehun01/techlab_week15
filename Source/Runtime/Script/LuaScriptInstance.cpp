@@ -149,7 +149,8 @@ void FLuaScriptInstance::Call(const char* Name, AActor* Other)
 	CallLua(Impl->Env, Path, Name, FLuaActorRef::Make(Other));
 }
 
-bool FLuaScriptInstance::QueryBool(const char* Name, const FString& Subject, bool Default) const
+bool FLuaScriptInstance::QueryBool(const char* Name, const FString& Subject, bool Default,
+	std::optional<bool> ExtraArgument) const
 {
 	if (!Impl->Env.valid())
 		return Default;
@@ -158,7 +159,8 @@ bool FLuaScriptInstance::QueryBool(const char* Name, const FString& Subject, boo
 		return Default;
 
 	sol::protected_function Function = Fn;
-	sol::protected_function_result Result = Function(Subject, Default);
+	sol::protected_function_result Result = ExtraArgument.has_value() ?
+		Function(Subject, Default, *ExtraArgument) : Function(Subject, Default);
 	if (!Result.valid())
 	{
 		const sol::error Error = Result;

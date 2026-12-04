@@ -34,7 +34,7 @@ struct FPhotoPuzzlePiece
 	FStaticMeshData CapturedMesh;
 	FMatrix CapturedMeshInPhoto;
 	int32 CutMaterialSlot = INDEX_NONE;
-	// 놓아서 생긴 발판이 다시 찍힐 수 있는지. 찍은 원본 발판의 bPhotoCaptureTarget을 이어받는다
+	// Preserve the source marker for Lua when the piece is placed.
 	bool bPhotoCaptureTarget = true;
 };
 
@@ -216,6 +216,12 @@ public:
 	void UndoPhotoCut();
 	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
 	bool HasPhotoCut() const { return bPhotoCut || DebugSourceMesh != nullptr; }
+	bool IsPlacedPhotoPiece() const { return bPlacedPhotoPiece; }
+	void SetPhotoPieceCaptureMetadata(const FPhotoPuzzlePiece& Piece)
+	{
+		bPlacedPhotoPiece = true;
+		bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
+	}
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = false;
@@ -250,6 +256,7 @@ private:
 	UStaticMeshComponent* PhotoResultComponent = nullptr;
 	FFrustumPlanes PreviousCutPlanes{};
 	bool bPhotoCut = false;
+	bool bPlacedPhotoPiece = false;
 
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* Mesh = nullptr;

@@ -1,4 +1,7 @@
-function CanCapture(name, markedForCapture)
+function CanCapture(name, markedForCapture, isPlacedPhotoPiece)
+    if isPlacedPhotoPiece then
+        return true
+    end
     return name == "PhotoSourcePlatform" or markedForCapture
 end
 

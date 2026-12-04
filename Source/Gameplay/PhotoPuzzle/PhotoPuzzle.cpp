@@ -262,7 +262,7 @@ public:
 		Change.Target = Cast<APhotoPuzzlePlatform>(Change.NewActor.get());
 		if (!Change.Target)
 			return false;
-		Change.Target->bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
+		Change.Target->SetPhotoPieceCaptureMetadata(Piece);
 		Change.RelativeTransform = Piece.MeshInBox;
 		Change.Mesh = MakePhotoMesh(Change.Target, Piece.CapturedMesh, Piece.Materials, Piece.CutMaterialSlot);
 		return Change.Mesh != nullptr;
@@ -522,7 +522,8 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 		{
 			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
 			if (!Platform || World.IsPendingDestroy(Platform) || !PhotoProtection::CanCapture(Platform) ||
-				!PhotoPolicy->QueryBool("CanCapture", Platform->GetName(), Platform->bPhotoCaptureTarget))
+				!PhotoPolicy->QueryBool("CanCapture", Platform->GetName(), Platform->bPhotoCaptureTarget,
+					Platform->IsPlacedPhotoPiece()))
 				continue;
 
 			const UStaticMeshComponent& Mesh = Platform->GetMesh();
@@ -1362,8 +1363,7 @@ void APhotoPuzzlePlatform::ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece)
 	Mesh->SetStaticMesh(Piece.Mesh);
 	for (int32 Slot = 0; Slot < Piece.Materials.Num(); ++Slot)
 		Mesh->SetMaterial(Slot, Piece.Materials[Slot]);
-	// 놓은 발판도 원본처럼 다시 찍힐 수 있게 한다 (생성 기본값은 false)
-	bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
+	SetPhotoPieceCaptureMetadata(Piece);
 }
 
 void APhotoPuzzlePlatform::BeginPlay()
