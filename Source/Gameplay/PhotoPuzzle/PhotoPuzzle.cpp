@@ -10,6 +10,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/CharacterMovementComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Level.h"
@@ -21,6 +22,7 @@
 #include "UI/TextBlock.h"
 #include "UI/UserWidget.h"
 
+#include <cmath>
 #include <cstdio>
 
 namespace
@@ -28,6 +30,49 @@ namespace
 constexpr float PlacementGrid = 50.0f;
 constexpr float RewindSampleInterval = 0.05f;
 constexpr int32 MaxRewindSamples = 2400;
+
+// 사진으로 덮어쓴 액터는 파괴하지 않고 숨기고 충돌을 끈다. 되감기 때 그대로 되살리기 위해서다
+void SetOverwritten(AActor& Actor, bool bOverwritten)
+{
+	if (USceneComponent* Root = Actor.GetRootComponent())
+		Root->SetHiddenInGame(bOverwritten, true);
+	Actor.SetActorEnableCollision(!bOverwritten);
+}
+
+// 조각 하나가 겹친 액터를 어떻게 덮어쓰는지. 메시 슬라이싱의 EMeshSubtractResult와 같은 구분이다
+enum class EPhotoOverwrite : uint8
+{
+	Removed,   // 조각 안에 완전히 들어감 → 통째로 지운다
+	Partial,   // 일부만 겹침 (바닥 등) → 슬라이싱 전까지는 남기고 조각과 겹친다
+};
+
+// Box(조각 변환) + Extent(반크기) 안에 액터의 충돌 형상이 완전히 들어가는지 본다.
+// 메시 슬라이싱이 들어오면 Partial 대신 SubtractVolumeFromClosedConvexMesh 결과로 바꾼다
+EPhotoOverwrite ClassifyOverwrite(const AActor& Actor, const FTransform& Box, const FVector& Extent)
+{
+	constexpr float Tolerance = 0.5f;
+	const FVector Half = Extent * Box.Scale.GetAbs() + FVector(Tolerance, Tolerance, Tolerance);
+	const FQuat ToBox = Box.Rotation.Inverse();
+	bool bAnyShape = false;
+	for (UActorComponent* Component : Actor.GetComponents())
+	{
+		const auto* Primitive = Cast<UPrimitiveComponent>(Component);
+		if (!Primitive || !Primitive->IsQueryCollisionEnabled())
+			continue;
+		bAnyShape = true;
+		const FBox Local = Primitive->CalcLocalBounds();
+		const FMatrix ToWorld = Primitive->GetWorldMatrix();
+		for (int32 Corner = 0; Corner < 8; ++Corner)
+		{
+			const FVector Point((Corner & 1) ? Local.Max.X : Local.Min.X, (Corner & 2) ? Local.Max.Y : Local.Min.Y,
+				(Corner & 4) ? Local.Max.Z : Local.Min.Z);
+			const FVector InBox = ToBox.RotateVector(ToWorld.TransformPosition(Point) - Box.Location);
+			if (std::fabs(InBox.X) > Half.X || std::fabs(InBox.Y) > Half.Y || std::fabs(InBox.Z) > Half.Z)
+				return EPhotoOverwrite::Partial;
+		}
+	}
+	return bAnyShape ? EPhotoOverwrite::Removed : EPhotoOverwrite::Partial;
+}
 
 float LerpAngle(float A, float B, float Alpha)
 {
@@ -372,27 +417,15 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 	FMinimalViewInfo View;
 	Character.CalcCamera(0.0f, View);
 	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr, PlacementAngleSnap);
+	// 겹치는 물체는 배치를 막지 않는다. 놓을 때 덮어쓰고(PlacePhoto), 덮어쓰기 면역(#5) 물체만 그대로 남는다
 	bCanPlace = !PhotoPieces.IsEmpty();
-	bPlacementProtected = false;
 	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
 	{
 		const FPhotoPuzzlePiece& Piece = PhotoPieces[Index];
 		const FTransform Box = PlaceBox(Piece.BoxInPhoto, Anchor);
 		PlacementPreviews[Index]->GetAttachParent()->SetTransform(Box);
-
-		const FCollisionShape Shape = FCollisionShape::MakeBox(Piece.BoxExtent * Box.Scale.GetAbs());
-		TArray<FOverlapResult> Overlaps;
-		if (!Piece.Mesh || GetWorld()->OverlapMultiByChannel(Overlaps, Box.Location, Box.Rotation,
-			ECC_WorldStatic, Shape, FCollisionQueryParams()))
+		if (!Piece.Mesh)
 			bCanPlace = false;
-
-		// 파괴 면역(#5) 오브젝트와 겹치면 지울 수 없으므로 배치를 막는다.
-		// 충돌 채널에 안 잡히는 트리거(출구 등)도 막기 위해 경계로 따로 확인한다
-		if (PhotoProtection::FindOverwriteBlocker(*GetWorld(), Box, Piece.BoxExtent))
-		{
-			bCanPlace = false;
-			bPlacementProtected = true;
-		}
 	}
 
 	UMaterial* Material = bCanPlace ? ValidPreviewMaterial : BlockedPreviewMaterial;
@@ -406,22 +439,57 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 
 void APhotoPuzzlePlayerController::PlacePhoto()
 {
+	UWorld& World = *GetWorld();
+
+	// 조각 자리와 겹치는 물체를 모은다. 새 조각을 스폰하기 전에 찾아야 조각끼리 서로 지우지 않는다.
+	// 덮어쓰기 면역(#5) 물체, 폰, 원래 안 보이는 물체(투명 차단벽 등)는 남긴다.
+	// 조각 안에 완전히 들어간 물체만 지우고, 일부만 겹친 물체(바닥 등)는 남긴다
+	TArray<AActor*> Overwritten;
+	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
+	{
+		const FTransform& Box = PlacementPreviews[Index]->GetAttachParent()->GetTransform();
+		const FCollisionShape Shape = FCollisionShape::MakeBox(PhotoPieces[Index].BoxExtent * Box.Scale.GetAbs());
+		TArray<FOverlapResult> Overlaps;
+		World.OverlapMultiByChannel(Overlaps, Box.Location, Box.Rotation, ECC_WorldStatic, Shape, FCollisionQueryParams());
+		for (const FOverlapResult& Overlap : Overlaps)
+		{
+			AActor* Actor = Overlap.GetActor();
+			const USceneComponent* Root = Actor ? Actor->GetRootComponent() : nullptr;
+			if (!Overlap.bBlockingHit || !Root || !Root->IsShown(true) || Cast<APawn>(Actor) ||
+				World.IsPendingDestroy(Actor) || !PhotoProtection::CanOverwrite(Actor))
+				continue;
+			if (ClassifyOverwrite(*Actor, Box, PhotoPieces[Index].BoxExtent) == EPhotoOverwrite::Removed)
+				Overwritten.AddUnique(Actor);
+		}
+	}
+
+	// 스폰이 실패하면 아래에서 되돌린다
+	for (AActor* Actor : Overwritten)
+		SetOverwritten(*Actor, true);
+
 	TArray<TWeakObjectPtr<AActor>> Placed;
 	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
 	{
 		const FTransform& Box = PlacementPreviews[Index]->GetAttachParent()->GetTransform();
-		auto* Platform = GetWorld()->SpawnActor<APhotoPuzzlePlatform>(NAME_None, &Box);
+		auto* Platform = World.SpawnActor<APhotoPuzzlePlatform>(NAME_None, &Box);
 		if (!Platform)
 		{
 			for (const auto& Partial : Placed)
 				if (Partial.IsValid())
-					GetWorld()->DestroyActor(Partial.Get());
+					World.DestroyActor(Partial.Get());
+			for (AActor* Actor : Overwritten)
+				SetOverwritten(*Actor, false);
 			return;
 		}
 		Platform->ApplyPhotoPiece(PhotoPieces[Index]);
 		Placed.Add(Platform);
 	}
-	PushPhotoEvent(std::move(Placed));
+
+	TArray<TWeakObjectPtr<AActor>> OverwrittenPtrs;
+	for (AActor* Actor : Overwritten)
+		OverwrittenPtrs.Add(Actor);
+	PushPhotoEvent(std::move(Placed), std::move(OverwrittenPtrs));
+	KRS_LOG(Info, "[PhotoPuzzle] Overwrote {} actors", Overwritten.Num());
 	bPhotoUsed = true;
 	bPhotoHeld = false;
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces", RewindEvents[RewindEvents.Num() - 1].Spawned.Num());
@@ -443,11 +511,12 @@ void APhotoPuzzlePlayerController::SetRewindEnabled(bool bInEnabled)
 		StopRewind();
 }
 
-void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned)
+void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<AActor>> Overwritten)
 {
 	FRewindPhotoEvent& Ev = RewindEvents.Emplace_GetRef();
 	Ev.Time = RecordTime;
 	Ev.Spawned = std::move(Spawned);
+	Ev.Overwritten = std::move(Overwritten);
 	Ev.Pieces = PhotoPieces;
 	Ev.Texture = CapturedTexture;
 	if (PhotoImage)
@@ -462,6 +531,9 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev)
 	for (const auto& ActorPtr : Ev.Spawned)
 		if (AActor* Actor = ActorPtr.Get(); Actor && !GetWorld()->IsPendingDestroy(Actor))
 			GetWorld()->DestroyActor(Actor);
+	for (const auto& ActorPtr : Ev.Overwritten)
+		if (AActor* Actor = ActorPtr.Get(); Actor && !GetWorld()->IsPendingDestroy(Actor))
+			SetOverwritten(*Actor, false);
 
 	PhotoPieces = Ev.Pieces;
 	CapturedTexture = Ev.Texture;
@@ -689,10 +761,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 		PhotoPrompt->SetText("Cross to the exit     F  Take another photo     Hold R  Rewind");
 	else if (bPhotoHeld && bCanPlace)
 		PhotoPrompt->SetText("Left click  Place photo     E  Put photo away     Hold R  Rewind");
-	else if (bPhotoHeld && bPlacementProtected)
-		PhotoPrompt->SetText("Protected object in the way     E  Put photo away");
 	else if (bPhotoHeld)
-		PhotoPrompt->SetText("Placement blocked     Move and aim to clear the preview     E  Put photo away");
+		PhotoPrompt->SetText("Cannot place this photo     E  Put photo away");
 	else if (!CaptureStatus.empty())
 		PhotoPrompt->SetText(CaptureStatus + "     F  Take photo     E  Hold photo     Hold R  Rewind");
 	else

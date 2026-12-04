@@ -1,40 +1,9 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 
-#include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Engine/Level.h"
-#include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Render/Material.h"
-
-#include <algorithm>
-
-namespace
-{
-	// Box 변환(위치·회전·스케일)과 반크기 Extent로 만든 기울어진 박스를 감싸는 월드 AABB
-	FBox GetWorldBoxBounds(const FTransform& Box, const FVector& Extent)
-	{
-		const FVector Scaled(Extent.X * std::abs(Box.Scale.X), Extent.Y * std::abs(Box.Scale.Y), Extent.Z * std::abs(Box.Scale.Z));
-		FBox Result{Box.Location, Box.Location};
-		for (int32 Corner = 0; Corner < 8; ++Corner)
-		{
-			const FVector Local((Corner & 1) ? Scaled.X : -Scaled.X, (Corner & 2) ? Scaled.Y : -Scaled.Y,
-				(Corner & 4) ? Scaled.Z : -Scaled.Z);
-			const FVector Point = Box.Location + Box.Rotation.RotateVector(Local);
-			Result.Min = FVector(std::min(Result.Min.X, Point.X), std::min(Result.Min.Y, Point.Y), std::min(Result.Min.Z, Point.Z));
-			Result.Max = FVector(std::max(Result.Max.X, Point.X), std::max(Result.Max.Y, Point.Y), std::max(Result.Max.Z, Point.Z));
-		}
-		return Result;
-	}
-
-	bool Overlaps(const FBox& A, const FBox& B)
-	{
-		return A.Min.X < B.Max.X && A.Max.X > B.Min.X &&
-			A.Min.Y < B.Max.Y && A.Max.Y > B.Min.Y &&
-			A.Min.Z < B.Max.Z && A.Max.Z > B.Min.Z;
-	}
-}
 
 void UPhotoProtectionComponent::BeginPlay()
 {
@@ -90,27 +59,5 @@ namespace PhotoProtection
 	{
 		const UPhotoProtectionComponent* Protection = Find(Actor);
 		return !Protection || !Protection->bBlockOverwrite;
-	}
-
-	const AActor* FindOverwriteBlocker(UWorld& World, const FTransform& Box, const FVector& Extent)
-	{
-		const FBox Placement = GetWorldBoxBounds(Box, Extent);
-		for (ULevel* Level : World.GetLevels())
-		{
-			if (!Level)
-				continue;
-			for (AActor* Actor : Level->GetActors())
-			{
-				if (!Actor || World.IsPendingDestroy(Actor) || CanOverwrite(Actor))
-					continue;
-				for (UActorComponent* Component : Actor->GetComponents())
-				{
-					const auto* Primitive = Cast<UPrimitiveComponent>(Component);
-					if (Primitive && Overlaps(Placement, Primitive->CalcBounds()))
-						return Actor;
-				}
-			}
-		}
-		return nullptr;
 	}
 }
