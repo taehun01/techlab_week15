@@ -526,6 +526,16 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     Specular = Lit.Specular;
 #elif LIGHTING_MODEL_UNLIT
     // 조명·그림자를 계산하지 않고 표면 색을 그대로 낸다.
+    // Emissive.w > 0.5이면 이미 ACES 톤맵된 텍스처이므로 역톤맵으로 원래 색감을 복원한다.
+    if (Emissive.w > 0.5f)
+    {
+        const float A = 2.51f, B = 0.03f, C = 2.43f, D = 0.59f, E = 0.14f;
+        float3 Y = clamp(Albedo, 0.0f, 0.999f);
+        float3 TermA = A - C * Y;
+        float3 TermB = B - D * Y;
+        float3 Disc = max(TermB * TermB + 4.0f * TermA * E * Y, 0.0f);
+        Albedo = max((-TermB + sqrt(Disc)) / (2.0f * TermA), 0.0f);
+    }
     Diffuse = 1.0f;
 #endif
     }

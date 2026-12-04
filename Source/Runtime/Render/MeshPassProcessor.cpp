@@ -66,6 +66,7 @@ namespace
 			Batch.MaterialStages = EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel;
 			FForwardMaterialConstants Params{};
 			Params.BaseColor = Material->BaseColor;
+			Params.Emissive.W = Material->bInverseToneMap ? 1.0f : 0.0f;
 			UTexture2D* Texture = Material->GetBaseColorTexture();
 			const bool bHasTexture = Texture && Texture->GetResource() && Texture->GetResource()->GetSRV();
 			Params.SurfaceParams = FVector4(0, Material->IsMasked() ? std::max(0.0f, Material->OpacityMaskClipValue) : -1.0f,
@@ -108,6 +109,7 @@ namespace
 
 			FForwardMaterialConstants Params{};
 			Params.BaseColor = Material->BaseColor;
+			Params.Emissive.W = Material->bInverseToneMap ? 1.0f : 0.0f;
 			Params.SpecularColorShininess = FVector4(Material->SpecularColor.X,
 			                                         Material->SpecularColor.Y, Material->SpecularColor.Z, std::max(1.0f, Material->Shininess));
 			UTexture2D* Color = Material->Textures.IsEmpty() ? nullptr : Material->Textures[0];

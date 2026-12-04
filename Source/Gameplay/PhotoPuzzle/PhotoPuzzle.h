@@ -58,7 +58,9 @@ struct FRewindPhotoEvent
 	TArray<FPhotoPuzzlePiece> Pieces;
 	FFrustumPlanes Volume{};
 	FMatrix PhotoToClip;
+	FStaticMeshData BackdropMesh;
 	TSharedPtr<UTexture2D> Texture;
+	TSharedPtr<UTexture2D> BackdropTexture;
 	FVector2 ImageSize = FVector2(300.0f, 188.0f);
 	FString Status;
 	bool bHeld = false;
@@ -91,6 +93,14 @@ public:
 	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
 	void SetMeshOverlay(const TArray<FPhotoPuzzlePiece>& Pieces, const FMatrix& PhotoToClip);
 	void ToggleMeshOverlay() { bShowMeshOverlay = !bShowMeshOverlay; }
+	void SetThumbnailSize(const FVector2& InSize) { ThumbnailSize = InSize; }
+	FVector2 GetThumbnailSize() const { return ThumbnailSize; }
+	void SetPlacementVisual(float InAimAlpha, float InRotationDeg, float InHoldProgress)
+	{
+		AimAlpha = InAimAlpha;
+		RotationDeg = InRotationDeg;
+		HoldProgress = InHoldProgress;
+	}
 
 private:
 	struct FOverlayTriangle
@@ -99,6 +109,10 @@ private:
 		bool bCut;
 	};
 	TArray<FOverlayTriangle> OverlayTriangles;
+	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
+	float AimAlpha = 0.0f;
+	float RotationDeg = 0.0f;
+	float HoldProgress = 0.0f;
 	bool bShowMeshOverlay = false;
 };
 
@@ -129,6 +143,7 @@ public:
 	void EndPlay() override;
 	void Tick(float DeltaTime) override;
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
+	void InputAxis(EGameInputAxis Axis, float Delta) override;
 	void ResetFrameInput() override;
 	bool IsRewinding() const { return bRewinding; }
 	bool StartAutoRewind();
@@ -148,7 +163,9 @@ private:
 	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
 	FFrustumPlanes VolumeInPhoto{};
 	FMatrix PhotoToClip;
+	FStaticMeshData PhotoBackdropMesh;
 	FFrustumPlanes PlacementVolume{};
+	FTransform PlacementAnchor;
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {});
@@ -169,6 +186,9 @@ private:
 	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
 	TSharedPtr<UTexture2D> CapturedTexture;
+	TSharedPtr<UTexture2D> BackdropTexture;
+	uint32 CaptureGeneration = 0;
+	bool bBackdropCapturePending = false;
 	FString CaptureStatus;
 	FString PlacementStatus;
 	float RecordTime = 0.0f;
@@ -177,14 +197,33 @@ private:
 	float RewindTime = 0.0f;
 	float RewindTargetTime = 0.0f;
 	float RewindHoldTime = 0.0f;
+	enum class EPhotoHoldState : uint8
+	{
+		None,
+		Ready,
+		Aiming,
+	};
+	bool IsPhotoHeld() const { return HoldState != EPhotoHoldState::None; }
+	bool IsPhotoAiming() const { return HoldState == EPhotoHoldState::Aiming; }
+
+	EPhotoHoldState HoldState = EPhotoHoldState::None;
+	float AimBlendAlpha = 0.0f;
+	float PhotoRollAngle = 0.0f;
+	float PlaceHoldTime = 0.0f;
+	bool bPlaceHolding = false;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
-	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
 
 	UPROPERTY(EditAnywhere)
 	float CaptureMaxDepth = 2000.0f;
+	// Aiming 상태에서 좌클릭을 길게 눌러 배치하기까지 필요한 시간(초)
+	UPROPERTY(EditAnywhere)
+	float PlaceHoldDuration = 0.45f;
+	// Aiming 상태에서 마우스 휠 한 칸당 사진 회전 각도(도)
+	UPROPERTY(EditAnywhere)
+	float PhotoRotateStepDeg = 15.0f;
 	bool bRewindEnabled = true;
 	bool bRewinding = false;
 	bool bAutoRewind = false;
@@ -262,6 +301,24 @@ private:
 
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* Mesh = nullptr;
+};
+
+UCLASS()
+class APhotoPuzzleBackdrop : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	APhotoPuzzleBackdrop();
+	~APhotoPuzzleBackdrop() override;
+	void EndPlay() override;
+	bool InitializeBackdrop(const FStaticMeshData& MeshData, TSharedPtr<UTexture2D> InTexture);
+
+private:
+	UStaticMeshComponent* Mesh = nullptr;
+	TSharedPtr<UTexture2D> BackdropTexture;
+	TUniquePtr<UStaticMesh> BackdropMesh;
+	UMaterial* BackdropMaterial = nullptr;
 };
 
 UCLASS()

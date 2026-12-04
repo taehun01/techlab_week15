@@ -81,6 +81,8 @@ public:
 	EMaterialBlendMode BlendMode = EMaterialBlendMode::Opaque;
 	EMaterialShadingModel ShadingModel = EMaterialShadingModel::DefaultLit;
 	bool bTwoSided = false;
+	// 이미 톤매핑된 텍스처(캡처 사진 등)를 Unlit 3D 메시에 원래 색감으로 표시할 때 ACES 역변환 적용
+	bool bInverseToneMap = false;
 	float OpacityMaskClipValue = 0.333f;
 
 	FVector4 BaseColor = FVector4(1, 1, 1, 1);
