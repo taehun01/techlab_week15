@@ -70,14 +70,19 @@ float SnapAngle(float Degrees, float AngleSnap)
 
 // 사진 조각의 기준 좌표계. 찍을 때와 놓을 때 반드시 같은 함수로 만들어야
 // "놓을 월드 행렬 = 조각의 앵커 상대 행렬 x 지금 앵커" 가 찍은 모양 그대로 재현된다
-FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, bool bCaptured, float AngleSnap)
+FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, bool bCaptured, float AngleSnap, float RollOffsetDeg = 0.0f)
 {
+	// 2D 화면(Y-down)의 시계 방향(+) 회전과 맞추기 위해 3D Roll은 반대 부호로 적용한다
+	const FQuat RollQuat = std::abs(RollOffsetDeg) > KINDA_SMALL_NUMBER
+		? FRotator(0.0f, 0.0f, -RollOffsetDeg).Quaternion()
+		: FQuat::Identity();
+
 	if (!bCaptured)
 	{
 		// 준비된 사진(다리)은 레벨 설계에 맞춰 눈앞 바닥에 수평으로, 15도·격자 단위로 놓는다
 		const float Yaw = ViewRotation.Yaw;
 		const FVector Origin = Eye + FRotator(0, Yaw, 0).Quaternion().GetForwardVector() * 575.0f;
-		return FTransform(FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion(),
+		return FTransform(FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion() * RollQuat,
 			FVector(Snap(Origin.X, PlacementGrid), Snap(Origin.Y, PlacementGrid), 0.0f));
 	}
 
@@ -85,7 +90,7 @@ FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, bool
 	// 위치는 끊지 않는다. 끊으면 같은 시점에서도 사진 전체가 격자만큼 밀린다
 	const FRotator Rotation(SnapAngle(ViewRotation.Pitch, AngleSnap), SnapAngle(ViewRotation.Yaw, AngleSnap),
 		SnapAngle(ViewRotation.Roll, AngleSnap));
-	return FTransform(Rotation.Quaternion(), Eye);
+	return FTransform(Rotation.Quaternion() * RollQuat, Eye);
 }
 
 FTransform PlaceBox(const FTransform& Piece, const FTransform& Anchor)
@@ -180,6 +185,76 @@ UMaterial* MakePhotoMaterial(const FVector4& Color, EMaterialBlendMode BlendMode
 	Material->ShadingModel = EMaterialShadingModel::Unlit;
 	Material->SyncLegacyStates();
 	return Material;
+}
+
+// 촬영 절두체 Far 평면의 배경판(단면 쿼드 1장) 메시를 사진 로컬 공간에서 생성한다.
+FStaticMeshData BuildPhotoBackdropMeshData(const FMatrix& PhotoToClip, const FVector& LocalForward, float FarDepth)
+{
+	FStaticMeshData Data;
+	const FMatrix ClipToPhoto = PhotoToClip.Inverse();
+	const FVector Forward = LocalForward.GetSafeNormal();
+	if (Forward.SizeSquared() <= SMALL_NUMBER || FarDepth <= KINDA_SMALL_NUMBER)
+		return Data;
+
+	const FVector2 NdcCorners[4] = {
+		FVector2(-1.0f,  1.0f), // TL (0, 0)
+		FVector2( 1.0f,  1.0f), // TR (1, 0)
+		FVector2( 1.0f, -1.0f), // BR (1, 1)
+		FVector2(-1.0f, -1.0f), // BL (0, 1)
+	};
+	const FVector2 UvCorners[4] = {
+		FVector2(0.0f, 0.0f),
+		FVector2(1.0f, 0.0f),
+		FVector2(1.0f, 1.0f),
+		FVector2(0.0f, 1.0f),
+	};
+
+	FVector FarPts[4];
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const FVector4 Unproj = ClipToPhoto.TransformFVector4(FVector4(NdcCorners[i].X, NdcCorners[i].Y, 0.5f, 1.0f));
+		if (std::abs(Unproj.W) <= KINDA_SMALL_NUMBER)
+			return Data;
+		const FVector RayPoint(Unproj.X / Unproj.W, Unproj.Y / Unproj.W, Unproj.Z / Unproj.W);
+		const float Depth = FVector::Dot(Forward, RayPoint);
+		if (Depth <= KINDA_SMALL_NUMBER)
+			return Data;
+		FarPts[i] = RayPoint * (FarDepth / Depth);
+	}
+
+	const FVector Normal = FVector::Cross(FarPts[1] - FarPts[0], FarPts[2] - FarPts[0]).GetSafeNormal();
+	for (int32 i = 0; i < 4; ++i)
+	{
+		FVertex V;
+		V.Position = FarPts[i];
+		V.Normal = Normal;
+		V.UV = UvCorners[i];
+		V.Color = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
+		Data.Vertices.Add(V);
+	}
+	// Far 면 (카메라 쪽에서 바라봤을 때 D3D11 CW 와인딩)
+	Data.Indices.Add(0); Data.Indices.Add(1); Data.Indices.Add(2);
+	Data.Indices.Add(0); Data.Indices.Add(2); Data.Indices.Add(3);
+
+	FStaticMeshSection Section;
+	Section.StartIndex = 0;
+	Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
+	Section.MaterialSlotIndex = 0;
+	Data.Sections.Add(Section);
+
+	FStaticMaterialSlot Slot;
+	Slot.BaseColor = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
+	Data.MaterialSlots.Add(Slot);
+
+	FVector MinP = Data.Vertices[0].Position;
+	FVector MaxP = Data.Vertices[0].Position;
+	for (const FVertex& V : Data.Vertices)
+	{
+		MinP.X = std::min(MinP.X, V.Position.X); MinP.Y = std::min(MinP.Y, V.Position.Y); MinP.Z = std::min(MinP.Z, V.Position.Z);
+		MaxP.X = std::max(MaxP.X, V.Position.X); MaxP.Y = std::max(MaxP.Y, V.Position.Y); MaxP.Z = std::max(MaxP.Z, V.Position.Z);
+	}
+	Data.AABB = FBox(MinP, MaxP);
+	return Data;
 }
 
 struct FPreparedPhotoChange
@@ -302,6 +377,7 @@ struct APhotoPuzzlePlayerController::FPendingCapture
 	FFrustumPlanes WorldVolume;
 	FFrustumPlanes PhotoVolume;
 	FMatrix PhotoToClip;
+	FStaticMeshData BackdropMesh;
 	uint32 Width = 0;
 	uint32 Height = 0;
 };
@@ -398,25 +474,96 @@ void UPhotoPuzzleFrame::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 
 void UPhotoPuzzleImage::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 {
-	Super::Paint(DrawList, ParentOpacity);
-	if (!IsVisible() || !bShowMeshOverlay)
+	if (!IsVisible())
 		return;
 
-	const auto ToImage = [this](const FVector2& Point) {
-		return FVector2(CachedRect.X + Point.X * CachedRect.W, CachedRect.Y + Point.Y * CachedRect.H);
+	const float ThumbW = std::max(ThumbnailSize.X, 1.0f);
+	const float ThumbH = std::max(ThumbnailSize.Y, 1.0f);
+	const float PhotoAspect = ThumbW / ThumbH;
+
+	// Ready 위치: 오른쪽 아래 썸네일
+	const FUIRect ReadyRect{
+		CachedRect.X + CachedRect.W - 28.0f - ThumbW,
+		CachedRect.Y + CachedRect.H - 74.0f - ThumbH,
+		ThumbW,
+		ThumbH
 	};
+
+	// Aiming 위치: 화면 중앙 카메라 촬영 영역
+	const auto Frame = FPhotoFrame::Centered(static_cast<uint32>(CachedRect.W), static_cast<uint32>(CachedRect.H),
+		FPhotoCameraState::FrameHeightOnScreen, PhotoAspect);
+	const FUIRect AimRect{
+		CachedRect.X + Frame.X,
+		CachedRect.Y + Frame.Y,
+		static_cast<float>(Frame.Width),
+		static_cast<float>(Frame.Height)
+	};
+
+	const float ClampedAlpha = std::clamp(AimAlpha, 0.0f, 1.0f);
+	const float Ease = ClampedAlpha * (2.0f - ClampedAlpha); // Ease-Out
+	const auto LerpF = [](float A, float B, float T) { return A + (B - A) * T; };
+
+	const float ReadyCX = ReadyRect.X + ReadyRect.W * 0.5f;
+	const float ReadyCY = ReadyRect.Y + ReadyRect.H * 0.5f;
+	const float AimCX = AimRect.X + AimRect.W * 0.5f;
+	const float AimCY = AimRect.Y + AimRect.H * 0.5f;
+
+	const float DrawW = LerpF(ReadyRect.W, AimRect.W, Ease);
+	const float DrawH = LerpF(ReadyRect.H, AimRect.H, Ease);
+	const float DrawCX = LerpF(ReadyCX, AimCX, Ease);
+	const float DrawCY = LerpF(ReadyCY, AimCY, Ease);
+	const FUIRect DrawRect{ DrawCX - DrawW * 0.5f, DrawCY - DrawH * 0.5f, DrawW, DrawH };
+
+	const float EffectiveAngle = RotationDeg * Ease;
+	const float Rad = EffectiveAngle * (3.14159265f / 180.0f);
+	const float CosA = std::cos(Rad);
+	const float SinA = std::sin(Rad);
+	const auto RotatePoint = [&](const FVector2& Pt)
+	{
+		const float DX = Pt.X - DrawCX;
+		const float DY = Pt.Y - DrawCY;
+		return FVector2(DrawCX + DX * CosA - DY * SinA, DrawCY + DX * SinA + DY * CosA);
+	};
+
+	// 불투명하게 그려 실제 월드 위에 사진이 겹쳐지는 착시 효과를 유지한다
 	const float Opacity = ParentOpacity * RenderOpacity;
+	FLinearColor Color = ColorAndOpacity;
+	Color.A *= Opacity;
+
+	if (UTexture2D* Tex = GetTexture())
+		DrawList.AddRotatedImage(DrawRect, EffectiveAngle, Tex, Color);
+	else
+		DrawList.AddRect(DrawRect, Color);
+
+	// 사진 테두리
+	const FLinearColor BorderColor(1.0f, 1.0f, 1.0f, 0.75f * Opacity);
+	const FVector2 C0 = RotatePoint(FVector2(DrawRect.X, DrawRect.Y));
+	const FVector2 C1 = RotatePoint(FVector2(DrawRect.X + DrawRect.W, DrawRect.Y));
+	const FVector2 C2 = RotatePoint(FVector2(DrawRect.X + DrawRect.W, DrawRect.Y + DrawRect.H));
+	const FVector2 C3 = RotatePoint(FVector2(DrawRect.X, DrawRect.Y + DrawRect.H));
+	DrawList.AddLine(C0, C1, 2.0f, BorderColor);
+	DrawList.AddLine(C1, C2, 2.0f, BorderColor);
+	DrawList.AddLine(C2, C3, 2.0f, BorderColor);
+	DrawList.AddLine(C3, C0, 2.0f, BorderColor);
+
+	if (!bShowMeshOverlay)
+		return;
+
+	const auto ToImage = [&](const FVector2& Point)
+	{
+		return RotatePoint(FVector2(DrawRect.X + Point.X * DrawRect.W, DrawRect.Y + Point.Y * DrawRect.H));
+	};
 	for (const FOverlayTriangle& Triangle : OverlayTriangles)
 	{
-		const FLinearColor Color = Triangle.bCut ? FLinearColor(1.0f, 0.55f, 0.1f, Opacity) :
+		const FLinearColor TriColor = Triangle.bCut ? FLinearColor(1.0f, 0.55f, 0.1f, Opacity) :
 			FLinearColor(0.1f, 0.9f, 1.0f, Opacity * 0.8f);
 		const float Width = Triangle.bCut ? 2.0f : 1.0f;
 		const FVector2 A = ToImage(Triangle.Points[0]);
 		const FVector2 B = ToImage(Triangle.Points[1]);
 		const FVector2 C = ToImage(Triangle.Points[2]);
-		DrawList.AddLine(A, B, Width, Color);
-		DrawList.AddLine(B, C, Width, Color);
-		DrawList.AddLine(C, A, Width, Color);
+		DrawList.AddLine(A, B, Width, TriColor);
+		DrawList.AddLine(B, C, Width, TriColor);
+		DrawList.AddLine(C, A, Width, TriColor);
 	}
 }
 
@@ -494,10 +641,9 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	PhotoImage = NewObject<UPhotoPuzzleImage>(Canvas);
 	PhotoImage->TexturePath = GetBridgePhoto().ImagePath;
 	PhotoImage->OnLoaded();
-	PhotoImage->Anchors = FVector4(1, 1, 1, 1);
-	PhotoImage->Offsets = FVector4(-28, -74, 300, 188);
-	PhotoImage->AlignmentX = 1;
-	PhotoImage->AlignmentY = 1;
+	PhotoImage->Anchors = FVector4(0, 0, 1, 1);
+	PhotoImage->Offsets = FVector4(0, 0, 0, 0);
+	PhotoImage->SetThumbnailSize(FVector2(300.0f, 188.0f));
 	PhotoImage->Visibility = static_cast<int32>(EUIVisibility::Hidden);
 	Canvas->AddChild(PhotoImage);
 
@@ -531,6 +677,8 @@ void APhotoPuzzlePlayerController::EndPlay()
 		PhotoModifier->CancelCapture();
 	PendingCapture.reset();
 	bCapturePending = false;
+	bBackdropCapturePending = false;
+	++CaptureGeneration;
 	ClearPreviews();
 	PhotoPolicy.reset();
 	if (PhotoHUD)
@@ -538,6 +686,7 @@ void APhotoPuzzlePlayerController::EndPlay()
 	RewindSamples.Reset();
 	RewindEvents.Reset();
 	CapturedTexture.reset();
+	BackdropTexture.reset();
 	Super::EndPlay();
 }
 
@@ -638,6 +787,8 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	Capture->WorldVolume = Volume;
 	Capture->PhotoVolume = ToLocalVolume(Volume, AnchorMatrix);
 	Capture->PhotoToClip = AnchorMatrix * CroppedViewProjection;
+	const FVector LocalForward = WorldToAnchor.TransformVector(View.ViewForward).GetSafeNormal();
+	Capture->BackdropMesh = BuildPhotoBackdropMeshData(Capture->PhotoToClip, LocalForward, FarDepth);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;
 	PendingCapture = std::move(Capture);
@@ -675,12 +826,16 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	if (PhotoImage)
 	{
 		PhotoImage->SetTexture(Capture->Texture.get());
-		PhotoImage->Offsets.Z = 300.0f * std::min(1.0f, static_cast<float>(Capture->Width) / Capture->Height);
-		PhotoImage->Offsets.W = PhotoImage->Offsets.Z * Capture->Height / Capture->Width;
+		const float ThumbW = 300.0f * std::min(1.0f, static_cast<float>(Capture->Width) / Capture->Height);
+		const float ThumbH = ThumbW * Capture->Height / Capture->Width;
+		PhotoImage->SetThumbnailSize(FVector2(ThumbW, ThumbH));
 	}
 	CapturedTexture = std::move(Capture->Texture);
+	BackdropTexture = CapturedTexture;
+	++CaptureGeneration;
 	VolumeInPhoto = Capture->PhotoVolume;
 	PhotoToClip = Capture->PhotoToClip;
+	PhotoBackdropMesh = std::move(Capture->BackdropMesh);
 	PhotoPieces = std::move(Capture->Pieces);
 	if (PhotoImage)
 		PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
@@ -692,6 +847,21 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
 	if (PhotoFrame)
 		PhotoFrame->TriggerShutter();
+
+	// 촬영 볼륨 안의 메시들이 방금 잘려 제거된 직후, 배경판 전용 텍스처를 1프레임 뒤 한 번 더 캡처한다.
+	// UI(셔터)는 3D 캡처 이후에 그려지므로 촬영된 오브젝트가 빠진 순수 배경만 깨끗하게 찍힌다.
+	if (Changes.Num() > 0 && PhotoModifier.IsValid())
+	{
+		bBackdropCapturePending = true;
+		const uint32 Gen = CaptureGeneration;
+		const float Aspect = PhotoFrame ? PhotoFrame->FilmAspect : FPhotoCameraState::FilmAspect;
+		PhotoModifier->RequestPuzzleCapture(Aspect, [this, Gen](UTexture2D* Texture, const FSceneView&, const FPhotoFrame&) {
+			bBackdropCapturePending = false;
+			TSharedPtr<UTexture2D> CleanBackdrop(Texture);
+			if (CleanBackdrop && Gen == CaptureGeneration)
+				BackdropTexture = std::move(CleanBackdrop);
+		});
+	}
 	KRS_LOG(Info, "[PhotoPuzzle] Captured {} pieces and cut {} sources", PhotoPieces.Num(), Changes.Num());
 }
 
@@ -756,11 +926,12 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 {
 	FMinimalViewInfo View;
 	Character.CalcCamera(0.0f, View);
-	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr, PlacementAngleSnap);
+	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr, PlacementAngleSnap, PhotoRollAngle);
+	PlacementAnchor = Anchor;
 	PlacementVolume = ToLocalVolume(VolumeInPhoto, Anchor.GetLocalMatrix().Inverse());
 
 	// 겹치는 물체는 배치를 막지 않는다 (놓을 때 잘라내거나 겹친다)
-	bCanPlace = !PhotoPieces.IsEmpty();
+	bCanPlace = !PhotoPieces.IsEmpty() || (CapturedTexture != nullptr && !PhotoBackdropMesh.Vertices.IsEmpty());
 	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
 	{
 		const FTransform Box = PlaceBox(PhotoPieces[Index].BoxInPhoto, Anchor);
@@ -828,9 +999,28 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		return;
 	}
 
+	// 찍었을 때의 순수 배경을 Far 평면 배경판으로 월드에 남긴다 (충돌 없음, Rewind 시 자동 제거)
+	TSharedPtr<UTexture2D> BgTex = BackdropTexture ? BackdropTexture : CapturedTexture;
+	if (BgTex && !PhotoBackdropMesh.Vertices.IsEmpty())
+	{
+		if (auto* Backdrop = World.SpawnActor<APhotoPuzzleBackdrop>())
+		{
+			if (USceneComponent* Root = Backdrop->GetRootComponent())
+				Root->SetTransform(PlacementAnchor);
+			if (Backdrop->InitializeBackdrop(PhotoBackdropMesh, std::move(BgTex)))
+				Spawned.Add(Backdrop);
+			else
+				World.DestroyActor(Backdrop);
+		}
+	}
+
 	PushPhotoEvent(std::move(Spawned), std::move(CutTargets));
 	bPhotoUsed = true;
-	bPhotoHeld = false;
+	HoldState = EPhotoHoldState::None;
+	AimBlendAlpha = 0.0f;
+	PhotoRollAngle = 0.0f;
+	bPlaceHolding = false;
+	PlaceHoldTime = 0.0f;
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces and cut {} targets", PhotoPieces.Num(), CutCount);
 }
 
@@ -860,11 +1050,13 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.Pieces = PhotoPieces;
 	Ev.Volume = VolumeInPhoto;
 	Ev.PhotoToClip = PhotoToClip;
+	Ev.BackdropMesh = PhotoBackdropMesh;
 	Ev.Texture = CapturedTexture;
+	Ev.BackdropTexture = BackdropTexture;
 	if (PhotoImage)
-		Ev.ImageSize = FVector2(PhotoImage->Offsets.Z, PhotoImage->Offsets.W);
+		Ev.ImageSize = PhotoImage->GetThumbnailSize();
 	Ev.Status = CaptureStatus;
-	Ev.bHeld = bPhotoHeld;
+	Ev.bHeld = IsPhotoHeld();
 	Ev.bUsed = bPhotoUsed;
 }
 
@@ -880,11 +1072,19 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev)
 
 	VolumeInPhoto = Ev.Volume;
 	PhotoToClip = Ev.PhotoToClip;
+	PhotoBackdropMesh = Ev.BackdropMesh;
 	PlacementStatus.clear();
 	PhotoPieces = Ev.Pieces;
 	CapturedTexture = Ev.Texture;
+	BackdropTexture = Ev.BackdropTexture ? Ev.BackdropTexture : Ev.Texture;
+	++CaptureGeneration;
+	bBackdropCapturePending = false;
 	CaptureStatus = Ev.Status;
-	bPhotoHeld = Ev.bHeld;
+	HoldState = Ev.bHeld ? EPhotoHoldState::Ready : EPhotoHoldState::None;
+	AimBlendAlpha = 0.0f;
+	PhotoRollAngle = 0.0f;
+	bPlaceHolding = false;
+	PlaceHoldTime = 0.0f;
 	bPhotoUsed = Ev.bUsed;
 	bPhotoPreviewDirty = true;
 
@@ -893,16 +1093,14 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev)
 		if (CapturedTexture)
 		{
 			PhotoImage->SetTexture(CapturedTexture.get());
-			PhotoImage->Offsets.Z = Ev.ImageSize.X;
-			PhotoImage->Offsets.W = Ev.ImageSize.Y;
+			PhotoImage->SetThumbnailSize(Ev.ImageSize);
 			PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
 		}
 		else
 		{
 			PhotoImage->TexturePath = GetBridgePhoto().ImagePath;
 			PhotoImage->OnLoaded();
-			PhotoImage->Offsets.Z = 300.0f;
-			PhotoImage->Offsets.W = 188.0f;
+			PhotoImage->SetThumbnailSize(FVector2(300.0f, 188.0f));
 			PhotoImage->SetMeshOverlay({}, FMatrix());
 		}
 	}
@@ -1078,6 +1276,11 @@ void APhotoPuzzlePlayerController::ResetFrameInput()
 	Super::ResetFrameInput();
 	if (bRewinding && !bAutoRewind && !IsKeyDown(static_cast<int32>(EKeyCode::R)))
 		StopRewind();
+	if (bPlaceHolding && !IsKeyDown(static_cast<int32>(EKeyCode::LButton)))
+	{
+		bPlaceHolding = false;
+		PlaceHoldTime = 0.0f;
+	}
 }
 
 void APhotoPuzzlePlayerController::Tick(float DeltaTime)
@@ -1090,6 +1293,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
 	if (bRewinding && Character)
 	{
+		bPlaceHolding = false;
+		PlaceHoldTime = 0.0f;
 		for (UStaticMeshComponent* Preview : PlacementPreviews)
 			Preview->SetVisibility(false);
 		TickRewind(*Character, DeltaTime);
@@ -1098,7 +1303,40 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	if (Character)
 		RecordRewindSample(*Character, DeltaTime);
 
-	const bool bPreviewVisible = bPhotoHeld && Character;
+	// Ready(오른쪽 아래) <-> Aiming(중앙 카메라 영역) 보간
+	constexpr float AimTransitionDuration = 0.16f;
+	const float TargetAimAlpha = IsPhotoAiming() ? 1.0f : 0.0f;
+	const float BlendStep = DeltaTime / AimTransitionDuration;
+	if (AimBlendAlpha < TargetAimAlpha)
+		AimBlendAlpha = std::min(TargetAimAlpha, AimBlendAlpha + BlendStep);
+	else if (AimBlendAlpha > TargetAimAlpha)
+		AimBlendAlpha = std::max(TargetAimAlpha, AimBlendAlpha - BlendStep);
+
+	// Aiming 상태에서 좌클릭 길게 눌러 배치
+	if (bPlaceHolding)
+	{
+		if (!IsPhotoAiming() || !Character || !IsKeyDown(static_cast<int32>(EKeyCode::LButton)))
+		{
+			bPlaceHolding = false;
+			PlaceHoldTime = 0.0f;
+		}
+		else
+		{
+			PlaceHoldTime += DeltaTime;
+			const float RequiredDuration = std::max(PlaceHoldDuration, 0.05f);
+			if (PlaceHoldTime >= RequiredDuration)
+			{
+				bPlaceHolding = false;
+				PlaceHoldTime = 0.0f;
+				PlacementStatus.clear();
+				UpdatePlacement(*Character);
+				if (bCanPlace)
+					PlacePhoto();
+			}
+		}
+	}
+
+	const bool bPreviewVisible = IsPhotoAiming() && Character;
 	if (bPreviewVisible)
 		UpdatePlacement(*Character);
 	for (UStaticMeshComponent* Preview : PlacementPreviews)
@@ -1106,24 +1344,41 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	if (!PhotoHUD)
 		return;
 
-	PhotoFrame->Visibility = static_cast<int32>(bPhotoHeld ? EUIVisibility::Hidden : EUIVisibility::HitTestInvisible);
-	PhotoImage->Visibility = static_cast<int32>(bPhotoHeld ? EUIVisibility::HitTestInvisible : EUIVisibility::Hidden);
+	const bool bHeld = IsPhotoHeld();
+	const bool bAiming = IsPhotoAiming();
+	PhotoFrame->Visibility = static_cast<int32>(bHeld ? EUIVisibility::Hidden : EUIVisibility::HitTestInvisible);
+	PhotoImage->Visibility = static_cast<int32>(bHeld ? EUIVisibility::HitTestInvisible : EUIVisibility::Hidden);
+	const float HoldProgress = bPlaceHolding ? std::clamp(PlaceHoldTime / std::max(PlaceHoldDuration, 0.05f), 0.0f, 1.0f) : 0.0f;
+	PhotoImage->SetPlacementVisual(AimBlendAlpha, PhotoRollAngle, HoldProgress);
+
 	if (bCapturePending)
 		PhotoPrompt->SetText("Taking photo...");
 	else if (bPhotoUsed)
 		PhotoPrompt->SetText("Cross to the exit     F  Take another photo     Hold R  Rewind");
-	else if (bPhotoHeld && PhotoPieces.IsEmpty())
+	else if (bHeld && PhotoPieces.IsEmpty() && (!CapturedTexture || PhotoBackdropMesh.Vertices.IsEmpty()))
 		PhotoPrompt->SetText("No captured geometry     E  Put photo away");
-	else if (bPhotoHeld && !PlacementStatus.empty())
+	else if (bHeld && !PlacementStatus.empty())
 		PhotoPrompt->SetText(PlacementStatus + "     E  Put photo away");
-	else if (bPhotoHeld && bCanPlace)
-		PhotoPrompt->SetText("Left click  Place photo     G  Show capture mesh     E  Put photo away");
-	else if (bPhotoHeld)
-		PhotoPrompt->SetText("Placement blocked     G  Show capture mesh     E  Put photo away");
+	else if (bAiming && bCanPlace)
+		PhotoPrompt->SetText("Hold left click  Place photo     Wheel  Rotate     Right click  Lower     G  Mesh     E  Put away");
+	else if (bAiming)
+		PhotoPrompt->SetText("Placement blocked     Wheel  Rotate     Right click  Lower     G  Mesh     E  Put away");
+	else if (bHeld)
+		PhotoPrompt->SetText("Left click  Bring photo to camera     G  Show capture mesh     E  Put photo away");
 	else if (!CaptureStatus.empty())
 		PhotoPrompt->SetText(CaptureStatus + "     F  Take photo     E  Hold photo     H  Change aspect     Hold R  Rewind");
 	else
 		PhotoPrompt->SetText("Turn around to see the photo platform     F  Take photo     E  Hold photo     H  Change aspect     Hold R  Rewind");
+}
+
+void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
+{
+	Super::InputAxis(Axis, Delta);
+	if (Axis == EGameInputAxis::MouseWheel && Delta != 0.0f && IsPhotoAiming() && !bRewinding && !GetWorld()->IsPaused())
+	{
+		constexpr float WheelNotch = 120.0f;
+		PhotoRollAngle += (Delta / WheelNotch) * PhotoRotateStepDeg;
+	}
 }
 
 void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition)
@@ -1141,18 +1396,26 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		return;
 	}
 
+	if (Key == static_cast<int32>(EKeyCode::LButton) && bReleased)
+	{
+		bPlaceHolding = false;
+		PlaceHoldTime = 0.0f;
+		return;
+	}
+
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
 	if (!bPressed || !Character || GetWorld()->IsPaused() || bRewinding)
 		return;
 
+	const bool bHeld = IsPhotoHeld();
 	if (Key == static_cast<int32>(EKeyCode::Space))
 		Character->Jump();
-	else if (Key == static_cast<int32>(EKeyCode::G) && bPhotoHeld && CapturedTexture && PhotoImage)
+	else if (Key == static_cast<int32>(EKeyCode::G) && bHeld && CapturedTexture && PhotoImage)
 		PhotoImage->ToggleMeshOverlay();
-	else if (Key == static_cast<int32>(EKeyCode::H) && !bPhotoHeld && !bCapturePending && PhotoFrame)
+	else if (Key == static_cast<int32>(EKeyCode::H) && !bHeld && !bCapturePending && PhotoFrame)
 		PhotoFrame->FilmAspect = PhotoFrame->FilmAspect == FPhotoCameraState::FilmAspect ?
 			FPhotoCameraState::HalfFrameAspect : FPhotoCameraState::FilmAspect;
-	else if (Key == static_cast<int32>(EKeyCode::F) && !bPhotoHeld && !bCapturePending)
+	else if (Key == static_cast<int32>(EKeyCode::F) && !bHeld && !bCapturePending && !bBackdropCapturePending)
 	{
 		auto* CameraManager = GetCameraManager();
 		// 셔터 연출이 남아 있으면 끝날 때까지 재촬영하지 않는다
@@ -1171,22 +1434,54 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 			OnPhotoCaptured(Texture, View, Frame);
 		});
 	}
-	else if (Key == static_cast<int32>(EKeyCode::E) && !bPhotoUsed && !bCapturePending)
+	else if (Key == static_cast<int32>(EKeyCode::E) && !bPhotoUsed && !bCapturePending && !bBackdropCapturePending)
 	{
 		PlacementStatus.clear();
-		bPhotoHeld = !bPhotoHeld;
-		if (bPhotoHeld && bPhotoPreviewDirty)
+		bPlaceHolding = false;
+		PlaceHoldTime = 0.0f;
+		PhotoRollAngle = 0.0f;
+		if (bHeld)
 		{
-			RebuildPreviews();
-			bPhotoPreviewDirty = false;
+			HoldState = EPhotoHoldState::None;
+			AimBlendAlpha = 0.0f;
+		}
+		else
+		{
+			HoldState = EPhotoHoldState::Ready;
+			AimBlendAlpha = 0.0f;
+			if (bPhotoPreviewDirty)
+			{
+				RebuildPreviews();
+				bPhotoPreviewDirty = false;
+			}
 		}
 	}
-	else if (Key == static_cast<int32>(EKeyCode::LButton) && bPhotoHeld)
+	else if (Key == static_cast<int32>(EKeyCode::LButton) && bHeld)
 	{
 		PlacementStatus.clear();
-		UpdatePlacement(*Character);
-		if (bCanPlace)
-			PlacePhoto();
+		if (HoldState == EPhotoHoldState::Ready)
+		{
+			HoldState = EPhotoHoldState::Aiming;
+			bPlaceHolding = false;
+			PlaceHoldTime = 0.0f;
+			if (bPhotoPreviewDirty)
+			{
+				RebuildPreviews();
+				bPhotoPreviewDirty = false;
+			}
+		}
+		else if (HoldState == EPhotoHoldState::Aiming)
+		{
+			bPlaceHolding = true;
+			PlaceHoldTime = 0.0f;
+		}
+	}
+	else if (Key == static_cast<int32>(EKeyCode::RButton) && HoldState == EPhotoHoldState::Aiming)
+	{
+		HoldState = EPhotoHoldState::Ready;
+		bPlaceHolding = false;
+		PlaceHoldTime = 0.0f;
+		PhotoRollAngle = 0.0f;
 	}
 }
 
@@ -1446,6 +1741,55 @@ void APhotoPuzzlePlatform::EndPlay()
 		DebugShellMaterial.reset();
 	}
 	Super::EndPlay();
+}
+
+APhotoPuzzleBackdrop::APhotoPuzzleBackdrop()
+{
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>("BackdropMesh");
+	SetRootComponent(Mesh);
+	Mesh->SetCollisionProfileName(FName("NoCollision"));
+	Mesh->bCastShadow = false;
+
+	auto* Protection = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
+	Protection->bShowProtectedLook = false;
+}
+
+APhotoPuzzleBackdrop::~APhotoPuzzleBackdrop() = default;
+
+void APhotoPuzzleBackdrop::EndPlay()
+{
+	if (Mesh)
+		Mesh->SetStaticMesh(nullptr);
+	BackdropMesh.reset();
+	BackdropTexture.reset();
+	BackdropMaterial = nullptr;
+	Super::EndPlay();
+}
+
+bool APhotoPuzzleBackdrop::InitializeBackdrop(const FStaticMeshData& MeshData, TSharedPtr<UTexture2D> InTexture)
+{
+	if (!Mesh || !InTexture || MeshData.Vertices.IsEmpty() || MeshData.Indices.IsEmpty())
+		return false;
+
+	BackdropMaterial = MakePhotoMaterial(FVector4(1.0f, 1.0f, 1.0f, 1.0f), EMaterialBlendMode::Opaque);
+	if (!BackdropMaterial)
+		return false;
+	BackdropMaterial->SetBaseColorTexture(InTexture.get());
+	BackdropMaterial->SamplerState = ESamplerState::LinearClamp;
+	BackdropMaterial->bTwoSided = false;
+	BackdropMaterial->bInverseToneMap = true;
+	BackdropMaterial->SyncLegacyStates();
+
+	TArray<UMaterial*> Materials;
+	Materials.Add(BackdropMaterial);
+	BackdropMesh = MakePhotoMesh(this, MeshData, Materials, INDEX_NONE);
+	if (!BackdropMesh)
+		return false;
+
+	BackdropTexture = std::move(InTexture);
+	Mesh->SetStaticMesh(BackdropMesh.get());
+	Mesh->SetMaterial(0, BackdropMaterial);
+	return true;
 }
 
 APhotoPuzzleExit::APhotoPuzzleExit()
