@@ -64,9 +64,9 @@ public:
 	void AdjustZoom(float DeltaMm);
 	// 셔터를 끊는다. 실제 저장은 FPhotoCapture가 다음 화면에서 한다
 	void TriggerShutter();
-	void RequestPuzzleCapture(FPhotoCapture::FOnPhotoReady OnReady)
+	void RequestPuzzleCapture(float FrameAspect, FPhotoCapture::FOnPhotoReady OnReady)
 	{
-		Capture.Request(FPhotoCameraState::FrameHeightOnScreen, FPhotoCameraState::FilmAspect, std::move(OnReady));
+		Capture.Request(FPhotoCameraState::FrameHeightOnScreen, FrameAspect, std::move(OnReady));
 	}
 	void CancelCapture() { Capture.Cancel(); }
 	void ExecutePendingCapture(FTexture2D* FinalColor, const FSceneView& View) { Capture.ExecutePending(FinalColor, View); }

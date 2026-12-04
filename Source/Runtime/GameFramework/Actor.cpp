@@ -388,7 +388,7 @@ bool AActor::Destroy()
 	return World->DestroyActor(this);
 }
 
-UActorComponent* AActor::AddComponent(UClass* ComponentClass, FName Name)
+UActorComponent* AActor::AddComponent(UClass* ComponentClass, FName Name, bool bRegister)
 {
 	if (!ComponentClass || !ComponentClass->IsChildOf(UActorComponent::StaticClass()))
 	{
@@ -416,7 +416,8 @@ UActorComponent* AActor::AddComponent(UClass* ComponentClass, FName Name)
 
 	NewComponent->SetOwner(this);
 	Components.Add(NewComponent);
-	NewComponent->RegisterComponent();
+	if (bRegister)
+		NewComponent->RegisterComponent();
 
 	return NewComponent;
 }

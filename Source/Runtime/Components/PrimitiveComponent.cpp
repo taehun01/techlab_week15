@@ -364,11 +364,26 @@ bool UPrimitiveComponent::ShouldCreatePhysicsState() const
 	return Setup && Setup->HasCollisionGeometry() && CanHavePhysicsBody();
 }
 
+bool UPrimitiveComponent::PrepareDetachedPhysicsState()
+{
+	UWorld* World = GetOwner() ? GetOwner()->GetWorld() : nullptr;
+	FPhysScene* Scene = World && World->IsPhysicsActive() ? World->GetPhysicsScene() : nullptr;
+	if (IsRegistered() || !Scene || BodyInstance.IsValidBodyInstance())
+		return false;
+
+	bHasPreparedBody = BodyInstance.InitBody(GetBodySetup(), GetPhysicsBodyTransform(), this, *Scene, false);
+	return bHasPreparedBody;
+}
+
 bool UPrimitiveComponent::OnCreatePhysicsState()
 {
 	ApplyDefaultCollision();
 	FPhysScene* Scene = GetWorld()->GetPhysicsScene();
-	if (!Scene || !BodyInstance.RecreateBody(GetBodySetup(), GetPhysicsBodyTransform(), this, *Scene))
+	const bool bCreated = bHasPreparedBody
+		? BodyInstance.IsInScene()
+		: Scene && BodyInstance.RecreateBody(GetBodySetup(), GetPhysicsBodyTransform(), this, *Scene);
+	bHasPreparedBody = false;
+	if (!bCreated)
 	{
 		KRS_LOG(Error, "[Physics] {}: body creation failed; check shared collision geometry, scale and material.", GetName());
 		return false;
