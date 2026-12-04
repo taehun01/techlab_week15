@@ -73,7 +73,13 @@ class UPhotoPuzzleFrame : public UWidget
 public:
 	UPhotoPuzzleFrame();
 	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void TriggerShutter();
+	void UpdateShutter(float DeltaTime);
+	bool IsShutterPlaying() const;
 	float FilmAspect;
+
+private:
+	float ShutterElapsed = -1.0f;
 };
 
 UCLASS()

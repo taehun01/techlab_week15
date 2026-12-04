@@ -306,9 +306,36 @@ struct APhotoPuzzlePlayerController::FPendingCapture
 	uint32 Height = 0;
 };
 
+namespace
+{
+	constexpr float ShutterCloseDuration = 0.16f;
+	constexpr float ShutterHoldDuration = 0.08f;
+	constexpr float ShutterOpenDuration = 0.24f;
+	constexpr float ShutterTotalDuration = ShutterCloseDuration + ShutterHoldDuration + ShutterOpenDuration;
+}
+
 UPhotoPuzzleFrame::UPhotoPuzzleFrame()
 	: FilmAspect(FPhotoCameraState::FilmAspect)
 {
+}
+
+void UPhotoPuzzleFrame::TriggerShutter()
+{
+	ShutterElapsed = 0.0f;
+}
+
+void UPhotoPuzzleFrame::UpdateShutter(float DeltaTime)
+{
+	if (ShutterElapsed < 0.0f)
+		return;
+	ShutterElapsed += DeltaTime;
+	if (ShutterElapsed >= ShutterTotalDuration)
+		ShutterElapsed = -1.0f;
+}
+
+bool UPhotoPuzzleFrame::IsShutterPlaying() const
+{
+	return ShutterElapsed >= 0.0f && ShutterElapsed < ShutterTotalDuration;
 }
 
 void UPhotoPuzzleFrame::Paint(FUIDrawList& DrawList, float ParentOpacity) const
@@ -322,6 +349,46 @@ void UPhotoPuzzleFrame::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 	const float Top = CachedRect.Y + Frame.Y;
 	const float Right = Left + Frame.Width;
 	const float Bottom = Top + Frame.Height;
+
+	if (IsShutterPlaying())
+	{
+		float Coverage = 0.0f;
+		if (ShutterElapsed < ShutterCloseDuration)
+		{
+			const float T = std::clamp(ShutterElapsed / ShutterCloseDuration, 0.0f, 1.0f);
+			Coverage = T * T; // 빠르게 내려오며 닫힘 (Ease-In)
+		}
+		else if (ShutterElapsed < ShutterCloseDuration + ShutterHoldDuration)
+		{
+			Coverage = 1.0f;
+		}
+		else
+		{
+			const float T = std::clamp((ShutterElapsed - ShutterCloseDuration - ShutterHoldDuration) / ShutterOpenDuration, 0.0f, 1.0f);
+			const float Inv = 1.0f - T;
+			Coverage = Inv * Inv; // 부드럽게 올라가며 열림 (Ease-Out)
+		}
+
+		const float BladeHeight = Frame.Height * 0.5f * Coverage;
+		if (BladeHeight > 0.5f)
+		{
+			const FLinearColor CurtainColor(0.03f, 0.03f, 0.035f, 0.98f * ParentOpacity);
+			const float FrameWidth = static_cast<float>(Frame.Width);
+			// 위·아래 셔터 블레이드가 중앙으로 동시에 닫혔다가 다시 열림
+			DrawList.AddRect({ Left, Top, FrameWidth, BladeHeight }, CurtainColor);
+			DrawList.AddRect({ Left, Bottom - BladeHeight, FrameWidth, BladeHeight }, CurtainColor);
+
+			if (Coverage < 0.999f)
+			{
+				const FLinearColor EdgeColor(0.35f, 0.35f, 0.38f, 0.9f * ParentOpacity);
+				const float TopEdgeY = Top + BladeHeight;
+				const float BottomEdgeY = Bottom - BladeHeight;
+				DrawList.AddLine(FVector2(Left, TopEdgeY), FVector2(Right, TopEdgeY), 2.0f, EdgeColor);
+				DrawList.AddLine(FVector2(Left, BottomEdgeY), FVector2(Right, BottomEdgeY), 2.0f, EdgeColor);
+			}
+		}
+	}
+
 	const FLinearColor Color(1.0f, 1.0f, 1.0f, 0.65f * ParentOpacity);
 	DrawList.AddLine(FVector2(Left, Top), FVector2(Right, Top), 2.0f, Color);
 	DrawList.AddLine(FVector2(Right, Top), FVector2(Right, Bottom), 2.0f, Color);
@@ -620,6 +687,11 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	bPhotoUsed = false;
 	bPhotoPreviewDirty = true;
 	CaptureStatus = PhotoPieces.IsEmpty() ? "Photo captured (no geometry)" : "Photo captured";
+
+	// 셔터 연출: 촬영 영역에 셔터 커튼을 내렸다가 올린다.
+	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
+	if (PhotoFrame)
+		PhotoFrame->TriggerShutter();
 	KRS_LOG(Info, "[PhotoPuzzle] Captured {} pieces and cut {} sources", PhotoPieces.Num(), Changes.Num());
 }
 
@@ -1013,6 +1085,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (PendingCapture)
 		FinishPhotoCapture();
+	if (PhotoFrame)
+		PhotoFrame->UpdateShutter(DeltaTime);
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
 	if (bRewinding && Character)
 	{
@@ -1081,7 +1155,9 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	else if (Key == static_cast<int32>(EKeyCode::F) && !bPhotoHeld && !bCapturePending)
 	{
 		auto* CameraManager = GetCameraManager();
-		if (!CameraManager || CameraManager->GetViewTarget().Target.Get() != Character || CameraManager->IsBlending())
+		// 셔터 연출이 남아 있으면 끝날 때까지 재촬영하지 않는다
+		if (!CameraManager || CameraManager->GetViewTarget().Target.Get() != Character || CameraManager->IsBlending() ||
+			(PhotoFrame && PhotoFrame->IsShutterPlaying()))
 			return;
 		if (!PhotoModifier.IsValid())
 		{
