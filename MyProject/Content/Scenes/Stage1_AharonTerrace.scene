@@ -91,6 +91,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 1,
@@ -160,6 +161,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -229,6 +231,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -298,6 +301,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -367,6 +371,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.88,
@@ -436,6 +441,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.88,
@@ -505,6 +511,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -574,6 +581,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -643,6 +651,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -711,6 +720,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.28,
@@ -779,6 +789,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -847,6 +858,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.16,
@@ -915,6 +927,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.28,
@@ -983,6 +996,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -1007,147 +1021,12 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.98,
                       "Y": 0.72,
                       "Z": 0.2,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z1_GrassFloorL1",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 175,
-                    "Y": -215,
-                    "Z": 0
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 35,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.9,
-                    "Y": 0.9,
-                    "Z": 0.85
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.28,
-                      "Y": 0.68,
-                      "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z1_GrassFloorL2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 245,
-                    "Y": -245,
-                    "Z": 0
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -15,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.7,
-                    "Y": 0.7,
-                    "Z": 0.85
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.22,
-                      "Y": 0.58,
-                      "Z": 0.16,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -1211,6 +1090,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.16,
@@ -1279,79 +1159,12 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.28,
                       "Y": 0.68,
                       "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z1_GrassR2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 75,
-                    "Y": 285,
-                    "Z": 38
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 65,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.8,
-                    "Y": 0.8,
-                    "Z": 1
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.22,
-                      "Y": 0.58,
-                      "Z": 0.16,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -1415,6 +1228,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -1439,6 +1253,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.92,
@@ -1464,7 +1279,7 @@
         },
         {
           "Class": "AStaticMeshActor",
-          "Name": "Z1_PalmTerraceL",
+          "Name": "Z1_PalmL",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
           "Components": [
@@ -1507,6 +1322,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.2,
@@ -1531,6 +1347,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.42,
@@ -1684,6 +1501,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 1,
@@ -1753,144 +1571,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.93,
-                      "Y": 0.93,
-                      "Z": 0.91,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "APhotoPuzzlePlatform",
-          "Name": "Z2_RightPillarFront",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
-          "Components": [
-            {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
-              "Parent": "",
-              "Properties": {
-                "Transform": {
-                  "Location": {
-                    "X": 430,
-                    "Y": 335,
-                    "Z": 165
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 0,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.5,
-                    "Y": 0.4,
-                    "Z": 3.3
-                  }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
-                "StaticMesh": "Cube"
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.93,
-                      "Y": 0.93,
-                      "Z": 0.91,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "APhotoPuzzlePlatform",
-          "Name": "Z2_RightPillarBack",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
-          "Components": [
-            {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
-              "Parent": "",
-              "Properties": {
-                "Transform": {
-                  "Location": {
-                    "X": 1060,
-                    "Y": 335,
-                    "Z": 165
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 0,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.5,
-                    "Y": 0.4,
-                    "Z": 3.3
-                  }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
-                "StaticMesh": "Cube"
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -1960,6 +1641,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -2029,6 +1711,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -2054,6 +1737,90 @@
         },
         {
           "Class": "AStaticMeshActor",
+          "Name": "Z2_HeroGlassBlock",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 750,
+                    "Y": 340,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1.15
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "Z2_HeroGramophone",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Gramophone/Gramophone_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 760,
+                    "Y": -220,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 35,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
           "Name": "Z2_AtelierChair",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
@@ -2069,7 +1836,7 @@
                 "Transform": {
                   "Location": {
                     "X": 640,
-                    "Y": 235,
+                    "Y": 205,
                     "Z": 0
                   },
                   "Rotation": {
@@ -2097,6 +1864,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.78,
@@ -2121,6 +1889,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.52,
@@ -2161,7 +1930,7 @@
                 "Transform": {
                   "Location": {
                     "X": 525,
-                    "Y": 245,
+                    "Y": 215,
                     "Z": 0
                   },
                   "Rotation": {
@@ -2203,7 +1972,7 @@
                 "Transform": {
                   "Location": {
                     "X": 525,
-                    "Y": 245,
+                    "Y": 215,
                     "Z": 72
                   },
                   "Rotation": {
@@ -2245,7 +2014,7 @@
                 "Transform": {
                   "Location": {
                     "X": 755,
-                    "Y": 250,
+                    "Y": 215,
                     "Z": 0
                   },
                   "Rotation": {
@@ -2257,48 +2026,6 @@
                     "X": 0.9,
                     "Y": 0.9,
                     "Z": 0.55
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z2_WallLamp",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_WallLamp_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 530,
-                    "Y": 305,
-                    "Z": 245
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -90,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 1,
-                    "Y": 1,
-                    "Z": 1
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -2356,48 +2083,6 @@
         },
         {
           "Class": "AStaticMeshActor",
-          "Name": "Z2_ShelfBooks",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Books_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 510,
-                    "Y": -270,
-                    "Z": 110
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 10,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.9,
-                    "Y": 0.9,
-                    "Z": 0.9
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
           "Name": "Z2_PottedPlant1",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
@@ -2413,7 +2098,7 @@
                 "Transform": {
                   "Location": {
                     "X": 455,
-                    "Y": 255,
+                    "Y": 245,
                     "Z": 0
                   },
                   "Rotation": {
@@ -2425,48 +2110,6 @@
                     "X": 1.1,
                     "Y": 1.1,
                     "Z": 1.1
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z2_SmallPlant1",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_SmallPlant_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 845,
-                    "Y": -270,
-                    "Z": 0
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -20,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 1,
-                    "Y": 1,
-                    "Z": 1
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -2496,7 +2139,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 910,
+                    "X": 930,
                     "Y": -270,
                     "Z": 0
                   },
@@ -2525,79 +2168,12 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.28,
                       "Y": 0.68,
                       "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z2_GrassEdge2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 1020,
-                    "Y": -240,
-                    "Z": 0
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -40,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.75,
-                    "Y": 0.75,
-                    "Z": 0.9
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.22,
-                      "Y": 0.58,
-                      "Z": 0.16,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -2670,7 +2246,7 @@
               "Roll": 0
             },
             "CaptureFOV": 60,
-            "CaptureMaxDepth": 1400
+            "CaptureMaxDepth": 1500
           },
           "Components": [
             {
@@ -2715,7 +2291,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 2100,
+                    "X": 1975,
                     "Y": 0,
                     "Z": 65
                   },
@@ -2725,7 +2301,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 7,
+                    "X": 7.5,
                     "Y": 7,
                     "Z": 0.7
                   }
@@ -2746,6 +2322,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 1,
@@ -2784,7 +2361,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 2100,
+                    "X": 1975,
                     "Y": -320,
                     "Z": 130
                   },
@@ -2794,7 +2371,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 7,
+                    "X": 7.5,
                     "Y": 0.6,
                     "Z": 0.6
                   }
@@ -2815,6 +2392,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -2853,7 +2431,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 2100,
+                    "X": 1975,
                     "Y": 320,
                     "Z": 130
                   },
@@ -2863,7 +2441,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 7,
+                    "X": 7.5,
                     "Y": 0.6,
                     "Z": 0.6
                   }
@@ -2884,6 +2462,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -2922,7 +2501,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 2440,
+                    "X": 2330,
                     "Y": 0,
                     "Z": 250
                   },
@@ -2953,6 +2532,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.88,
@@ -2978,6 +2558,48 @@
         },
         {
           "Class": "AStaticMeshActor",
+          "Name": "Z3_HeroArchWall",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 1980,
+                    "Y": 335,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
           "Name": "Z3_PalmTall",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
@@ -2992,7 +2614,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 2300,
+                    "X": 2180,
                     "Y": -285,
                     "Z": 160
                   },
@@ -3021,6 +2643,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.42,
@@ -3045,6 +2668,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.2,
@@ -3084,7 +2708,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 1890,
+                    "X": 1750,
                     "Y": -290,
                     "Z": 160
                   },
@@ -3113,6 +2737,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.2,
@@ -3137,6 +2762,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.42,
@@ -3176,7 +2802,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 2000,
+                    "X": 1870,
                     "Y": -310,
                     "Z": 158
                   },
@@ -3205,74 +2831,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.16,
-                      "Y": 0.48,
-                      "Z": 0.15,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_BushL2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushLarge_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 2170,
-                    "Y": -310,
-                    "Z": 158
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -45,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.65,
-                    "Y": 0.65,
-                    "Z": 0.75
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.16,
@@ -3312,7 +2871,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 2070,
+                    "X": 1940,
                     "Y": -250,
                     "Z": 100
                   },
@@ -3341,79 +2900,12 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.28,
                       "Y": 0.68,
                       "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_GrassL2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 2260,
-                    "Y": -220,
-                    "Z": 100
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -15,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.85,
-                    "Y": 0.85,
-                    "Z": 0.95
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.22,
-                      "Y": 0.58,
-                      "Z": 0.16,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -3448,7 +2940,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 2090,
+                    "X": 1960,
                     "Y": -295,
                     "Z": 158
                   },
@@ -3477,6 +2969,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -3501,399 +2994,12 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.92,
                       "Y": 0.34,
                       "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_FlowerL2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_FlowerYellow_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 2220,
-                    "Y": -295,
-                    "Z": 158
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -10,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 1.2,
-                    "Y": 1.2,
-                    "Z": 1.2
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.22,
-                      "Y": 0.58,
-                      "Z": 0.16,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                },
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.98,
-                      "Y": 0.72,
-                      "Z": 0.2,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_BushR1",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 1930,
-                    "Y": 310,
-                    "Z": 158
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 35,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.75,
-                    "Y": 0.75,
-                    "Z": 0.8
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.16,
-                      "Y": 0.48,
-                      "Z": 0.15,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_GrassR1",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 2080,
-                    "Y": 290,
-                    "Z": 158
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -20,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.9,
-                    "Y": 0.9,
-                    "Z": 0.9
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.28,
-                      "Y": 0.68,
-                      "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_FlowerR1",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_FlowerRed_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 2025,
-                    "Y": 300,
-                    "Z": 158
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 40,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 1.2,
-                    "Y": 1.2,
-                    "Z": 1.2
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.22,
-                      "Y": 0.58,
-                      "Z": 0.16,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                },
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.92,
-                      "Y": 0.34,
-                      "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_GrassR2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 2325,
-                    "Y": 255,
-                    "Z": 100
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 15,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.75,
-                    "Y": 0.75,
-                    "Z": 0.85
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.22,
-                      "Y": 0.58,
-                      "Z": 0.16,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -3928,8 +3034,8 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 2005,
-                    "Y": 175,
+                    "X": 1880,
+                    "Y": 165,
                     "Z": 100
                   },
                   "Rotation": {
@@ -3970,8 +3076,8 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 1935,
-                    "Y": 215,
+                    "X": 1810,
+                    "Y": 205,
                     "Z": 100
                   },
                   "Rotation": {
@@ -3982,48 +3088,6 @@
                   "Scale": {
                     "X": 1.1,
                     "Y": 1.1,
-                    "Z": 1
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z3_WallCabinet",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 1870,
-                    "Y": -265,
-                    "Z": 195
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 0,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 1,
-                    "Y": 1,
                     "Z": 1
                   }
                 },
@@ -4054,7 +3118,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 2185,
+                    "X": 2080,
                     "Y": -95,
                     "Z": 100
                   },
@@ -4092,7 +3156,7 @@
               "Roll": 0
             },
             "CaptureFOV": 60,
-            "CaptureMaxDepth": 1400
+            "CaptureMaxDepth": 1500
           },
           "Components": [
             {
@@ -4103,7 +3167,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 2185,
+                    "X": 2080,
                     "Y": -95,
                     "Z": 176
                   },
@@ -4137,7 +3201,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 3500,
+                    "X": 3250,
                     "Y": 0,
                     "Z": 65
                   },
@@ -4168,6 +3232,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 1,
@@ -4206,7 +3271,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 3885,
+                    "X": 3635,
                     "Y": 0,
                     "Z": 250
                   },
@@ -4237,6 +3302,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -4275,7 +3341,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 3500,
+                    "X": 3250,
                     "Y": -335,
                     "Z": 250
                   },
@@ -4306,6 +3372,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -4344,7 +3411,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 3500,
+                    "X": 3250,
                     "Y": 335,
                     "Z": 155
                   },
@@ -4375,6 +3442,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -4413,7 +3481,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 3500,
+                    "X": 3250,
                     "Y": 0,
                     "Z": 405
                   },
@@ -4444,6 +3512,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.93,
@@ -4469,6 +3538,48 @@
         },
         {
           "Class": "AStaticMeshActor",
+          "Name": "Z4_HeroCurvedSofa",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Easel/Easel_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 3270,
+                    "Y": -255,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
           "Name": "Z4_LoungeRugBase",
           "Properties": {},
           "RootComponentName": "UStaticMeshComponent",
@@ -4483,7 +3594,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 3435,
+                    "X": 3185,
                     "Y": 10,
                     "Z": 100
                   },
@@ -4512,6 +3623,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.58,
@@ -4536,6 +3648,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.8,
@@ -4575,7 +3688,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 3435,
+                    "X": 3185,
                     "Y": 10,
                     "Z": 102.4
                   },
@@ -4604,6 +3717,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 1,
@@ -4643,7 +3757,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 3230,
+                    "X": 2980,
                     "Y": -255,
                     "Z": 100
                   },
@@ -4685,55 +3799,13 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 3270,
+                    "X": 3020,
                     "Y": 260,
                     "Z": 100
                   },
                   "Rotation": {
                     "Pitch": 0,
                     "Yaw": -45,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 1.1,
-                    "Y": 1.1,
-                    "Z": 1.1
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z4_SmallPlantL",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_SmallPlant_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 3790,
-                    "Y": -265,
-                    "Z": 100
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 15,
                     "Roll": 0
                   },
                   "Scale": {
@@ -4769,7 +3841,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 3360,
+                    "X": 3110,
                     "Y": 275,
                     "Z": 100
                   },
@@ -4782,48 +3854,6 @@
                     "X": 1,
                     "Y": 1,
                     "Z": 1
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z4_DresserBooks",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Books_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 3360,
-                    "Y": 275,
-                    "Z": 184
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 15,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.9,
-                    "Y": 0.9,
-                    "Z": 0.9
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -4853,9 +3883,9 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 3470,
-                    "Y": 185,
-                    "Z": 100
+                    "X": 3220,
+                    "Y": -215,
+                    "Z": 142
                   },
                   "Rotation": {
                     "Pitch": 0,
@@ -4863,51 +3893,9 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 1.8,
-                    "Y": 1.8,
-                    "Z": 1.4
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z4_Pillow2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Pillow_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 3525,
-                    "Y": 215,
-                    "Z": 100
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -30,
-                    "Roll": 0
-                  },
-                  "Scale": {
                     "X": 1.6,
                     "Y": 1.6,
-                    "Z": 1.3
+                    "Z": 1.2
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -4918,74 +3906,6 @@
                   "bEnableGravity": false
                 }
               }
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Z4_GrassOutsideR",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 3600,
-                    "Y": 295,
-                    "Z": 100
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 40,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.85,
-                    "Y": 0.85,
-                    "Z": 0.85
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.28,
-                      "Y": 0.68,
-                      "Z": 0.18,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
             }
           ]
         },
@@ -4995,7 +3915,7 @@
           "Properties": {
             "bUseTeleporterMesh": true,
             "bRequireInteractToExit": true,
-            "ClearMessage": "Stage 1 Complete - Teleported!"
+            "ClearMessage": "Stage 1 Complete - Aharon Terrace Cleared!"
           },
           "Components": [
             {
@@ -5006,7 +3926,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 3700,
+                    "X": 3450,
                     "Y": 0,
                     "Z": 220
                   },
@@ -5020,6 +3940,90 @@
                     "Y": 1,
                     "Z": 1
                   }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "Backdrop_SkyTower1",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 11500,
+                    "Y": -4200,
+                    "Z": -3200
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 15,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.55,
+                    "Y": 0.55,
+                    "Z": 0.55
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "Backdrop_SkyTower2",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 12800,
+                    "Y": 4800,
+                    "Z": -4200
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -20,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.45,
+                    "Y": 0.45,
+                    "Z": 0.45
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
                 }
               }
             }
@@ -5040,7 +4044,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 140,
+                    "X": 300,
                     "Y": -12000,
                     "Z": -15
                   },
@@ -5050,7 +4054,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 2.4,
+                    "X": 5.6,
                     "Y": 3.6,
                     "Z": 0.3
                   }
@@ -5070,7 +4074,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -5109,7 +4114,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 300,
+                    "X": 620,
                     "Y": -12000,
                     "Z": 12.5
                   },
@@ -5139,7 +4144,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.74,
@@ -5178,7 +4184,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 380,
+                    "X": 700,
                     "Y": -12000,
                     "Z": 25
                   },
@@ -5208,7 +4214,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.74,
@@ -5247,7 +4254,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 460,
+                    "X": 780,
                     "Y": -12000,
                     "Z": 37.5
                   },
@@ -5277,7 +4284,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.74,
@@ -5316,7 +4324,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 540,
+                    "X": 860,
                     "Y": -12000,
                     "Z": 50
                   },
@@ -5346,7 +4354,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.74,
@@ -5385,7 +4394,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 830,
+                    "X": 1230,
                     "Y": -12000,
                     "Z": 85
                   },
@@ -5395,7 +4404,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 5,
+                    "X": 6.6,
                     "Y": 3.6,
                     "Z": 0.3
                   }
@@ -5415,7 +4424,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -5454,7 +4464,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 550,
+                    "X": 790,
                     "Y": -12195,
                     "Z": 95
                   },
@@ -5464,7 +4474,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 10.6,
+                    "X": 15.4,
                     "Y": 0.35,
                     "Z": 1.9
                   }
@@ -5484,7 +4494,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -5523,7 +4534,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 550,
+                    "X": 790,
                     "Y": -11805,
                     "Z": 170
                   },
@@ -5533,7 +4544,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 10.6,
+                    "X": 15.4,
                     "Y": 0.35,
                     "Z": 3.4
                   }
@@ -5553,7 +4564,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -5592,7 +4604,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 340,
+                    "X": 540,
                     "Y": -12000,
                     "Z": 330
                   },
@@ -5622,7 +4634,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -5661,7 +4674,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 660,
+                    "X": 920,
                     "Y": -12000,
                     "Z": 330
                   },
@@ -5691,7 +4704,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -5731,7 +4745,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 380,
+                    "X": 560,
                     "Y": -12210,
                     "Z": 90
                   },
@@ -5759,7 +4773,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -5783,7 +4798,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -5823,7 +4839,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 200,
+                    "X": 420,
                     "Y": -12150,
                     "Z": 0
                   },
@@ -5851,75 +4867,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.24,
-                      "Y": 0.24,
-                      "Z": 0.24,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Studio1_BwGrass2",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 220,
-                    "Y": -11855,
-                    "Z": 0
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": -20,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.65,
-                    "Y": 0.65,
-                    "Z": 0.7
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -5959,7 +4908,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 420,
+                    "X": 620,
                     "Y": -11838,
                     "Z": 175
                   },
@@ -5987,7 +4936,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -6011,7 +4961,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6035,7 +4986,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.14,
@@ -6075,7 +5027,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 960,
+                    "X": 1160,
                     "Y": -11905,
                     "Z": 100
                   },
@@ -6103,7 +5055,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6127,99 +5080,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.24,
-                      "Y": 0.24,
-                      "Z": 0.24,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Studio1_BwCart",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 920,
-                    "Y": -12115,
-                    "Z": 100
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 15,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.85,
-                    "Y": 0.85,
-                    "Z": 0.9
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.56,
-                      "Y": 0.56,
-                      "Z": 0.56,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                },
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -6258,7 +5120,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 240,
+                    "X": 300,
                     "Y": -16000,
                     "Z": -15
                   },
@@ -6268,7 +5130,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 4.4,
+                    "X": 5.6,
                     "Y": 3.8,
                     "Z": 0.3
                   }
@@ -6288,7 +5150,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -6327,7 +5190,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 770,
+                    "X": 1070,
                     "Y": -16000,
                     "Z": -15
                   },
@@ -6337,7 +5200,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 6.2,
+                    "X": 9.8,
                     "Y": 3.8,
                     "Z": 0.3
                   }
@@ -6357,7 +5220,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -6396,7 +5260,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 460,
+                    "X": 580,
                     "Y": -16150,
                     "Z": 155
                   },
@@ -6426,7 +5290,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6465,7 +5330,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 460,
+                    "X": 580,
                     "Y": -15850,
                     "Z": 155
                   },
@@ -6495,7 +5360,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6534,7 +5400,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 460,
+                    "X": 580,
                     "Y": -16000,
                     "Z": 275
                   },
@@ -6564,7 +5430,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -6603,7 +5470,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 460,
+                    "X": 580,
                     "Y": -16088,
                     "Z": 232
                   },
@@ -6633,7 +5500,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6672,7 +5540,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 460,
+                    "X": 580,
                     "Y": -15912,
                     "Z": 232
                   },
@@ -6702,7 +5570,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6741,7 +5610,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": 790,
+                    "X": 1070,
                     "Y": -15820,
                     "Z": 55
                   },
@@ -6751,7 +5620,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 5.8,
+                    "X": 9.8,
                     "Y": 0.28,
                     "Z": 1.1
                   }
@@ -6771,7 +5640,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6811,7 +5681,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 405,
+                    "X": 525,
                     "Y": -16140,
                     "Z": 0
                   },
@@ -6839,7 +5709,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -6863,7 +5734,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6887,7 +5759,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.14,
@@ -6927,7 +5800,7 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": 680,
+                    "X": 820,
                     "Y": -15815,
                     "Z": 0
                   },
@@ -6955,7 +5828,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.56,
@@ -6979,75 +5853,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Default",
-                    "ShadingModel": "DefaultLit",
-                    "BaseColor": {
-                      "X": 0.24,
-                      "Y": 0.24,
-                      "Z": 0.24,
-                      "W": 1
-                    },
-                    "SpecularColor": {
-                      "X": 0.1,
-                      "Y": 0.1,
-                      "Z": 0.1
-                    },
-                    "Shininess": 22,
-                    "Textures": [
-                      "WhiteTexture",
-                      "FlatNormalTexture"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "Class": "AStaticMeshActor",
-          "Name": "Studio2_BwGrass",
-          "Properties": {},
-          "RootComponentName": "UStaticMeshComponent",
-          "Components": [
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "UStaticMeshComponent",
-              "DefaultSubobjectName": "UStaticMeshComponent",
-              "Parent": "",
-              "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
-                "Mobility": "Static",
-                "Transform": {
-                  "Location": {
-                    "X": 310,
-                    "Y": -15855,
-                    "Z": 0
-                  },
-                  "Rotation": {
-                    "Pitch": 0,
-                    "Yaw": 35,
-                    "Roll": 0
-                  },
-                  "Scale": {
-                    "X": 0.85,
-                    "Y": 0.85,
-                    "Z": 0.75
-                  }
-                },
-                "bUseDefaultCollision": false,
-                "BodyInstance": {
-                  "CollisionProfileName": "NoCollision",
-                  "CollisionEnabled": "NoCollision",
-                  "bSimulatePhysics": false,
-                  "bEnableGravity": false
-                }
-              },
-              "OverrideMaterials": [
-                {
-                  "Base": "DefaultMaterial",
-                  "Instance": {
-                    "Properties": {},
-                    "RenderStyle": "Default",
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.24,
@@ -7123,7 +5930,7 @@
               "DefaultSubobjectName": "USkyLightComponent",
               "Parent": "",
               "Properties": {
-                "Intensity": 0.35,
+                "Intensity": 0.36,
                 "Transform": {
                   "Location": {
                     "X": 1800,
