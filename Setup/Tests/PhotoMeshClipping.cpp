@@ -94,6 +94,11 @@ int main()
 		IsClosed(Output), "A positive-volume cut through existing vertices must remain closed");
 	const FPlane InteriorBox[] = {{{1, 0, 0}, 10}, {{-1, 0, 0}, 10}, {{0, 1, 0}, 12}, {{0, -1, 0}, 12},
 		{{0, 0, 1}, 15}, {{0, 0, -1}, 15}};
+	bPassed &= Check(TestClosedConvexMeshVolume(*Cube, InteriorBox, 0.001f) == EMeshClipResult::Captured,
+		"A placement volume entirely inside a protected cube must count as penetration");
+	const FPlane TangentWall{{1, 0, 0}, -50};
+	bPassed &= Check(TestClosedConvexMeshVolume(*Cube, {&TangentWall, 1}, 0.001f) == EMeshClipResult::Empty,
+		"Placement volume touching only the face of a protected cube must not count as penetration");
 	bPassed &= Check(ClipClosedConvexMesh(*Cube, InteriorBox, 0.001f, Output, CutSlot) == EMeshClipResult::Captured &&
 		IsClosed(Output) && Output.AABB.Min == FVector(-10, -12, -15) && Output.AABB.Max == FVector(10, 12, 15),
 		"Six planes wholly inside a cube must produce the closed volume");

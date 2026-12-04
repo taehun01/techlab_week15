@@ -38,7 +38,8 @@ void FBodyInstance::CopyBodyInstancePropertiesFrom(const FBodyInstance& Other)
 	VelocitySolverIterationCount = Other.VelocitySolverIterationCount;
 }
 
-bool FBodyInstance::InitBody(UBodySetup* Setup, const FTransform& Transform, UPrimitiveComponent* Component, FPhysScene& Scene)
+bool FBodyInstance::InitBody(UBodySetup* Setup, const FTransform& Transform, UPrimitiveComponent* Component, FPhysScene& Scene,
+	bool bAddToScene)
 {
 	if (!HasValidSettings() || CollisionEnabled == ECollisionEnabled::NoCollision || IsValidBodyInstance() || !Setup || !Scene.IsInitialized() || !Setup->HasCollisionGeometry())
 		return false;
@@ -201,7 +202,6 @@ bool FBodyInstance::InitBody(UBodySetup* Setup, const FTransform& Transform, UPr
 		// onWake/onSleep 콜백을 받아 OnComponentWake/Sleep으로 전달한다.
 		Dynamic->setActorFlag(physx::PxActorFlag::eSEND_SLEEP_NOTIFIES, true);
 	}
-	OwnerScene->RegisterBody(*this);
 	// 같은 물리 재질을 쓰는 바디는 PxMaterial 하나를 공유한다 (소유는 씬). 차량이 바닥 종류를 재질로 구분하려면 필요하다.
 	physx::PxMaterial* NativeMaterial = Scene.AcquireMaterial(Material);
 	if (!NativeMaterial)
@@ -230,7 +230,7 @@ bool FBodyInstance::InitBody(UBodySetup* Setup, const FTransform& Transform, UPr
 	if (bSuccess)
 		bSuccess = UpdateBodySettings();
 	// Register only a completely configured native body into the simulation scene.
-	if (!bSuccess || !AddToScene())
+	if (!bSuccess || (bAddToScene && !AddToScene()))
 	{
 		TermBody();
 		return false;
@@ -314,7 +314,10 @@ bool FBodyInstance::AddToScene()
 	if (Actor->getScene())
 		return false;
 	OwnerScene->GetPhysXScene()->addActor(*Actor);
-	return IsInScene();
+	if (!IsInScene())
+		return false;
+	OwnerScene->RegisterBody(*this);
+	return true;
 }
 
 void FBodyInstance::RemoveFromScene()

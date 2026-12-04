@@ -433,6 +433,21 @@ EMeshClipResult ClipClosedConvexMesh(const FStaticMeshData& Source, std::span<co
 	return EMeshClipResult::UnsupportedMesh;
 }
 
+EMeshClipResult TestClosedConvexMeshVolume(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance)
+{
+	TArray<FPolygon> Polygons;
+	if (!ReadPolygons(Source, Polygons))
+		return EMeshClipResult::UnsupportedMesh;
+
+	const ESolidClip Result = ClipSolid(Polygons, Planes, Tolerance, Source.Sections.Num());
+	if (Result == ESolidClip::Empty)
+		return EMeshClipResult::Empty;
+	if (Result == ESolidClip::Failed)
+		return EMeshClipResult::UnsupportedMesh;
+	return EMeshClipResult::Captured;
+}
+
 EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& Source, std::span<const FPlane> Planes,
 	float Tolerance, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot)
 {

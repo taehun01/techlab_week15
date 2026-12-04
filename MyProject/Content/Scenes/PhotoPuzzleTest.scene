@@ -55,7 +55,7 @@
           "Class": "APhotoPuzzlePlatform",
           "Name": "PhotoSourcePlatform",
           "Properties": {
-            "bPhotoCaptureTarget": true
+            "bPhotoCaptureTarget": false
           },
           "Components": [
             {
@@ -67,6 +67,44 @@
                   "Location": { "X": -1050, "Y": 0, "Z": -14 },
                   "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
                   "Scale": { "X": 8.9, "Y": 2, "Z": 0.3 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "PhotoCutWall",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 780, "Y": 0, "Z": 305 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.6, "Y": 16, "Z": 6 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "PhotoProtectedWall",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 480, "Y": 480, "Z": 150 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.6, "Y": 2, "Z": 3 }
                 }
               }
             }

@@ -75,6 +75,15 @@ bool UStaticMeshComponent::TrySetStaticMeshWithCollision(UStaticMesh* InStaticMe
 	return true;
 }
 
+bool UStaticMeshComponent::PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FName& CollisionProfile)
+{
+	if (IsRegistered() || !BodyInstance.SetCollisionProfileName(CollisionProfile))
+		return false;
+	bUseDefaultCollision = false;
+	SetStaticMesh(&InStaticMesh);
+	return PrepareDetachedPhysicsState();
+}
+
 void UStaticMeshComponent::RefreshMeshRenderState()
 {
 	ClearOverrideMaterials();

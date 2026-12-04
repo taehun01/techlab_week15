@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Physics/BodyInstance.h"
+#include "Math/Frustum.h"
 #include "Render/StaticMeshData.h"
 #include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
@@ -18,6 +19,8 @@ class UStaticMeshComponent;
 class UTextBlock;
 class UTexture2D;
 class UUserWidget;
+class APhotoPuzzlePlatform;
+struct FLuaScriptInstance;
 struct FPhotoFrame;
 struct FSceneView;
 
@@ -86,6 +89,7 @@ class APhotoPuzzlePlayerController : public APlayerController
 
 public:
 	APhotoPuzzlePlayerController();
+	~APhotoPuzzlePlayerController() override;
 	void BeginPlay() override;
 	void EndPlay() override;
 	void Tick(float DeltaTime) override;
@@ -96,6 +100,13 @@ private:
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
+	bool FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const;
+	void ClearPreviews();
+
+	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
+	FFrustumPlanes VolumeInPhoto{};
+	FFrustumPlanes PlacementVolume{};
+	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
@@ -108,6 +119,7 @@ private:
 	UTextBlock* PhotoPrompt = nullptr;
 	UTexture2D* CapturedTexture = nullptr;
 	FString CaptureStatus;
+	FString PlacementStatus;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
 	bool bPhotoHeld = false;
@@ -139,7 +151,12 @@ public:
 	void EndPlay() override;
 	void ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece);
 	const UBoxComponent& GetBox() const { return *Box; }
-	const UStaticMeshComponent& GetMesh() const { return *Mesh; }
+	const UStaticMeshComponent& GetMesh() const;
+	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform);
+	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
+		const FFrustumPlanes* CutPlanes = nullptr);
+	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
+	bool HasPhotoCut() const { return bPhotoCut || DebugSourceMesh != nullptr; }
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = false;
@@ -158,6 +175,11 @@ private:
 	TUniquePtr<UMaterial> DebugShellMaterial;
 	TUniquePtr<UMaterial> DebugCutMaterial;
 	TUniquePtr<UStaticMesh> DebugResultMesh;
+
+	TUniquePtr<UStaticMesh> PhotoResultMesh;
+	UStaticMeshComponent* PhotoResultComponent = nullptr;
+	FFrustumPlanes PreviousCutPlanes{};
+	bool bPhotoCut = false;
 
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* Mesh = nullptr;

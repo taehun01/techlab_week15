@@ -105,7 +105,8 @@ public:
 	void SetObjectType(ECollisionChannel Channel) { if (Channel != ECC_MAX) { ObjectType = Channel; InvalidateCollisionProfileName(); } }
 	void SetResponseToChannel(ECollisionChannel Channel, ECollisionResponse Response) { CollisionResponses.SetResponse(Channel, Response); InvalidateCollisionProfileName(); }
 	void SetResponseToAllChannels(ECollisionResponse Response) { CollisionResponses.SetAllChannels(Response); InvalidateCollisionProfileName(); }
-	bool InitBody(UBodySetup* Setup, const FTransform& Transform, UPrimitiveComponent* Component, FPhysScene& Scene);
+	bool InitBody(UBodySetup* Setup, const FTransform& Transform, UPrimitiveComponent* Component, FPhysScene& Scene,
+		bool bAddToScene = true);
 	bool RecreateBody(UBodySetup* Setup, const FTransform& Transform, UPrimitiveComponent* Component, FPhysScene& Scene);
 	UBodySetup* GetBodySetup() const { return BodySetup; }
 	void TermBody();

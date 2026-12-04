@@ -17,6 +17,9 @@ enum class EMeshClipResult : uint8
 EMeshClipResult ClipClosedConvexMesh(const FStaticMeshData& Source, std::span<const FPlane> Planes, float Tolerance,
 	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
 
+EMeshClipResult TestClosedConvexMeshVolume(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance);
+
 enum class EMeshSubtractResult : uint8
 {
 	Unchanged,
