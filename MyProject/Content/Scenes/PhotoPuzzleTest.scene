@@ -3262,6 +3262,7 @@
                     "ParentComponent": "",
                     "Properties": {
                         "DestinationCameraName": "ACameraActor_1",
+                        "bPhotoCutTarget": true,
                         "ScriptPath": "",
                         "bActorEnableCollision": true
                     },

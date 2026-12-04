@@ -30,6 +30,7 @@ class UTextBlock;
 class UTexture2D;
 class UUserWidget;
 class APhotoPuzzlePlatform;
+class APortalActor;
 struct FLuaScriptInstance;
 struct FPhotoFrame;
 struct FSceneView;
@@ -100,6 +101,7 @@ struct FRewindPhotoEvent
 	TUniquePtr<FRewindSample> BeforeAction;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
+	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
 	TWeakObjectPtr<APerspectivePhotoActor> MaterializedPerspective; // 원근 정렬로 실체화된 퍼즐 액터. 되감기 때 조각으로 복원한다
 	TArray<FPhotoPuzzlePiece> Pieces;
@@ -283,7 +285,8 @@ private:
 		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {},
 		APhotoPickupActor* PickedUpPhoto = nullptr,
 		APerspectivePhotoActor* MaterializedPerspective = nullptr,
-		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None);
+		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None,
+		TArray<TWeakObjectPtr<APortalActor>> CutPortals = {});
 	FRewindSample CaptureRewindSample(APhotoPuzzleCharacter& Character, float Time) const;
 	TUniquePtr<FRewindSample> CaptureRewindMarker(const char* Action, APhotoPuzzleCharacter* Character) const;
 	void ApplyRewindSample(APhotoPuzzleCharacter& Character, const FRewindSample& A, const FRewindSample& B, float Alpha);

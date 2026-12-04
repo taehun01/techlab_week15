@@ -35,6 +35,10 @@ enum class EMeshSubtractResult : uint8
 EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& Source, std::span<const FPlane> Planes,
 	float Tolerance, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
 
+// Clips a mesh surface, including compound or open geometry. No caps are generated.
+EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance, FStaticMeshData& OutMesh);
+
 struct FMeshCutSolid;
 
 TArray<TArray<FVector>> GetMeshCutSolidConvexHulls(const FMeshCutSolid& Solid);

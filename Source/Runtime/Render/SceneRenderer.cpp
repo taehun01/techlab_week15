@@ -295,7 +295,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(View.bGameView))
+		if (!Portal || !Portal->IsOperational() || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(View.bGameView))
 			continue;
 
 		const FBox Bounds = Portal->Frame->CalcBounds();

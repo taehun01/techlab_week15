@@ -255,6 +255,40 @@ int main()
 		EMeshSubtractResult::Removed && Output.Indices.IsEmpty(), "Full containment must report removal");
 	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, {}, 0.001f, Output, CutSlot) ==
 		EMeshSubtractResult::Failed, "Invalid volume parameters must report failure");
+	FGeometryGenerator::CreateDefaultMeshDatas();
+	const FStaticMeshData* Cabinet = FGeometryGenerator::GetMeshData("PortalCabinet");
+	if (!Check(Cabinet != nullptr, "The portal fixture must use the generated cabinet"))
+		return 1;
+	FStaticMeshData CabinetRemainder;
+	const FPlane CutCabinet{{0, 1, 0}, 0};
+	bPassed &= Check(SubtractVolumeFromMeshSurface(*Cabinet, {&CutCabinet, 1}, 0.001f, CabinetRemainder) ==
+		EMeshSubtractResult::Subtracted && CabinetRemainder.MaterialSlots.Num() == Cabinet->MaterialSlots.Num() &&
+		std::all_of(CabinetRemainder.Vertices.begin(), CabinetRemainder.Vertices.end(),
+			[](const FVertex& Vertex) { return Vertex.Position.Y <= 0.001f; }),
+		"A partial portal cut must remove the intersecting surface and keep the opposite side");
+	const FPlane MissCabinet[] = {CutCabinet, {{0, 0, 1}, -2000}};
+	bPassed &= Check(SubtractVolumeFromMeshSurface(*Cabinet, MissCabinet, 0.001f, Output) ==
+		EMeshSubtractResult::Unchanged && Output.Indices.IsEmpty(),
+		"A separating plane must preserve the whole portal surface");
+	FStaticMeshData GrazingTriangle;
+	GrazingTriangle.Vertices.SetNum(3);
+	GrazingTriangle.Vertices[0].Position = FVector(1, -100, 0);
+	GrazingTriangle.Vertices[1].Position = FVector(-1, 1, 0);
+	GrazingTriangle.Vertices[2].Position = FVector(0.0005f, 0.01f, 0);
+	GrazingTriangle.Indices = {0, 1, 2};
+	GrazingTriangle.MaterialSlots.Add({"Cabinet"});
+	GrazingTriangle.Sections.Add({0, 3, 0});
+	const FPlane GrazingVolumes[][2] = {{{{1, 0, 0}, 0}, {{0, 1, 0}, 0}},
+		{{{0, 1, 0}, 0}, {{1, 0, 0}, 0}}};
+	for (const auto& Volume : GrazingVolumes)
+		bPassed &= Check(SubtractVolumeFromMeshSurface(GrazingTriangle, Volume, 0.001f, Output) ==
+			EMeshSubtractResult::Unchanged, "A sub-tolerance surface intersection must not depend on plane order");
+
+	const FPlane ContainCabinet{{1, 0, 0}, 2000};
+	bPassed &= Check(SubtractVolumeFromMeshSurface(CabinetRemainder, {&ContainCabinet, 1}, 0.001f, Output) ==
+		EMeshSubtractResult::Removed && Output.Indices.IsEmpty(),
+		"Full removal must also work on a previously cut portal surface");
+
 	Cube->Sections.Last().IndexCount -= 3;
 	Cube->Indices.Pop();
 	Cube->Indices.Pop();

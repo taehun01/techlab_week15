@@ -303,12 +303,13 @@ ESolidClip ClipSolid(TArray<FPolygon>& Polygons, std::span<const FPlane> Planes,
 }
 
 bool WritePolygons(const FStaticMeshData& Source, const TArray<FPolygon>& Polygons,
-	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot)
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, bool bWriteCapSection = true)
 {
 	OutMesh.MaterialSlots = Source.MaterialSlots;
 	const int32 CapSection = Source.Sections.Num();
-	const int32 CutSlot = OutMesh.MaterialSlots.Add({"CutSurface"});
-	for (int32 Section = 0; Section <= CapSection; ++Section)
+	const int32 CutSlot = bWriteCapSection ? OutMesh.MaterialSlots.Add({"CutSurface"}) : INDEX_NONE;
+	const int32 SectionCount = CapSection + (bWriteCapSection ? 1 : 0);
+	for (int32 Section = 0; Section < SectionCount; ++Section)
 	{
 		const uint32 Start = OutMesh.Indices.Num();
 		for (const FPolygon& Polygon : Polygons)
@@ -526,6 +527,71 @@ EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& So
 	OutMesh = std::move(Result);
 	OutCutMaterialSlot = CutSlot;
 	return EMeshSubtractResult::Subtracted;
+}
+
+EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance, FStaticMeshData& OutMesh)
+{
+	OutMesh = {};
+	FString Error;
+	if (!IsValidCutVolume(Planes, Tolerance) || !Source.Validate(Error))
+		return EMeshSubtractResult::Failed;
+
+	TArray<FPolygon> Remaining;
+	bool bCut = false;
+	uint32 NextIndex = 0;
+	for (int32 SectionIndex = 0; SectionIndex < Source.Sections.Num(); ++SectionIndex)
+	{
+		const FStaticMeshSection& Section = Source.Sections[SectionIndex];
+		if (Section.StartIndex != NextIndex || Section.IndexCount % 3 != 0)
+			return EMeshSubtractResult::Failed;
+		NextIndex += Section.IndexCount;
+		for (uint32 Index = Section.StartIndex; Index < NextIndex; Index += 3)
+		{
+			FPolygon Triangle{{Source.Vertices[Source.Indices[Index]], Source.Vertices[Source.Indices[Index + 1]],
+				Source.Vertices[Source.Indices[Index + 2]]}, SectionIndex};
+			if (!HasArea(Triangle.Vertices))
+				continue;
+
+			FPolygon Inside = Triangle;
+			TArray<FPolygon> Outside;
+			for (const FPlane& Plane : Planes)
+			{
+				const FPlane Reverse{-Plane.Normal, -Plane.Distance};
+				FPolygon Remainder = ClipPolygon(Inside, Reverse, 0.0f);
+				if (HasArea(Remainder.Vertices))
+					Outside.Add(std::move(Remainder));
+				Inside = ClipPolygon(Inside, Plane, 0.0f);
+				if (!HasArea(Inside.Vertices))
+					break;
+			}
+
+			// Evaluate the final intersection so grazing cuts are independent of plane order.
+			const bool bHasInterior = HasArea(Inside.Vertices) &&
+				std::all_of(Planes.begin(), Planes.end(), [&](const FPlane& Plane) {
+					return std::any_of(Inside.Vertices.begin(), Inside.Vertices.end(),
+						[&](const FVertex& Vertex) { return SignedDistance(Plane, Vertex.Position) > Tolerance; });
+				});
+			if (bHasInterior)
+			{
+				bCut = true;
+				for (FPolygon& Polygon : Outside)
+					Remaining.Add(std::move(Polygon));
+			}
+			else
+			{
+				Remaining.Add(std::move(Triangle));
+			}
+		}
+	}
+
+	if (!bCut)
+		return EMeshSubtractResult::Unchanged;
+	if (Remaining.IsEmpty())
+		return EMeshSubtractResult::Removed;
+	int32 UnusedCutSlot = INDEX_NONE;
+	return WritePolygons(Source, Remaining, OutMesh, UnusedCutSlot, false)
+		? EMeshSubtractResult::Subtracted : EMeshSubtractResult::Failed;
 }
 
 struct FMeshCutSolid

@@ -15,6 +15,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Render/SceneRenderData.h"
 #include "Render/SceneViewTargets.h"
+#include "Render/Mesh.h"
 #include "Serialization/StructuredArchive.h"
 
 #include <algorithm>
@@ -56,6 +57,16 @@ namespace
 }
 
 // 포탈 전면을 로컬 +X로 두고 창의 기존 위치에 외장 메시를 배치한다.
+struct APortalActor::FPhotoCutState
+{
+	TUniquePtr<UStaticMesh> Mesh;
+	UStaticMeshComponent* Component = nullptr;
+	FBodyInstance Collision;
+	bool bUsedDefaultCollision = false;
+	bool bVisible = false;
+	bool bWasCut = false;
+};
+
 APortalActor::APortalActor()
 {
 	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>("PortalRoot");
@@ -71,6 +82,104 @@ APortalActor::APortalActor()
 
 // 액터가 제거되면 보조 뷰의 GPU 자원도 해제한다.
 APortalActor::~APortalActor() = default;
+
+void APortalActor::EndPlay()
+{
+	if (CutFrame)
+		DestroyComponent(CutFrame);
+	CutFrame = nullptr;
+	CutFrameMesh.reset();
+	while (!PhotoCutHistory.IsEmpty())
+		DiscardOldestPhotoCut();
+	Super::EndPlay();
+}
+
+const UStaticMeshComponent* APortalActor::GetPhotoCutSource() const
+{
+	return bPhotoCut ? CutFrame : Frame;
+}
+
+UStaticMeshComponent* APortalActor::StagePhotoCut(UStaticMesh& Mesh)
+{
+	const UStaticMeshComponent* Source = GetPhotoCutSource();
+	if (!Source)
+		return nullptr;
+
+	auto* Replacement = Cast<UStaticMeshComponent>(AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+	if (!Replacement)
+		return nullptr;
+
+	Replacement->SetVisibility(false);
+	Replacement->SetMobility(EComponentMobility::Static);
+	Replacement->SetupAttachment(Source->GetAttachParent(), EAttachmentRule::KeepRelative);
+	Replacement->SetTransform(Source->GetTransform());
+	Mesh.UseRuntimeTriangleMeshCollision();
+
+	FBodyInstance Settings;
+	Settings.CopyBodyInstancePropertiesFrom(Source->GetBodyInstance());
+	Settings.bSimulatePhysics = false;
+	// The intact portal may allow passage without collision. A disabled remnant is solid.
+	if (Settings.CollisionEnabled == ECollisionEnabled::NoCollision)
+		Settings.SetCollisionProfileName(FName("BlockAll"));
+	if (!Replacement->PrepareStaticMeshCollision(Mesh, Settings))
+	{
+		DestroyComponent(Replacement);
+		return nullptr;
+	}
+	return Replacement;
+}
+
+void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh)
+{
+	UStaticMeshComponent* Source = bPhotoCut ? CutFrame : Frame;
+	auto Previous = MakeUnique<FPhotoCutState>();
+	Previous->Component = Source;
+	Previous->Mesh = std::move(CutFrameMesh);
+	Previous->Collision.CopyBodyInstancePropertiesFrom(Source->GetBodyInstance());
+	Previous->bUsedDefaultCollision = Source->UsesDefaultCollision();
+	Previous->bVisible = Source->IsVisible();
+	Previous->bWasCut = bPhotoCut;
+	PhotoCutHistory.Add(std::move(Previous));
+
+	bPhotoCut = true;
+	CutFrame = Replacement;
+	CutFrameMesh = std::move(Mesh);
+	Source->SetVisibility(false);
+	Source->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (CutFrame)
+	{
+		CutFrame->SetVisibility(true);
+		CutFrame->RegisterComponent();
+	}
+}
+
+void APortalActor::UndoPhotoCut()
+{
+	if (PhotoCutHistory.IsEmpty())
+		return;
+
+	auto Previous = std::move(PhotoCutHistory.Last());
+	PhotoCutHistory.Pop();
+	if (CutFrame)
+		DestroyComponent(CutFrame);
+	CutFrameMesh = std::move(Previous->Mesh);
+	CutFrame = Previous->bWasCut ? Previous->Component : nullptr;
+	bPhotoCut = Previous->bWasCut;
+	Previous->Component->SetVisibility(Previous->bVisible);
+	Previous->Component->GetBodyInstance().CopyBodyInstancePropertiesFrom(Previous->Collision);
+	Previous->Component->SetUseDefaultCollision(Previous->bUsedDefaultCollision);
+	Previous->Component->RecreatePhysicsState();
+}
+
+void APortalActor::DiscardOldestPhotoCut()
+{
+	if (PhotoCutHistory.IsEmpty())
+		return;
+
+	if (PhotoCutHistory[0]->bWasCut && PhotoCutHistory[0]->Component)
+		DestroyComponent(PhotoCutHistory[0]->Component);
+	PhotoCutHistory.RemoveAt(0);
+}
 
 // 기존 씬에 저장된 임시 토러스 메시를 포탈 외장으로 교체한다.
 void APortalActor::Serialize(FStructuredArchive::FRecord Record)
@@ -109,7 +218,7 @@ bool APortalActor::TryTeleportPlayer(APlayerController& Controller)
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || World->IsPendingDestroy(Portal) || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(true))
+		if (!Portal || !Portal->IsOperational() || World->IsPendingDestroy(Portal) || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(true))
 			continue;
 		const FVector ToPortal = Portal->Frame->GetWorldLocation() - PlayerView.Location;
 		const float DistanceSquared = ToPortal.SizeSquared();
@@ -183,7 +292,7 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	APawn* Pawn = Controller.GetPawn();
 	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
 	const UCameraComponent* Exit = FindDestinationCamera();
-	if (!Root || !Exit || !Exit->IsRegistered() || !Frame->IsRegistered() ||
+	if (!IsOperational() || !Root || !Exit || !Exit->IsRegistered() || !Frame->IsRegistered() ||
 	    !Frame->IsShown(true) || GetWorld()->IsPendingDestroy(this))
 		return false;
 

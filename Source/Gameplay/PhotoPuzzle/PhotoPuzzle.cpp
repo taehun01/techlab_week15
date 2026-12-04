@@ -305,9 +305,33 @@ FStaticMeshData BuildPhotoBackdropMeshData(const FMatrix& PhotoToClip, const FVe
 	return Data;
 }
 
+bool CanCutPortal(const APortalActor& Portal, const FLuaScriptInstance& Policy, bool bCapture)
+{
+	return Portal.bPhotoCutTarget &&
+		(bCapture ? PhotoProtection::CanCapture(&Portal) : PhotoProtection::CanOverwrite(&Portal)) &&
+		Policy.QueryBool("CanCut", Portal.GetName(), true) &&
+		(!bCapture || Policy.QueryBool("CanCapture", Portal.GetName(), true, false));
+}
+
+EMeshSubtractResult CutPortalSurface(const UStaticMeshComponent& Source, const FFrustumPlanes& Volume, FStaticMeshData& Result)
+{
+	if (!Source.GetStaticMesh() || !Source.IsShown(true) || !VolumeMayIntersectBounds(Volume, Source))
+		return EMeshSubtractResult::Unchanged;
+
+	const FMatrix MeshToWorld = Source.GetWorldMatrix();
+	const float Determinant = MeshToWorld.Determinant();
+	if (Determinant == 0.0f || !std::isfinite(Determinant))
+		return EMeshSubtractResult::Failed;
+
+	const FFrustumPlanes Local = ToLocalVolume(Volume, MeshToWorld);
+	return SubtractVolumeFromMeshSurface(Source.GetStaticMesh()->GetMeshData(),
+		Local.Planes, CaptureClipTolerance, Result);
+}
+
 struct FPreparedPhotoChange
 {
 	APhotoPuzzlePlatform* Target = nullptr;
+	APortalActor* Portal = nullptr;
 	TUniquePtr<AActor> NewActor;
 	TUniquePtr<UStaticMesh> Mesh;
 	UStaticMeshComponent* Replacement = nullptr;
@@ -324,7 +348,7 @@ public:
 	{
 		for (FPreparedPhotoChange& Change : Changes)
 			if (Change.Replacement)
-				Change.Target->DestroyComponent(Change.Replacement);
+				Change.Replacement->GetOwner()->DestroyComponent(Change.Replacement);
 	}
 
 	bool PrepareCut(APhotoPuzzlePlatform& Target, const FFrustumPlanes& WorldVolume)
@@ -366,6 +390,25 @@ public:
 		return false;
 	}
 
+	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result)
+	{
+		TUniquePtr<UStaticMesh> Mesh;
+		if (!Result.Indices.IsEmpty())
+		{
+			const UStaticMeshComponent& Source = *Portal.GetPhotoCutSource();
+			TArray<UMaterial*> Materials;
+			for (int32 Slot = 0; Slot < Source.GetNumMaterials(); ++Slot)
+				Materials.Add(Source.GetMaterial(Slot));
+			Mesh = MakePhotoMesh(&Portal, std::move(Result), Materials, INDEX_NONE);
+			if (!Mesh)
+				return false;
+		}
+		FPreparedPhotoChange& Cut = Changes.Emplace_GetRef();
+		Cut.Portal = &Portal;
+		Cut.Mesh = std::move(Mesh);
+		return true;
+	}
+
 	bool PreparePiece(UWorld& World, const FPhotoPuzzlePiece& Piece, const FTransform& Box)
 	{
 		FPreparedPhotoChange& Change = Changes.Emplace_GetRef();
@@ -385,13 +428,14 @@ public:
 	}
 
 	bool Apply(UWorld& World, TArray<TWeakObjectPtr<APhotoPuzzlePlatform>>& CutTargets,
-		TArray<TWeakObjectPtr<AActor>>& Spawned)
+		TArray<TWeakObjectPtr<AActor>>& Spawned, TArray<TWeakObjectPtr<APortalActor>>& CutPortals)
 	{
 		for (FPreparedPhotoChange& Change : Changes)
 			if (Change.Mesh)
 			{
-				Change.Replacement = Change.Target->StagePhotoMesh(*Change.Mesh, Change.RelativeTransform,
-					Change.PhysicsSettings.get(), Change.bUseBoxPhysics ? Change.Solid.get() : nullptr);
+				Change.Replacement = Change.Portal ? Change.Portal->StagePhotoCut(*Change.Mesh)
+					: Change.Target->StagePhotoMesh(*Change.Mesh, Change.RelativeTransform,
+						Change.PhysicsSettings.get(), Change.bUseBoxPhysics ? Change.Solid.get() : nullptr);
 				if (!Change.Replacement)
 					return false;
 			}
@@ -408,6 +452,13 @@ public:
 
 		for (FPreparedPhotoChange& Change : Changes)
 		{
+			if (Change.Portal)
+			{
+				Change.Portal->CommitPhotoCut(Change.Replacement, std::move(Change.Mesh));
+				Change.Replacement = nullptr;
+				CutPortals.Add(Change.Portal);
+				continue;
+			}
 			Change.Target->CommitPhotoMesh(Change.Replacement, std::move(Change.Mesh), std::move(Change.Solid),
 				!Change.NewActor, Change.bUseBoxPhysics);
 			Change.Replacement = nullptr;
@@ -442,9 +493,18 @@ struct APhotoPuzzlePlayerController::FPendingCapture
 		int32 CutMaterialSlot = INDEX_NONE;
 	};
 
+	struct FPortalTarget
+	{
+		TWeakObjectPtr<APortalActor> Portal;
+		TWeakObjectPtr<UStaticMesh> Source;
+		FMatrix MeshToWorld;
+		FStaticMeshData RemainingMesh;
+	};
+
 	TSharedPtr<UTexture2D> Texture;
 	TArray<FPhotoPuzzlePiece> Pieces;
 	TArray<FTarget> Targets;
+	TArray<FPortalTarget> PortalTargets;
 	TArray<TWeakObjectPtr<AActor>> BlockedActors;
 	FFrustumPlanes PhotoVolume;
 	FMatrix PhotoToClip;
@@ -1303,6 +1363,24 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 				continue;
 			}
 
+			if (auto* Portal = Cast<APortalActor>(Actor))
+			{
+				const UStaticMeshComponent* Source = Portal->GetPhotoCutSource();
+				if (!Source || !CanCutPortal(*Portal, *PhotoPolicy, true))
+					continue;
+				FStaticMeshData Remaining;
+				const auto Status = CutPortalSurface(*Source, Volume, Remaining);
+				if (Status == EMeshSubtractResult::Unchanged)
+					continue;
+				if (Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed)
+				{
+					CaptureStatus = "Capture failed - portal geometry";
+					return;
+				}
+				Capture->PortalTargets.Add({Portal, Source->GetStaticMesh(), Source->GetWorldMatrix(), std::move(Remaining)});
+				continue;
+			}
+
 			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
 			if (!Platform ||
 				!PhotoPolicy->QueryBool("CanCapture", Platform->GetName(), Platform->bPhotoCaptureTarget,
@@ -1413,14 +1491,30 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	}
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
+	for (auto& Target : Capture->PortalTargets)
+	{
+		APortalActor* Portal = Target.Portal.Get();
+		const UStaticMeshComponent* Source = Portal ? Portal->GetPhotoCutSource() : nullptr;
+		if (!Source || World.IsPendingDestroy(Portal) || !CanCutPortal(*Portal, *PhotoPolicy, true) ||
+			!Target.Source.IsValid() || Source->GetStaticMesh() != Target.Source.Get() || !Source->IsShown(true) ||
+			!(Source->GetWorldMatrix() == Target.MeshToWorld) ||
+			!Changes.PreparePortalCut(*Portal, std::move(Target.RemainingMesh)))
+		{
+			CaptureStatus = "Capture failed - original kept";
+			return;
+		}
+	}
+	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	auto BeforeAction = CaptureRewindMarker("Capture", Cast<APhotoPuzzleCharacter>(GetPawn()));
-	if (!Changes.Apply(World, CutTargets, Spawned))
+	if (!Changes.Apply(World, CutTargets, Spawned, CutPortals))
 	{
 		CaptureStatus = "Capture failed - original kept";
 		return;
 	}
 
-	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction), EPhotoRewindAction::Capture);
+	const bool bCutPortal = !CutPortals.IsEmpty();
+	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr,
+		std::move(BeforeAction), EPhotoRewindAction::Capture, std::move(CutPortals));
 
 	const float CapturedAspect = Capture->Height > 0
 		? static_cast<float>(Capture->Width) / static_cast<float>(Capture->Height)
@@ -1446,7 +1540,8 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	bPhotoUsed = false;
 	bPhotoPreviewDirty = true;
 	UpdateHeldPhotoVisual(CapturedTexture.get(), CapturedAspect);
-	CaptureStatus = PhotoPieces.IsEmpty() ? "Photo captured (no geometry)" : "Photo captured";
+	CaptureStatus = bCutPortal ? "Photo captured - portal disabled" :
+		(PhotoPieces.IsEmpty() ? "Photo captured (no geometry)" : "Photo captured");
 
 	// 셔터 연출: 촬영 영역에 셔터 커튼을 내렸다가 올린다.
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
@@ -1756,7 +1851,8 @@ void APhotoPuzzlePlayerController::MaterializePerspectivePhoto(APerspectivePhoto
 				KRS_LOG(Warning, "[PerspectivePhoto] Could not cut {} - left in place", Target->GetName());
 		}
 
-		if (Changes.Num() > 0 && !Changes.Apply(World, CutTargets, Spawned))
+		TArray<TWeakObjectPtr<APortalActor>> CutPortals;
+		if (Changes.Num() > 0 && !Changes.Apply(World, CutTargets, Spawned, CutPortals))
 		{
 			KRS_LOG(Warning, "[PerspectivePhoto] Frustum cut failed for {}", Puzzle.GetName());
 			return;
@@ -1796,13 +1892,38 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
+	for (ULevel* Level : World.GetLevels())
+	{
+		if (!bPrepared)
+			break;
+		for (AActor* Actor : Level->GetActors())
+		{
+			auto* Portal = Cast<APortalActor>(Actor);
+			if (!Portal || World.IsPendingDestroy(Portal) || !CanCutPortal(*Portal, *PhotoPolicy, false))
+				continue;
+			const UStaticMeshComponent* Source = Portal->GetPhotoCutSource();
+			if (!Source)
+				continue;
+			FStaticMeshData Remaining;
+			const auto Status = CutPortalSurface(*Source, PlacementVolume, Remaining);
+			if (Status == EMeshSubtractResult::Unchanged)
+				continue;
+			if ((Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed) ||
+				!Changes.PreparePortalCut(*Portal, std::move(Remaining)))
+			{
+				bPrepared = false;
+				break;
+			}
+		}
+	}
 	for (int32 Index = 0; bPrepared && Index < PhotoPieces.Num(); ++Index)
 	{
 		const FTransform& Box = PlacementPreviews[Index]->GetAttachParent()->GetTransform();
 		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], Box);
 	}
+	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	auto BeforeAction = bPrepared ? CaptureRewindMarker("Placement", Cast<APhotoPuzzleCharacter>(GetPawn())) : nullptr;
-	if (!bPrepared || !Changes.Apply(World, CutTargets, Spawned))
+	if (!bPrepared || !Changes.Apply(World, CutTargets, Spawned, CutPortals))
 	{
 		PlacementStatus = "Placement failed - photo kept";
 		KRS_LOG(Warning, "[PhotoPuzzle] {}", PlacementStatus);
@@ -1834,7 +1955,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 				PhotoProtection::TriggerBlockedEffect(Actor);
 		}
 
-	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction), EPhotoRewindAction::Placement);
+	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr,
+		std::move(BeforeAction), EPhotoRewindAction::Placement, std::move(CutPortals));
 	bPhotoUsed = true;
 	SetPhotoHeld(false);
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces and cut {} targets", PhotoPieces.Num(), Changes.Num() - PhotoPieces.Num());
@@ -1861,7 +1983,8 @@ void APhotoPuzzlePlayerController::SetRewindEnabled(bool bInEnabled)
 
 void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets, APhotoPickupActor* PickedUpPhoto,
-	APerspectivePhotoActor* MaterializedPerspective, TUniquePtr<FRewindSample> BeforeAction, EPhotoRewindAction Action)
+	APerspectivePhotoActor* MaterializedPerspective, TUniquePtr<FRewindSample> BeforeAction, EPhotoRewindAction Action,
+	TArray<TWeakObjectPtr<APortalActor>> CutPortals)
 {
 	FRewindPhotoEvent& Ev = RewindEvents.Emplace_GetRef();
 	Ev.Time = RecordTime;
@@ -1870,6 +1993,7 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.BeforeAction = std::move(BeforeAction);
 	Ev.Spawned = std::move(Spawned);
 	Ev.CutTargets = std::move(CutTargets);
+	Ev.CutPortals = std::move(CutPortals);
 	Ev.PickedUpPhoto = PickedUpPhoto;
 	Ev.MaterializedPerspective = MaterializedPerspective;
 	Ev.Pieces = PhotoPieces;
@@ -1904,6 +2028,10 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	for (const auto& TargetPtr : Ev.CutTargets)
 		if (APhotoPuzzlePlatform* Target = TargetPtr.Get(); Target && !GetWorld()->IsPendingDestroy(Target))
 			Target->UndoPhotoCut();
+
+	for (const auto& PortalPtr : Ev.CutPortals)
+		if (APortalActor* Portal = PortalPtr.Get(); Portal && !GetWorld()->IsPendingDestroy(Portal))
+			Portal->UndoPhotoCut();
 
 	VolumeInPhoto = Ev.Volume;
 	PhotoToClip = Ev.PhotoToClip;
@@ -2066,6 +2194,10 @@ void APhotoPuzzlePlayerController::DiscardPhotoEvents(int32 Count)
 		for (const auto& TargetPtr : RewindEvents[Index].CutTargets)
 			if (APhotoPuzzlePlatform* Target = TargetPtr.Get(); Target && !GetWorld()->IsPendingDestroy(Target))
 				Target->DiscardOldestPhotoCut();
+	for (int32 Index = 0; Index < Count; ++Index)
+		for (const auto& PortalPtr : RewindEvents[Index].CutPortals)
+			if (APortalActor* Portal = PortalPtr.Get(); Portal && !GetWorld()->IsPendingDestroy(Portal))
+				Portal->DiscardOldestPhotoCut();
 	RewindEvents.RemoveAt(0, Count);
 }
 
