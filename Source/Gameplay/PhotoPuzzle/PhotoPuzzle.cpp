@@ -16,6 +16,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "GameFramework/Actor/PortalActor.h"
 #include "Render/Material.h"
 #include "Render/RenderCommand.h"
 #include "Render/SceneView.h"
@@ -2359,6 +2360,10 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		{
 			if (AActor* Target = FocusedInteractable->GetOwner())
 				TryPickUp(*Character, *Target, *FocusedInteractable);
+		}
+		else
+		{
+			APortalActor::TryTeleportPlayer(*this);
 		}
 	}
 	else if (Key == static_cast<int32>(EKeyCode::Q) &&

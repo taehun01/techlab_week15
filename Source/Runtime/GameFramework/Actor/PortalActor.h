@@ -4,6 +4,7 @@
 #include "PortalActor.generated.h"
 
 class FSceneRenderer;
+class APlayerController;
 class UCameraComponent;
 class UStaticMeshComponent;
 struct FSceneRenderData;
@@ -19,8 +20,9 @@ public:
 	~APortalActor() override;
 	using Super::Serialize;
 	void Serialize(FStructuredArchive::FRecord Record) override;
+	static bool TryTeleportPlayer(APlayerController& Controller);
 
-	// 같은 레벨의 출구 위치와 안쪽 방향을 지정하는 카메라 액터 이름.
+	// 같은 레벨의 출구 기준과 도착 시점을 지정하는 카메라 액터 이름.
 	UPROPERTY(EditAnywhere)
 	FName DestinationCameraName;
 
@@ -33,3 +35,4 @@ private:
 	TUniquePtr<FSceneViewTargets> CaptureTargets;
 	TUniquePtr<FSceneRenderData> CaptureRenderData;
 };
+

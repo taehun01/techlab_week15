@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include <cstring>
 #include "GameFramework/DefaultPawn.h"
+#include "GameFramework/Actor/PortalActor.h"
 #include "GameFramework/Character.h"
 #include "Components/CapsuleComponent.h"
 #include "Navigation/NavigationSystem.h"
@@ -76,7 +77,7 @@ void APlayerController::ProcessPlayerInput(float DeltaTime)
 		PossessedPawn->AddMovementInput(Rotation.GetRightVector(), Right);
 	if (!IsMoveInputIgnored() && Cast<ADefaultPawn>(PossessedPawn))
 	{
-		const float Up = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::E)]) -
+		const float Up = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::E)] && !bPortalConsumedUpKey) -
 		                 static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::Q)]);
 		if (Up != 0.0f)
 			PossessedPawn->AddMovementInput(FVector(0, 0, 1), Up);
@@ -212,6 +213,13 @@ void APlayerController::InputKey(int32 Key, bool bDown, const FVector2* Viewport
 		return;
 	const bool bJustPressed = bDown && !bKeyDown[Key];
 	bKeyDown[Key] = bDown;
+	if (Key == static_cast<int32>(EKeyCode::E) && Cast<ADefaultPawn>(PossessedPawn))
+	{
+		if (bJustPressed)
+			bPortalConsumedUpKey = APortalActor::TryTeleportPlayer(*this);
+		else if (!bDown)
+			bPortalConsumedUpKey = false;
+	}
 
 	if (bJustPressed && Key == static_cast<int32>(EKeyCode::RButton) && bWorldClickEnabled && CanAcceptWorldClick())
 	{
@@ -242,6 +250,7 @@ void APlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 void APlayerController::ClearInputState()
 {
 	std::memset(bKeyDown, 0, sizeof(bKeyDown));
+	bPortalConsumedUpKey = false;
 	MouseAxisX = MouseAxisY = 0.0f;
 	ResetFrameInput();
 }

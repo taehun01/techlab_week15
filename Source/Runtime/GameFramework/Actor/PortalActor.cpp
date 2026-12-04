@@ -3,8 +3,15 @@
 
 #include "Asset/AssetManager.h"
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/PawnMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Level.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Render/SceneRenderData.h"
 #include "Render/SceneViewTargets.h"
 #include "Serialization/StructuredArchive.h"
@@ -38,6 +45,76 @@ void APortalActor::Serialize(FStructuredArchive::FRecord Record)
 		Frame->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("PortalCabinet"));
 }
 
+// 가까운 포탈을 찾아 플레이어의 카메라가 목적지 카메라의 위치와 회전을 갖도록 이동한다.
+bool APortalActor::TryTeleportPlayer(APlayerController& Controller)
+{
+	UWorld* World = Controller.GetWorld();
+	APawn* Pawn = Controller.GetPawn();
+	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
+	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
+	if (!Level || !Root || !World->IsGameWorld() || !World->HasBegunPlay() || World->IsPaused() || Controller.IsMoveInputIgnored())
+		return false;
+
+	FMinimalViewInfo PlayerView;
+	Pawn->CalcCamera(0.0f, PlayerView);
+	constexpr float InteractionDistance = 220.0f;
+	float ClosestDistanceSquared = InteractionDistance * InteractionDistance;
+	const UCameraComponent* DestinationCamera = nullptr;
+	for (AActor* Actor : Level->GetActors())
+	{
+		const APortalActor* Portal = Cast<APortalActor>(Actor);
+		if (!Portal || World->IsPendingDestroy(Portal) || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(true))
+			continue;
+		const float DistanceSquared = (Portal->Frame->GetWorldLocation() - PlayerView.Location).SizeSquared();
+		if (DistanceSquared >= ClosestDistanceSquared)
+			continue;
+		const UCameraComponent* Camera = Portal->FindDestinationCamera();
+		if (Camera && Camera->IsRegistered())
+		{
+			DestinationCamera = Camera;
+			ClosestDistanceSquared = DistanceSquared;
+		}
+	}
+	if (!DestinationCamera)
+		return false;
+
+	bool bUsesControlRotation = false;
+	for (const UActorComponent* Component : Pawn->GetComponents())
+	{
+		if (const UCameraComponent* Camera = Cast<UCameraComponent>(Component))
+		{
+			bUsesControlRotation = Camera->bUsePawnControlRotation;
+			break;
+		}
+	}
+
+	const FRotator DestinationRotation = DestinationCamera->GetWorldRotation();
+	const FMatrix CurrentRootRotation = Root->GetWorldRotation().Quaternion().ToFMatrix();
+	const FMatrix UndoCurrentViewRotation = PlayerView.Rotation.Quaternion().ToFMatrix().GetTransposed();
+	const FMatrix DestinationRootRotation = bUsesControlRotation
+	    ? FRotator(0.0f, DestinationRotation.Yaw, 0.0f).Quaternion().ToFMatrix()
+	    : CurrentRootRotation * UndoCurrentViewRotation * DestinationRotation.Quaternion().ToFMatrix();
+	const FVector LocalCameraOffset = CurrentRootRotation.GetTransposed().TransformVector(PlayerView.Location - Root->GetWorldLocation());
+	const FVector DestinationLocation = DestinationCamera->GetWorldLocation() - DestinationRootRotation.TransformVector(LocalCameraOffset);
+	const FRotator RootRotation = MatrixToRotator(DestinationRootRotation);
+
+	if (const UCapsuleComponent* Capsule = Cast<UCapsuleComponent>(Root))
+	{
+		const FCollisionShape Shape = FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius(), Capsule->GetScaledCapsuleHalfHeight());
+		TArray<FOverlapResult> Overlaps;
+		if (World->OverlapMultiByChannel(Overlaps, DestinationLocation, RootRotation.Quaternion(), ECC_Pawn, Shape, FCollisionQueryParams(Pawn)))
+			return false;
+	}
+
+	Controller.StopFollowingPath();
+	Pawn->ConsumeMovementInputVector();
+	if (UPawnMovementComponent* Movement = Pawn->GetMovementComponent())
+		Movement->StopMovementImmediately();
+	Root->SetWorldLocationAndRotation(DestinationLocation, RootRotation, false);
+	Controller.ControlRotation = DestinationRotation;
+	return true;
+}
+
 // 씬을 불러오거나 PIE로 복제한 뒤에도 현재 레벨에서 카메라를 찾는다.
 const UCameraComponent* APortalActor::FindDestinationCamera() const
 {
@@ -46,7 +123,7 @@ const UCameraComponent* APortalActor::FindDestinationCamera() const
 
 	for (AActor* Actor : GetLevel()->GetActors())
 	{
-		if (Actor && Actor->GetFName() == DestinationCameraName)
+		if (Actor && Actor->GetFName() == DestinationCameraName && !GetWorld()->IsPendingDestroy(Actor))
 		{
 			const ACameraActor* Camera = Cast<ACameraActor>(Actor);
 			return Camera ? Camera->GetCameraComponent() : nullptr;

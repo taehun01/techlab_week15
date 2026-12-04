@@ -78,6 +78,7 @@ private:
 	APawn* PossessedPawn = nullptr;
 	UPathFollowingComponent* PathFollowingComponent = nullptr;
 	bool bKeyDown[256]{};
+	bool bPortalConsumedUpKey = false;
 	TOptional<bool> ShowMouseCursorOverride;
 	int32 IgnoreLookInput = 0;
 	// 씬이 명시적으로 요청한 경우에만 클릭을 월드 피킹에 배정
