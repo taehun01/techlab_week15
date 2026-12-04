@@ -5,15 +5,35 @@
 #include "GameFramework/Actor.h"
 #include "Render/Material.h"
 
+#include <algorithm>
+
+UPhotoProtectionComponent::UPhotoProtectionComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
 void UPhotoProtectionComponent::BeginPlay()
 {
 	UActorComponent::BeginPlay();
 	if (bShowProtectedLook)
-		ApplyProtectedLook();
+		EnsureDynamicMaterials();
 }
 
-void UPhotoProtectionComponent::ApplyProtectedLook()
+void UPhotoProtectionComponent::EndPlay()
 {
+	for (UMaterial* Material : DynamicMaterials)
+		if (Material)
+			Material->PaintReveal = -1.0f;
+	DynamicMaterials.Reset();
+	RevealElapsed = -1.0f;
+	UActorComponent::EndPlay();
+}
+
+void UPhotoProtectionComponent::EnsureDynamicMaterials()
+{
+	if (!DynamicMaterials.IsEmpty())
+		return;
+
 	AActor* Owner = GetOwner();
 	if (!Owner)
 		return;
@@ -29,12 +49,57 @@ void UPhotoProtectionComponent::ApplyProtectedLook()
 			const UMaterial* Source = Mesh->GetMaterial(Slot);
 			if (!Source)
 				continue;
-			UMaterial* Tinted = UMaterial::CreateInstance(Source);
-			Tinted->BaseColor = FVector4(Source->BaseColor.X * ProtectedTint.X, Source->BaseColor.Y * ProtectedTint.Y,
-				Source->BaseColor.Z * ProtectedTint.Z, Source->BaseColor.W);
-			Mesh->SetMaterial(Slot, Tinted);
+			UMaterial* Instance = UMaterial::CreateInstance(Source);
+			if (bShowProtectedLook)
+			{
+				Instance->BaseColor = FVector4(
+					Source->BaseColor.X * ProtectedTint.X,
+					Source->BaseColor.Y * ProtectedTint.Y,
+					Source->BaseColor.Z * ProtectedTint.Z,
+					Source->BaseColor.W);
+			}
+			Mesh->SetMaterial(Slot, Instance);
+			DynamicMaterials.Add(Instance);
 		}
 	}
+}
+
+void UPhotoProtectionComponent::TriggerBlockedEffect()
+{
+	if (PaintRevealDuration <= 0.0f)
+		return;
+	EnsureDynamicMaterials();
+	RevealElapsed = 0.0f;
+	for (UMaterial* Material : DynamicMaterials)
+		if (Material)
+			Material->PaintReveal = 0.0f;
+}
+
+void UPhotoProtectionComponent::TickComponent(float DeltaTime)
+{
+	UActorComponent::TickComponent(DeltaTime);
+
+	if (RevealElapsed < 0.0f)
+		return;
+
+	RevealElapsed += DeltaTime;
+	const float Duration = std::max(PaintRevealDuration, 0.05f);
+	const float T = std::clamp(RevealElapsed / Duration, 0.0f, 1.0f);
+	// 부드럽게 퍼져 차오르는 Smoothstep 진행률
+	const float Reveal = T * T * (3.0f - 2.0f * T);
+
+	if (RevealElapsed >= Duration)
+	{
+		RevealElapsed = -1.0f;
+		for (UMaterial* Material : DynamicMaterials)
+			if (Material)
+				Material->PaintReveal = -1.0f;
+		return;
+	}
+
+	for (UMaterial* Material : DynamicMaterials)
+		if (Material)
+			Material->PaintReveal = Reveal;
 }
 
 namespace PhotoProtection
@@ -49,6 +114,16 @@ namespace PhotoProtection
 		return nullptr;
 	}
 
+	UPhotoProtectionComponent* FindMutable(AActor* Actor)
+	{
+		if (!Actor)
+			return nullptr;
+		for (UActorComponent* Component : Actor->GetComponents())
+			if (auto* Protection = Cast<UPhotoProtectionComponent>(Component))
+				return Protection;
+		return nullptr;
+	}
+
 	bool CanCapture(const AActor* Actor)
 	{
 		const UPhotoProtectionComponent* Protection = Find(Actor);
@@ -59,5 +134,11 @@ namespace PhotoProtection
 	{
 		const UPhotoProtectionComponent* Protection = Find(Actor);
 		return !Protection || !Protection->bBlockOverwrite;
+	}
+
+	void TriggerBlockedEffect(AActor* Actor)
+	{
+		if (UPhotoProtectionComponent* Protection = FindMutable(Actor))
+			Protection->TriggerBlockedEffect();
 	}
 }
