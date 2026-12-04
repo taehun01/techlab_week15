@@ -1213,7 +1213,9 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	Capture->PhotoVolume = ToLocalVolume(Volume, AnchorMatrix);
 	Capture->PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(View.ViewForward).GetSafeNormal();
-	Capture->BackdropMesh = BuildPhotoBackdropMeshData(Capture->PhotoToClip, LocalForward, FarDepth);
+	// 배경판은 절삭 볼륨(CaptureMaxDepth)과 분리해 카메라 FarClip의 절반 위치(0.5배)에 배치해 이동 시 Far 클리핑을 방지한다
+	const float BackdropDepth = std::max(FarDepth, View.FarClip * 0.5f);
+	Capture->BackdropMesh = BuildPhotoBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;
 	PendingCapture = std::move(Capture);
