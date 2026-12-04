@@ -20,6 +20,7 @@ struct FBodyInstance;
 class UCameraComponent;
 class UCameraModifier_Photo;
 class UInteractableComponent;
+class UFont;
 class UPrimitiveComponent;
 class UMaterial;
 class USceneComponent;
@@ -84,10 +85,18 @@ enum class EPhotoRewindMode : uint8
 	Quick,
 };
 
+enum class EPhotoRewindAction : uint8
+{
+	None,
+	Capture,
+	Placement,
+};
+
 struct FRewindPhotoEvent
 {
 	float Time = 0.0f;
 	uint64 Sequence = 0;
+	EPhotoRewindAction Action = EPhotoRewindAction::None;
 	TUniquePtr<FRewindSample> BeforeAction;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
@@ -108,6 +117,39 @@ struct FRewindPhotoEvent
 	bool bAiming = false;
 	float AimBlend = 0.0f;
 	float RollAngle = 0.0f;
+};
+
+UCLASS()
+class UPhotoRewindTimeline : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoRewindTimeline();
+	void Begin(float OldestTime, float StartTime, const TArray<FRewindPhotoEvent>& Events,
+		EPhotoRewindMode Mode, float TargetTime, uint64 TargetSequence);
+	void SetTime(float Time) { CurrentTime = Time; }
+	void ClearTarget();
+	void Finish();
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+
+private:
+	struct FMarker
+	{
+		float Time;
+		uint64 Sequence;
+		EPhotoRewindAction Action;
+	};
+
+	TArray<FMarker> Markers;
+	UFont* Font = nullptr;
+	float OldestTime = 0.0f;
+	float StartTime = 0.0f;
+	float CurrentTime = 0.0f;
+	float TargetTime = 0.0f;
+	uint64 TargetSequence = 0;
+	bool bHasTarget = false;
+	double FadeStartedAt = -1.0;
 };
 
 UCLASS()
@@ -241,11 +283,11 @@ private:
 		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {},
 		APhotoPickupActor* PickedUpPhoto = nullptr,
 		APerspectivePhotoActor* MaterializedPerspective = nullptr,
-		TUniquePtr<FRewindSample> BeforeAction = {});
+		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None);
 	FRewindSample CaptureRewindSample(APhotoPuzzleCharacter& Character, float Time) const;
 	TUniquePtr<FRewindSample> CaptureRewindMarker(const char* Action, APhotoPuzzleCharacter* Character) const;
 	void ApplyRewindSample(APhotoPuzzleCharacter& Character, const FRewindSample& A, const FRewindSample& B, float Alpha);
-	bool StartRewind(EPhotoRewindMode Mode, float TargetTime);
+	bool StartRewind(EPhotoRewindMode Mode, float TargetTime, uint64 TargetSequence = 0);
 	bool StartQuickRewind();
 	void UpdateRewindInput();
 	void ResetRewindInput();
@@ -271,6 +313,7 @@ private:
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
+	UPhotoRewindTimeline* RewindTimeline = nullptr;
 	TSharedPtr<UTexture2D> CapturedTexture;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	uint32 CaptureGeneration = 0;

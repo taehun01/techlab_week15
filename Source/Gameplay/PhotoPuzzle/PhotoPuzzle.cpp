@@ -24,6 +24,7 @@
 #include "Render/StaticMeshClipping.h"
 #include "Render/Texture2D.h"
 #include "Script/LuaScriptInstance.h"
+#include "Text/Font.h"
 #include "UI/TextBlock.h"
 #include "UI/UserWidget.h"
 
@@ -484,6 +485,117 @@ bool UPhotoPuzzleFrame::IsShutterPlaying() const
 	return ShutterElapsed >= 0.0f && ShutterElapsed < ShutterTotalDuration;
 }
 
+UPhotoRewindTimeline::UPhotoRewindTimeline()
+{
+	Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+	Font = UAssetManager::GetAssetByPath<UFont>("Engine/Fonts/Pretendard.json");
+}
+
+void UPhotoRewindTimeline::Begin(float InOldestTime, float InStartTime, const TArray<FRewindPhotoEvent>& Events,
+	EPhotoRewindMode Mode, float InTargetTime, uint64 InTargetSequence)
+{
+	OldestTime = InOldestTime;
+	StartTime = InStartTime;
+	CurrentTime = StartTime;
+	TargetTime = InTargetTime;
+	TargetSequence = InTargetSequence;
+	bHasTarget = Mode == EPhotoRewindMode::Quick || Mode == EPhotoRewindMode::FallRecovery;
+	FadeStartedAt = -1.0;
+	Markers.Reset();
+
+	for (const FRewindPhotoEvent& Event : Events)
+	{
+		if (Event.BeforeAction && Event.Action != EPhotoRewindAction::None &&
+			Event.Time >= OldestTime && Event.Time <= StartTime)
+			Markers.Add({Event.Time, Event.Sequence, Event.Action});
+	}
+}
+
+void UPhotoRewindTimeline::ClearTarget()
+{
+	bHasTarget = false;
+}
+
+void UPhotoRewindTimeline::Finish()
+{
+	FadeStartedAt = FPlatformTime::Seconds();
+}
+
+void UPhotoRewindTimeline::Paint(FUIDrawList& DrawList, float ParentOpacity) const
+{
+	constexpr double FadeSeconds = 0.24;
+	const float Fade = FadeStartedAt < 0.0 ? 1.0f
+		: static_cast<float>(std::clamp(1.0 - (FPlatformTime::Seconds() - FadeStartedAt) / FadeSeconds, 0.0, 1.0));
+	const float Opacity = ParentOpacity * RenderOpacity * Fade;
+	if (!IsVisible() || Opacity <= 0.0f || CachedRect.W <= 0.0f || CachedRect.H <= 0.0f)
+		return;
+
+	const float Scale = CachedScale;
+	const float Width = std::min(CachedRect.W * 0.78f, 620.0f * Scale);
+	const float Left = CachedRect.X + (CachedRect.W - Width) * 0.5f;
+	const float Y = CachedRect.Y + CachedRect.H - 74.0f * Scale;
+	const float Span = StartTime - OldestTime;
+	const auto GetX = [&](float Time) {
+		const float Fraction = Span > 0.0f ? std::clamp((Time - OldestTime) / Span, 0.0f, 1.0f) : 1.0f;
+		return Left + Width * Fraction;
+	};
+
+	const float HeadX = GetX(CurrentTime);
+	const FLinearColor Shadow(0.02f, 0.03f, 0.04f, 0.78f * Opacity);
+	const FLinearColor Track(0.88f, 0.9f, 0.94f, 0.55f * Opacity);
+	const FLinearColor Cursor(0.96f, 0.98f, 1.0f, Opacity);
+	const FLinearColor Target(1.0f, 0.83f, 0.54f, Opacity);
+	DrawList.AddLine(FVector2(Left, Y), FVector2(Left + Width, Y), 5.0f * Scale, Shadow);
+	DrawList.AddLine(FVector2(Left, Y), FVector2(Left + Width, Y), 2.0f * Scale, Track);
+
+	const auto DrawMarker = [&](float X, float Size, const FLinearColor& Color) {
+		const FVector2 LeftTip(X - Size * Scale, Y - (Size + 5.0f) * Scale);
+		const FVector2 Tip(X, Y - 5.0f * Scale);
+		const FVector2 RightTip(X + Size * Scale, LeftTip.Y);
+		DrawList.AddLine(LeftTip, Tip, 4.0f * Scale, Shadow);
+		DrawList.AddLine(Tip, RightTip, 4.0f * Scale, Shadow);
+		DrawList.AddLine(LeftTip, Tip, 2.0f * Scale, Color);
+		DrawList.AddLine(Tip, RightTip, 2.0f * Scale, Color);
+	};
+
+	const FMarker* Goal = nullptr;
+	float LastMarkerTime = -1.0f;
+	for (const FMarker& Marker : Markers)
+	{
+		if (bHasTarget && Marker.Sequence == TargetSequence)
+			Goal = &Marker;
+		if (Marker.Time == LastMarkerTime)
+			continue;
+		DrawMarker(GetX(Marker.Time), 4.0f, Cursor);
+		LastMarkerTime = Marker.Time;
+	}
+
+	if (bHasTarget)
+	{
+		const float GoalX = GetX(TargetTime);
+		DrawMarker(GoalX, 6.0f, Target);
+		if (Font)
+		{
+			FString Label = "안전 지점";
+			if (Goal)
+				Label = Goal->Action == EPhotoRewindAction::Capture ? "촬영 직전" : "배치 직전";
+			const float FontSize = 17.0f * Scale;
+			const float LabelWidth = std::min(FUIDrawList::MeasureText(Label, *Font, FontSize).X, CachedRect.W);
+			const float LabelX = std::clamp(GoalX - LabelWidth * 0.5f, CachedRect.X,
+				CachedRect.X + CachedRect.W - LabelWidth);
+			const FUIRect LabelRect{LabelX, Y - 36.0f * Scale, LabelWidth, 20.0f * Scale};
+			DrawList.AddText({LabelRect.X, LabelRect.Y + Scale, LabelRect.W, LabelRect.H},
+				Label, *Font, FontSize, Shadow, 1);
+			DrawList.AddText(LabelRect, Label, *Font, FontSize, Target, 1);
+		}
+	}
+
+	const FVector2 HeadTop(HeadX, Y - 3.0f * Scale);
+	const FVector2 HeadBottom(HeadX, Y + 7.0f * Scale);
+	DrawList.AddLine(HeadTop, HeadBottom, 5.0f * Scale, Shadow);
+	DrawList.AddLine(HeadTop, HeadBottom, 2.0f * Scale, Cursor);
+}
+
 void UPhotoPuzzleFrame::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 {
 	if (!IsVisible())
@@ -755,6 +867,12 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	PhotoPrompt->FontSize = 24;
 	Canvas->AddChild(PhotoPrompt);
 
+	RewindTimeline = NewObject<UPhotoRewindTimeline>(Canvas);
+	RewindTimeline->Anchors = FVector4(0, 0, 1, 1);
+	RewindTimeline->Offsets = FVector4(0, 0, 0, 0);
+	RewindTimeline->Visibility = static_cast<int32>(EUIVisibility::Hidden);
+	Canvas->AddChild(RewindTimeline);
+
 	PhotoHUD->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
 	PhotoHUD->SetRootWidget(Canvas);
 	PhotoHUD->SetOwningWorld(GetWorld());
@@ -763,6 +881,7 @@ void APhotoPuzzlePlayerController::BeginPlay()
 		PhotoFrame = nullptr;
 		PhotoImage = nullptr;
 		PhotoPrompt = nullptr;
+		RewindTimeline = nullptr;
 	};
 	PhotoHUD->AddToViewport();
 	if (!PhotoHUD->IsInViewport())
@@ -1301,7 +1420,7 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 		return;
 	}
 
-	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction));
+	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction), EPhotoRewindAction::Capture);
 
 	const float CapturedAspect = Capture->Height > 0
 		? static_cast<float>(Capture->Width) / static_cast<float>(Capture->Height)
@@ -1715,7 +1834,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 				PhotoProtection::TriggerBlockedEffect(Actor);
 		}
 
-	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction));
+	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction), EPhotoRewindAction::Placement);
 	bPhotoUsed = true;
 	SetPhotoHeld(false);
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces and cut {} targets", PhotoPieces.Num(), Changes.Num() - PhotoPieces.Num());
@@ -1742,11 +1861,12 @@ void APhotoPuzzlePlayerController::SetRewindEnabled(bool bInEnabled)
 
 void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets, APhotoPickupActor* PickedUpPhoto,
-	APerspectivePhotoActor* MaterializedPerspective, TUniquePtr<FRewindSample> BeforeAction)
+	APerspectivePhotoActor* MaterializedPerspective, TUniquePtr<FRewindSample> BeforeAction, EPhotoRewindAction Action)
 {
 	FRewindPhotoEvent& Ev = RewindEvents.Emplace_GetRef();
 	Ev.Time = RecordTime;
 	Ev.Sequence = NextRewindEventSequence++;
+	Ev.Action = Action;
 	Ev.BeforeAction = std::move(BeforeAction);
 	Ev.Spawned = std::move(Spawned);
 	Ev.CutTargets = std::move(CutTargets);
@@ -1961,10 +2081,9 @@ bool APhotoPuzzlePlayerController::StartQuickRewind()
 			break;
 		if (!Event.BeforeAction)
 			continue;
-		if (!StartRewind(EPhotoRewindMode::Quick, Event.Time))
+		if (!StartRewind(EPhotoRewindMode::Quick, Event.Time, Event.Sequence))
 			return false;
 
-		QuickRewindTargetSequence = Event.Sequence;
 		QuickRewindStartTime = RewindTime;
 		QuickRewindStartedAt = FPlatformTime::Seconds();
 		QuickRewindDuration = std::clamp((RewindTime - RewindTargetTime) / QuickRewindReferenceSpeed,
@@ -1974,7 +2093,7 @@ bool APhotoPuzzlePlayerController::StartQuickRewind()
 	return false;
 }
 
-bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float TargetTime)
+bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float TargetTime, uint64 TargetSequence)
 {
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
 	if (!bRewindEnabled || !Character || RewindSamples.IsEmpty())
@@ -1983,7 +2102,11 @@ bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float Targ
 	if (IsRewinding())
 	{
 		if (Mode == EPhotoRewindMode::Hold && RewindMode == EPhotoRewindMode::FallRecovery)
+		{
 			RewindMode = Mode;
+			if (RewindTimeline)
+				RewindTimeline->ClearTarget();
+		}
 		return RewindMode == Mode;
 	}
 
@@ -2016,6 +2139,13 @@ bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float Targ
 	RewindTime = RecordTime;
 	RewindTargetTime = std::clamp(TargetTime, RewindSamples[0].Time, RecordTime);
 	RewindHoldTime = 0.0f;
+	QuickRewindTargetSequence = TargetSequence;
+	if (RewindTimeline)
+	{
+		RewindTimeline->Begin(RewindSamples[0].Time, RewindTime, RewindEvents,
+			Mode, RewindTargetTime, QuickRewindTargetSequence);
+		RewindTimeline->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+	}
 
 	SetIgnoreMoveInput(true);
 	SetIgnoreLookInput(true);
@@ -2098,6 +2228,8 @@ void APhotoPuzzlePlayerController::TickRewind(APhotoPuzzleCharacter& Character, 
 		PhotoPrompt->SetText(Buf);
 	}
 
+	if (RewindTimeline)
+		RewindTimeline->SetTime(RewindTime);
 	if (bReachedTarget)
 		StopRewind(ExactSample.get());
 }
@@ -2219,6 +2351,8 @@ void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 		if (RewindSamples[i].bGrounded) { LastGroundedTime = RewindSamples[i].Time; bHasGroundedSample = true; break; }
 	}
 
+	if (RewindTimeline)
+		RewindTimeline->Finish();
 	RewindMode = EPhotoRewindMode::None;
 	QuickRewindTargetSequence = 0;
 	SetIgnoreMoveInput(false);
