@@ -46,7 +46,7 @@ struct FScenePassCallbacks // 기본 도형 다 그려진 후 그려져야 될 �
 class FSceneRenderer
 {
 public:
-	FSceneRenderer(UWorld* InWorld, const FSceneView& InView, FSceneRenderData& InRenderData);
+	FSceneRenderer(UWorld* InWorld, const FSceneView& InView, FSceneRenderData& InRenderData, bool bInPortalCapture = false);
 	~FSceneRenderer() = default;
 	FSceneRenderer(const FSceneRenderer&) = delete;
 	FSceneRenderer& operator=(const FSceneRenderer&) = delete;
@@ -85,6 +85,8 @@ public:
 	const FSceneRenderData& GetRenderData() const { return RenderData; }
 
 private:
+	void PreparePortalWindows(FRenderer* Renderer, const FSceneRenderOptions& Options);
+
 	bool AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Renderer, FSceneViewTargets& Targets,
 	                   const FSceneRenderOptions& Options, const FScenePassCallbacks& Callbacks);
 	bool AddWorldNormalPass(FRenderGraphBuilder& Graph, FRenderer* Renderer, FSceneViewTargets& Targets,
@@ -141,4 +143,13 @@ private:
 	bool bCorePassSucceeded = true;
 	bool bFXAAPassSucceeded = true;
 	bool bHasFog = false;
+	bool bPortalCapture = false;
+	FMatrix PortalSkyViewProjection = FMatrix::Identity;
+
+	struct FPortalWindowDraw
+	{
+		FTexture2D* Color;
+		FMatrix LocalToClip;
+	};
+	TArray<FPortalWindowDraw> PortalWindows;
 };

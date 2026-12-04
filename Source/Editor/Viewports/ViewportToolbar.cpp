@@ -21,6 +21,7 @@
 #include "GameFramework/Character.h"
 #include "UObject/UObjectHash.h"
 #include "GameFramework/Actor/LevelTransitionTrigger.h"
+#include "GameFramework/Actor/PortalActor.h"
 #include "GameFramework/WheeledVehicle.h"
 #include "GameFramework/PlayerStart.h"
 #include "Core/StatOverlay.h"
@@ -527,6 +528,7 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
 	};
 	ImGui::SeparatorText("Basic");
 	Spawn("Camera", ACameraActor::StaticClass());
+	Spawn("Portal", APortalActor::StaticClass());
 	Spawn("Player Start", APlayerStart::StaticClass());
 	Spawn("Level Transition Trigger", ALevelTransitionTrigger::StaticClass());
 	Spawn("Character", ACharacter::StaticClass());

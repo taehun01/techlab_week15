@@ -34,14 +34,14 @@ struct FSceneViewTargets
 		return Width == InWidth && Height == InHeight;
 	}
 
-	bool Resize(uint32 InWidth, uint32 InHeight)
+	bool Resize(uint32 InWidth, uint32 InHeight, ETextureFormat InColorFormat = ETextureFormat::R8G8B8A8_UNorm)
 	{
 		if (InWidth == 0 || InHeight == 0)
 		{
 			return false;
 		}
 
-		if (IsValidFor(InWidth, InHeight))
+		if (IsValidFor(InWidth, InHeight) && SceneColors[0] && SceneColors[0]->GetTextureFormat() == InColorFormat)
 		{
 			return true;
 		}
@@ -52,7 +52,7 @@ struct FSceneViewTargets
 			Desc.Width = InWidth;
 			Desc.Height = InHeight;
 			Desc.BindFlags = ETextureBindFlags::RenderTarget | ETextureBindFlags::ShaderResource;
-			Desc.Format = ETextureFormat::R8G8B8A8_UNorm;
+			Desc.Format = InColorFormat;
 
 			SceneColors[i] = RenderCommand::CreateTexture2D(Desc);
 		}

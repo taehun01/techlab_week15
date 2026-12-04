@@ -12,6 +12,7 @@
 ACameraActor::ACameraActor()
 {
 	CameraComponent = CreateDefaultSubobject<UCameraComponent>("CameraComponent");
+	CameraComponent->SetExternalInputManaged(true);
 	SetRootComponent(CameraComponent);
 
 	// 월드의 메인 카메라도 이 클래스지만 RegisterAllComponents를 거치지 않아 씬에 그려지지 않는다.

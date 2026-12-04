@@ -25,6 +25,14 @@ namespace
 {
 	constexpr uint32 PerObjectSlotConstants = 16;
 	constexpr uint32 MinPerObjectSlots = 1024;
+
+	struct FPortalWindowConstants
+	{
+		FMatrix LocalToClip;
+		float Radius = 76.0f; // Torus의 안쪽 반지름(75)과 살짝 겹친다.
+		uint32 SegmentCount = 64;
+		float Padding[2]{};
+	};
 }
 
 FRenderer::FRenderer() = default;
@@ -45,6 +53,23 @@ bool FRenderer::Init()
 void FRenderer::UploadViewMatrix(const FMatrix& ViewProjection)
 {
 	RenderCommand::UpdateBufferData(ViewCB.get(), &ViewProjection, sizeof(ViewProjection));
+}
+
+// 포탈 창 셰이더가 만드는 원판을 현재 장면의 색상과 깊이 타깃에 그린다.
+void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip)
+{
+	if (!PortalWindowConstants)
+		PortalWindowConstants = RenderCommand::CreateConstantBuffer(sizeof(FPortalWindowConstants));
+	if (!PortalWindowConstants)
+		return;
+
+	const FPortalWindowConstants Data{LocalToClip};
+	RenderCommand::UpdateBufferData(PortalWindowConstants.get(), &Data, sizeof(Data));
+	RenderCommand::BindPipelineState(Pipeline);
+	RenderCommand::BindConstantBuffer(0, PortalWindowConstants.get(), EShaderBindFlagBits::Vertex);
+	RenderCommand::BindSamplerState(0, ESamplerState::LinearClamp, EShaderBindFlagBits::Pixel);
+	RenderCommand::BindVertexBuffer(nullptr);
+	RenderCommand::Draw(Data.SegmentCount * 3);
 }
 
 void FRenderer::BindBatch(const FMeshDrawBatch& Batch)

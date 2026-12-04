@@ -799,6 +799,7 @@ void UWorld::CreateMainCamera()
 
 	MainCamera->World = this;
 	MainCamera->Level = nullptr;
+	MainCamera->GetCameraComponent()->SetExternalInputManaged(false);
 	MainCamera->GetCameraComponent()->SetRelativeLocation(FVector(-500.0f, -500.0f, 500.0f));
 
 	// 메인 카메라는 Level에 속하지 않아 BeginPlay를 거치지 않으므로 여기서 등록한다.
