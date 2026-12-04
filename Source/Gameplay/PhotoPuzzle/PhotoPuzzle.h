@@ -43,6 +43,7 @@ struct FRewindPhotoEvent
 {
 	float Time = 0.0f;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
+	TArray<TWeakObjectPtr<AActor>> Overwritten;   // 이 배치로 덮어써 숨긴 액터. 되감기 때 되살린다
 	TArray<FPhotoPuzzlePiece> Pieces;
 	TSharedPtr<UTexture2D> Texture;
 	FVector2 ImageSize = FVector2(300.0f, 188.0f);
@@ -97,7 +98,7 @@ private:
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
-	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned);
+	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<AActor>> Overwritten = {});
 	bool StartRewind(bool bAuto, float TargetTime);
 	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void StopRewind();
@@ -127,7 +128,6 @@ private:
 	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
-	bool bPlacementProtected = false;   // 파괴 면역 오브젝트(#5)와 겹쳐 배치가 막혔는지
 	bool bRewindEnabled = true;
 	bool bRewinding = false;
 	bool bAutoRewind = false;
