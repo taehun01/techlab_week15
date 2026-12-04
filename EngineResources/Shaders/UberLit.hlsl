@@ -158,6 +158,17 @@ float3 GetShadingNormal(VS_OUT Input)
 
 #if !VIEW_MODE_WORLD_NORMAL
 
+#if defined(MATERIAL_RENDER_STYLE_PAINTERLY) && !LIGHTING_MODEL_UNLIT
+// 확산광의 색을 살리면서 어두운 면과 밝은 면을 부드럽게 연결한다.
+float3 ApplyPainterlyDiffuse(float3 Diffuse)
+{
+    const float Brightness = dot(Diffuse, float3(0.2126f, 0.7152f, 0.0722f));
+    const float Transition = smoothstep(0.44f, 0.52f, Brightness);
+    const float BandedBrightness = lerp(0.32f, 0.85f, Transition);
+    return Diffuse * (BandedBrightness / max(Brightness, 1.0e-5f));
+}
+#endif
+
 // 기본값은 머티리얼 값이고, 지형 Splat은 PS에서 덮어쓴다.
 static float4 SurfaceSpecular = SpecularColorShininess;
 
@@ -492,6 +503,11 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     if (SurfaceParams.z > 0.5f)
     {
         float4 TextureColor = ColorTexture.Sample(ColorSampler, Input.UV);
+#if defined(MATERIAL_RENDER_STYLE_PAINTERLY)
+        // 가까이서도 잔무늬를 줄이고, 멀리서는 기존 밉 선택으로 앨리어싱을 줄인다.
+        const float ColorMip = max(2.0f, ColorTexture.CalculateLevelOfDetail(ColorSampler, Input.UV));
+        TextureColor.rgb = ColorTexture.SampleLevel(ColorSampler, Input.UV, ColorMip).rgb;
+#endif
         SurfaceColor = float4(pow(max(TextureColor.rgb, 0.0f), 2.2f), TextureColor.a);
 #if VF_MESH_PARTICLE
         // 텍스처가 있으면 정점 색을 쓰지 않으므로 파티클 색(Color/ColorOverLife 모듈)을 여기서 곱한다
@@ -528,12 +544,19 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     // 조명·그림자를 계산하지 않고 표면 색을 그대로 낸다.
     Diffuse = 1.0f;
 #endif
+#if defined(MATERIAL_RENDER_STYLE_PAINTERLY) && !LIGHTING_MODEL_UNLIT
+    Diffuse = ApplyPainterlyDiffuse(Diffuse);
+    Specular *= 0.2f;
+#endif
     }
 
     float3 LitColor = Albedo * Diffuse + Specular + Emissive.rgb;
 #if defined(MATERIAL_RENDER_STYLE_GRAYSCALE)
     const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
     LitColor = float3(Luminance, Luminance, Luminance);
+#elif defined(MATERIAL_RENDER_STYLE_PAINTERLY)
+    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
+    LitColor = max(lerp(float3(Luminance, Luminance, Luminance), LitColor, 1.2f), 0.0f);
 #endif
     Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);
     Output.NormalRoughness = float4(ShadingNormal, 0.8f);
