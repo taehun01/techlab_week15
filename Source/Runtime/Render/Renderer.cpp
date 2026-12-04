@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Render/Renderer.h"
+#include "Render/GeometryGenerator.h"
 #include "Render/SceneRenderData.h"
 #include "Render/RenderCommand.h"
 #include <algorithm>
@@ -29,7 +30,7 @@ namespace
 	struct FPortalWindowConstants
 	{
 		FMatrix LocalToClip;
-		float Radius = 76.0f; // Torus의 안쪽 반지름(75)과 살짝 겹친다.
+		float Radius = FGeometryGenerator::PortalOpeningRadius + 0.55f; // 테두리 안쪽과 살짝 겹친다.
 		uint32 SegmentCount = 64;
 		float Padding[2]{};
 	};

@@ -17,6 +17,8 @@ class APortalActor : public AActor
 public:
 	APortalActor();
 	~APortalActor() override;
+	using Super::Serialize;
+	void Serialize(FStructuredArchive::FRecord Record) override;
 
 	// 같은 레벨의 출구 위치와 안쪽 방향을 지정하는 카메라 액터 이름.
 	UPROPERTY(EditAnywhere)
