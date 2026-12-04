@@ -41,7 +41,8 @@ enum class EMaterialShadingModel : uint8
 enum class EMaterialRenderStyle : uint8
 {
 	Default,
-	Grayscale
+	Grayscale,
+	Painterly
 };
 
 const char* MaterialDomainToString(EMaterialDomain Domain);

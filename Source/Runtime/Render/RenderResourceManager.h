@@ -75,7 +75,7 @@ private:
 	static FString MakeVFKey(const FString& BaseKey, EVertexFactoryType VF);
 	void LoadOrCompileShader(const FString& Path);
 	void CompileVertexFactoryVariants(const FString& Path, const FString& BaseKey, const char* ExtraMacro);
-	void CompileGrayscaleForwardShader(const FString& BaseKey, const char* LightingMacro);
+	void CompileForwardStyleShader(const FString& BaseKey, const char* LightingMacro, const char* StyleMacro);
 	void InitPipelineStates();
 
 	TMap<FString, TUniquePtr<FVertexShader>> VertexShaderMap;

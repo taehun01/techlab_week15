@@ -318,7 +318,12 @@ void UMaterial::Serialize(FStructuredArchive::FRecord Record)
 	FString RenderStyleStr;
 	if (Ar.IsSaving())
 	{
-		RenderStyleStr = RenderStyle == EMaterialRenderStyle::Grayscale ? "Grayscale" : "Default";
+		switch (RenderStyle)
+		{
+		case EMaterialRenderStyle::Grayscale: RenderStyleStr = "Grayscale"; break;
+		case EMaterialRenderStyle::Painterly: RenderStyleStr = "Painterly"; break;
+		default:                              RenderStyleStr = "Default"; break;
+		}
 	}
 	if (TOptional<FStructuredArchive::FSlot> RenderStyleSlot = Record.TryEnterField("RenderStyle", true))
 	{
@@ -326,7 +331,12 @@ void UMaterial::Serialize(FStructuredArchive::FRecord Record)
 	}
 	if (Ar.IsLoading())
 	{
-		RenderStyle = RenderStyleStr == "Grayscale" ? EMaterialRenderStyle::Grayscale : EMaterialRenderStyle::Default;
+		if (RenderStyleStr == "Grayscale")
+			RenderStyle = EMaterialRenderStyle::Grayscale;
+		else if (RenderStyleStr == "Painterly")
+			RenderStyle = EMaterialRenderStyle::Painterly;
+		else
+			RenderStyle = EMaterialRenderStyle::Default;
 	}
 
 	if (TOptional<FStructuredArchive::FSlot> TwoSidedSlot = Record.TryEnterField("TwoSided", true))

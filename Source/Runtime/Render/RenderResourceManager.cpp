@@ -13,6 +13,7 @@ namespace
 {
 	constexpr char UberLitPath[] = "EngineResources/Shaders/UberLit.hlsl";
 	constexpr char GrayscaleMacro[] = "MATERIAL_RENDER_STYLE_GRAYSCALE";
+	constexpr char PainterlyMacro[] = "MATERIAL_RENDER_STYLE_PAINTERLY";
 }
 
 struct FPipelineTableEntry
@@ -83,7 +84,8 @@ void FRenderResourceManager::InitPipelineStates()
 	{
 		const FString Key = FString(UberLitPath) + "#" + Name;
 		CompileVertexFactoryVariants(UberLitPath, Key, Name);
-		CompileGrayscaleForwardShader(Key, Name);
+		CompileForwardStyleShader(Key, Name, GrayscaleMacro);
+		CompileForwardStyleShader(Key, Name, PainterlyMacro);
 	}
 
 	const FString WorldNormalKey = FString(UberLitPath) + "#VIEW_MODE_WORLD_NORMAL";
@@ -114,15 +116,23 @@ FShaderProgram* FRenderResourceManager::GetForwardShaderProgram(ELightingModel M
 		break;
 	}
 	const FString Key = FString(UberLitPath) + "#" + Name;
-	if (RenderStyle == EMaterialRenderStyle::Grayscale)
+	const char* StyleMacro = nullptr;
+	switch (RenderStyle)
 	{
-		if (FShaderProgram* Grayscale = FindShaderProgram(Key + "#" + GrayscaleMacro))
-			return Grayscale;
+	case EMaterialRenderStyle::Grayscale: StyleMacro = GrayscaleMacro; break;
+	case EMaterialRenderStyle::Painterly: StyleMacro = PainterlyMacro; break;
+	default: break;
+	}
+	if (StyleMacro)
+	{
+		if (FShaderProgram* Shader = FindShaderProgram(Key + "#" + StyleMacro))
+			return Shader;
 	}
 	return FindShaderProgram(Key);
 }
 
-void FRenderResourceManager::CompileGrayscaleForwardShader(const FString& BaseKey, const char* LightingMacro)
+// 기본 정점 셰이더와 머티리얼 스타일별 픽셀 셰이더를 묶어 등록한다.
+void FRenderResourceManager::CompileForwardStyleShader(const FString& BaseKey, const char* LightingMacro, const char* StyleMacro)
 {
 	FShaderProgram* Base = FindShaderProgram(BaseKey);
 	if (!Base)
@@ -131,26 +141,26 @@ void FRenderResourceManager::CompileGrayscaleForwardShader(const FString& BaseKe
 	const D3D_SHADER_MACRO Defines[] = {
 	    {LightingMacro, "1"},
 	    {GetVertexFactoryTypeInfo(EVertexFactoryType::Local).Define, "1"},
-	    {GrayscaleMacro, "1"},
+	    {StyleMacro, "1"},
 	    {nullptr, nullptr},
 	};
+	const FString Key = BaseKey + "#" + StyleMacro;
 	FString PSCSOPath;
 	const FShaderByteCode PSCode = RenderUtil::GetOrCompile(UberLitPath, "mainPS", EShaderType::Pixel, PSCSOPath, Defines);
 	if (!PSCode.IsValid())
 	{
-		KRS_LOG(Error, "[Shader] grayscale pixel shader compile failed: {}", BaseKey);
+		KRS_LOG(Error, "[Shader] styled pixel shader compile failed: {}", Key);
 		return;
 	}
 	TUniquePtr<FPixelShader> PS = RenderCommand::CreatePixelShader(PSCode);
 	if (!PS || !PS->IsValid())
 	{
-		KRS_LOG(Error, "[Shader] grayscale pixel shader create failed: {}", BaseKey);
+		KRS_LOG(Error, "[Shader] styled pixel shader create failed: {}", Key);
 		return;
 	}
 
 	FPixelShader* PSRaw = PS.get();
 	PixelShaderMap[PSCSOPath] = std::move(PS);
-	const FString Key = BaseKey + "#" + GrayscaleMacro;
 	ShaderProgramMap[Key] = MakeUnique<FShaderProgram>(Base->VertexShader, PSRaw);
 	ShaderProgramMap[Key]->Name = Key;
 	ShaderProgramMap[Key]->bUsesVertexFactory = Base->bUsesVertexFactory;
