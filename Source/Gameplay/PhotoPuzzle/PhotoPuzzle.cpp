@@ -1387,34 +1387,10 @@ bool APhotoPuzzlePlatform::IsSimulatingPhysics() const
 	return Box->IsSimulatingPhysics();
 }
 
-void APhotoPuzzlePlatform::ApplyPieceBody(const FPhotoPuzzlePiece& Piece)
+void APhotoPuzzlePlatform::BeginPlay()
 {
-	// 원본 Box의 Mobility와 물리 바디 설정(시뮬레이션·중력·감쇠·질량·물리 머티리얼·충돌 등)을 그대로 이어받는다.
-	// 고정된 조각은 잘린 메시 자체의 충돌(삼각형 메시)을 그대로 쓴다.
-	// 시뮬레이션하는 조각은 원본 Box로 충돌·물리를 맡긴다. 물리 바디는 루트에만 생기고,
-	// 삼각형 메시는 동적으로 시뮬레이션할 수 없기 때문이다. 보이는 메시는 Box를 따라 움직인다
-	if (!Piece.BodySettings || Piece.Mobility != EComponentMobility::Movable || !Piece.BodySettings->bSimulatePhysics)
-		return;
-
-	if (PhotoResultComponent)
-	{
-		Box->BoxExtent = Piece.BoxExtent;
-		Box->RecreatePhysicsState();
-	}
-	Mesh->SetTransform(Piece.MeshInBox);
-	Mesh->SetStaticMesh(Piece.Mesh);
-	if (PhotoCutHistory.IsEmpty())
-		return;
-
-	if (UStaticMeshComponent* Previous = PhotoCutHistory[0]->PreviousComponent)
-		DestroyComponent(Previous);
-	PhotoCutHistory.RemoveAt(0);
-}
-
-bool APhotoPuzzlePlatform::IsSimulatingPhysics() const
-{
-	return Box->IsSimulatingPhysics();
-}
+	Super::BeginPlay();
+	UStaticMesh* Source = Mesh->GetStaticMesh();
 	const FVector Extent = DebugCutHalfExtent;
 	if (DebugSourceMesh || !Source || Extent.X <= 0.0f || Extent.Y <= 0.0f || Extent.Z <= 0.0f)
 		return;
