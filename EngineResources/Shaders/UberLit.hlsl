@@ -457,6 +457,21 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
         }
         clip(MaskAlpha - SurfaceParams.y);
     }
+    // 물감 번짐 복원 (Emissive.w < -0.5: PaintReveal = clamp(-Emissive.w - 1.0, 0..1))
+    float PaintEdgeFactor = 0.0f;
+    if (Emissive.w < -0.5f)
+    {
+        float Reveal = saturate(-Emissive.w - 1.0f);
+        float3 P = Input.WorldPosition * 0.024f;
+        float N1 = sin(P.x * 1.7f + cos(P.y * 2.1f + P.z * 1.3f)) * 0.5f + 0.5f;
+        float N2 = sin(P.y * 3.9f - cos(P.z * 3.3f + P.x * 2.7f)) * 0.5f + 0.5f;
+        float N3 = sin((P.x + P.y - P.z) * 6.5f + cos((P.x - P.z) * 5.2f)) * 0.5f + 0.5f;
+        float PaintMask = N1 * 0.55f + N2 * 0.30f + N3 * 0.15f;
+        float Threshold = lerp(-0.08f, 1.08f, Reveal);
+        float Dist = Threshold - PaintMask;
+        clip(Dist);
+        PaintEdgeFactor = 1.0f - smoothstep(0.0f, 0.12f, Dist);
+    }
 #if VIEW_MODE_WORLD_NORMAL
     Output.LitColor = float4(ShadingNormal * 0.5f + 0.5f, 1.0f);
 #else
@@ -503,6 +518,12 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
         SurfaceColor = Input.Color;
     }
     float3 Albedo = SurfaceColor.rgb * BaseColor.rgb;
+    if (PaintEdgeFactor > 0.001f)
+    {
+        // 물감이 번져 들어오는 경계선: 채도 높은 진한 물감 엣지
+        float3 PaintEdgeColor = float3(0.24f, 0.16f, 0.62f);
+        Albedo = lerp(Albedo, PaintEdgeColor, PaintEdgeFactor * 0.85f);
+    }
     float3 Diffuse = 1.0f;
     float3 Specular = 0.0f;
 
@@ -526,6 +547,16 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     Specular = Lit.Specular;
 #elif LIGHTING_MODEL_UNLIT
     // 조명·그림자를 계산하지 않고 표면 색을 그대로 낸다.
+    // Emissive.w > 0.5이면 이미 ACES 톤맵된 텍스처이므로 역톤맵으로 원래 색감을 복원한다.
+    if (Emissive.w > 0.5f)
+    {
+        const float A = 2.51f, B = 0.03f, C = 2.43f, D = 0.59f, E = 0.14f;
+        float3 Y = clamp(Albedo, 0.0f, 0.999f);
+        float3 TermA = A - C * Y;
+        float3 TermB = B - D * Y;
+        float3 Disc = max(TermB * TermB + 4.0f * TermA * E * Y, 0.0f);
+        Albedo = max((-TermB + sqrt(Disc)) / (2.0f * TermA), 0.0f);
+    }
     Diffuse = 1.0f;
 #endif
     }

@@ -59,6 +59,9 @@ public:
 	/*UPrimitiveComponent* SpawnPrimitive(FClass* Class);*/
 	AActor* DuplicateActor(AActor* Source);
 	AActor* SpawnActor(UClass* Class, FName InName = NAME_None, const FTransform* Transform = nullptr);
+	// The caller owns a deferred actor until it is added to the level by FinishSpawningActor.
+	TUniquePtr<AActor> CreateDeferredActor(UClass* Class, FName InName, const FTransform* Transform);
+	void FinishSpawningActor(TUniquePtr<AActor> Actor);
 
 	static bool AreAABBsOverlapping(const FBox& A, const FBox& B)
 	{

@@ -117,6 +117,8 @@ void UMaterial::CopyPropertiesFrom(const UMaterial& Source)
 	BlendMode = Source.BlendMode;
 	ShadingModel = Source.ShadingModel;
 	bTwoSided = Source.bTwoSided;
+	bInverseToneMap = Source.bInverseToneMap;
+	PaintReveal = Source.PaintReveal;
 	OpacityMaskClipValue = Source.OpacityMaskClipValue;
 
 	BaseColor = Source.BaseColor;
