@@ -306,9 +306,28 @@ void APhotoPickupActor::BeginPlay()
 {
 	Super::BeginPlay();
 	bPickedUp = false;
+	ResetPreCapturedPhoto();
+	PendingCaptureFrames = bCaptureFromScene ? 2 : 0;
 	if (Interactable)
 		Interactable->DisplayName = PhotoTitle;
 	RefreshPhotoVisual();
+}
+
+void APhotoPickupActor::EndPlay()
+{
+	PendingCaptureFrames = 0;
+	ResetPreCapturedPhoto();
+	if (PictureMaterial)
+	{
+		PictureMaterial->SetBaseColorTexture(nullptr);
+		PictureMaterial->bInverseToneMap = false;
+	}
+	Super::EndPlay();
+}
+
+UTexture2D* APhotoPickupActor::GetPhotoTexture() const
+{
+	return CapturedSceneTexture ? CapturedSceneTexture.get() : LoadedTexture;
 }
 
 void APhotoPickupActor::RefreshPhotoVisual()
@@ -331,7 +350,10 @@ void APhotoPickupActor::RefreshPhotoVisual()
 	}
 	if (PictureMaterial)
 	{
-		PictureMaterial->SetBaseColorTexture(LoadedTexture);
+		UTexture2D* ActiveTex = CapturedSceneTexture ? CapturedSceneTexture.get() : LoadedTexture;
+		PictureMaterial->SetBaseColorTexture(ActiveTex);
+		PictureMaterial->bInverseToneMap = (CapturedSceneTexture != nullptr);
+		PictureMaterial->SyncLegacyStates();
 		PictureMesh->SetMaterial(0, PictureMaterial);
 	}
 }

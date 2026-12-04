@@ -120,6 +120,8 @@ private:
 	UInteractableComponent* Interactable = nullptr;
 };
 
+struct FPreCapturedPhoto;
+
 // 월드에 놓인 픽업 사진 액터 (#10)
 //   바닥·탁자 위에 놓인 폴라로이드 사진. [E]로 주우면 플레이어가 3D 사진 카드로 손에 들게 된다.
 UCLASS()
@@ -129,7 +131,9 @@ class APhotoPickupActor : public AActor
 
 public:
 	APhotoPickupActor();
+	~APhotoPickupActor() override;
 	void BeginPlay() override;
+	void EndPlay() override;
 
 	UPROPERTY(EditAnywhere)
 	FString PhotoTitle = "Bridge Photo";
@@ -137,16 +141,43 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString ImagePath = "Content/PhotoPuzzle/BridgePhoto.png";
 
-	// true면 준비된 다리 사진(GetBridgePhoto)의 조각 데이터를 지급한다
+	// true면 PhotoPreset에 정의된 미리 준비된 3D 사진 조각 데이터를 지급한다
 	UPROPERTY(EditAnywhere)
 	bool bUseStarterBridgePhoto = true;
 
+	// 미리 준비된 사진 프리셋 이름 ("Bridge", "AharonStairRoom", "AharonArchPassage")
+	UPROPERTY(EditAnywhere)
+	FString PhotoPreset = "Bridge";
+
+	// true면 BeginPlay 후 씬 내 CaptureLocation/CaptureRotation에서 오프스크린 카메라로 실제 3D 장면을 찍어
+	// 사진 텍스처와 프러스텀 클리핑 조각을 자동 생성한다 (실제 게임 내 촬영과 1:1 원근 일치)
+	UPROPERTY(EditAnywhere)
+	bool bCaptureFromScene = false;
+
+	UPROPERTY(EditAnywhere)
+	FVector CaptureLocation = FVector(0.0f, 0.0f, 0.0f);
+
+	UPROPERTY(EditAnywhere)
+	FRotator CaptureRotation = FRotator(0.0f, 0.0f, 0.0f);
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 20, ClampMax = 120, Delta = 1))
+	float CaptureFOV = 60.0f;
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 200, ClampMax = 10000, Delta = 50))
+	float CaptureMaxDepth = 2000.0f;
+
+	bool CaptureFromWorld();
+	void TickPendingCapture();
+	bool HasCapturedPhotoData() const { return PreCaptured != nullptr; }
+	const FPreCapturedPhoto* GetPreCapturedPhoto() const { return PreCaptured.get(); }
+
 	void SetPickedUp(bool bInPickedUp);
 	bool IsPickedUp() const { return bPickedUp; }
-	UTexture2D* GetPhotoTexture() const { return LoadedTexture; }
+	UTexture2D* GetPhotoTexture() const;
 	UInteractableComponent* GetInteractable() const { return Interactable; }
 
 private:
+	void ResetPreCapturedPhoto();
 	void RefreshPhotoVisual();
 
 	UBoxComponent* Box = nullptr;
@@ -155,6 +186,9 @@ private:
 	UInteractableComponent* Interactable = nullptr;
 	UMaterial* PictureMaterial = nullptr;
 	UTexture2D* LoadedTexture = nullptr;
+	TSharedPtr<UTexture2D> CapturedSceneTexture;
+	TSharedPtr<FPreCapturedPhoto> PreCaptured;
+	int32 PendingCaptureFrames = 0;
 	bool bPickedUp = false;
 };
 

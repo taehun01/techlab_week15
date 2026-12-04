@@ -260,6 +260,7 @@ private:
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
 	void GrantStarterBridgePhoto(const FString& ImagePath);
+	void GrantPresetPhoto(const FString& PresetName, const FString& ImagePath);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
@@ -489,11 +490,31 @@ class APhotoPuzzleExit : public AActor
 
 public:
 	APhotoPuzzleExit();
+	void PostConstruct() override;
 	void BeginPlay() override;
 	void EndPlay() override;
+	void TriggerExit();
+
+	UPROPERTY(EditAnywhere)
+	bool bUseTeleporterMesh = true;
+
+	// true면 텔레포터를 조준하고 [E]로 순간이동해야 클리어된다 (false면 오버랩으로도 클리어)
+	UPROPERTY(EditAnywhere)
+	bool bRequireInteractToExit = false;
+
+	UPROPERTY(EditAnywhere)
+	FString ClearMessage = "Exit reached";
 
 private:
+	void ApplyTeleporterVisuals();
 	void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 
+	UStaticMeshComponent* TeleporterMesh = nullptr;
+	UStaticMeshComponent* TeleporterMatMesh = nullptr;
+	UStaticMeshComponent* TeleporterBoxMesh = nullptr;
+	UStaticMeshComponent* LeftPost = nullptr;
+	UStaticMeshComponent* RightPost = nullptr;
+	UStaticMeshComponent* Lintel = nullptr;
+	UInteractableComponent* Interactable = nullptr;
 	bool bReached = false;
 };
