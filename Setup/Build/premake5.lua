@@ -3,8 +3,6 @@ local ProjectRoot = path.getabsolute("../..", _SCRIPT_DIR)
 -- Build events run in Build/Projects. Keep their paths relative: cmd.exe
 -- misreads the line after one that holds a non-ASCII (e.g. Korean) path,
 -- which breaks multi-line build events when the engine lives in such a folder.
--- path.getrelative is not used because it returns absolute paths when the
--- engine root is a drive root (GenerateProjects.ps1 maps non-ASCII roots to one).
 local function ProjectRelative(Path)
 	local Prefix = ProjectRoot .. "/"
 	if Path:sub(1, #Prefix):lower() ~= Prefix:lower() then
@@ -196,8 +194,8 @@ end
 
 -- 헤더 툴 (UE의 UnrealHeaderTool 역할). 엔진 코드에 의존하지 않고 std만 쓴다.
 -- KurisuEngine / KurisuEditor가 빌드 전에 이 exe로 *.generated.h를 만든다.
-HeaderTool = '"' .. ProjectRoot .. '/Build/Bin/' .. outputdir .. '/KurisuHeaderTool.exe"'
-GeneratedDir = ProjectRoot .. "/Build/Generated"
+HeaderTool = '"' .. ProjectRelative(ProjectRoot .. '/Build/Bin/' .. outputdir .. '/KurisuHeaderTool.exe') .. '"'
+GeneratedDir = ProjectRelative(ProjectRoot .. "/Build/Generated")
 
 -- 게임 모듈 (UE의 게임 모듈). 게임 전용 클래스(캐릭터, 컨트롤러, GameMode 등)를 엔진과 나눠 둔다.
 -- 엔진(KurisuEngine)은 이 모듈을 모르고, 에디터와 게임 실행 파일이 각각 이 소스를 함께 컴파일한다
@@ -210,7 +208,7 @@ function AddGameplayModule()
 		ProjectRoot .. "/Source/Gameplay/**.cpp",
 	}
 	includedirs { ProjectRoot .. "/Build/Generated/Gameplay" }
-	prebuildcommands { HeaderTool .. ' Gameplay "' .. GeneratedDir .. '/Gameplay" "' .. ProjectRoot .. '/Source/Gameplay"' }
+	prebuildcommands { HeaderTool .. ' Gameplay "' .. GeneratedDir .. '\\Gameplay" "' .. ProjectRelative(ProjectRoot .. '/Source/Gameplay') .. '"' }
 end
 
 project "KurisuHeaderTool"
@@ -287,7 +285,7 @@ project "KurisuEngine"
 	filter {}
 
 	dependson { "KurisuHeaderTool" }
-	prebuildcommands { HeaderTool .. ' Runtime "' .. GeneratedDir .. '/Runtime" "' .. ProjectRoot .. '/Source/Runtime"' }
+	prebuildcommands { HeaderTool .. ' Runtime "' .. GeneratedDir .. '\\Runtime" "' .. ProjectRelative(ProjectRoot .. '/Source/Runtime') .. '"' }
 
 	-- sol2 템플릿이 섹션 수 제한을 넘긴다
 	filter "files:**/Script/**.cpp"
@@ -374,7 +372,7 @@ project "KurisuEditor"
 	-- game must finish first. Solution dependencies cannot be per-configuration,
 	-- so Debug editor builds also build the (small) game launcher.
 	dependson { "KurisuHeaderTool", "KurisuGame" }
-	prebuildcommands { HeaderTool .. ' Editor "' .. GeneratedDir .. '/Editor" "' .. ProjectRoot .. '/Source/Editor"' }
+	prebuildcommands { HeaderTool .. ' Editor "' .. GeneratedDir .. '\\Editor" "' .. ProjectRelative(ProjectRoot .. '/Source/Editor') .. '"' }
 	AddGameplayModule()
 
 	includedirs

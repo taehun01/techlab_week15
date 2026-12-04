@@ -1,0 +1,56 @@
+#pragma once
+
+#include "Math/Frustum.h"
+#include "Render/StaticMeshData.h"
+
+#include <span>
+#include <memory>
+
+enum class EMeshClipResult : uint8
+{
+	Empty,
+	Captured,
+	UnsupportedMesh
+};
+
+// Keeps the positive half-spaces of outward-wound, closed convex geometry.
+// Tolerance is expressed in the same units as dot(Plane.Normal, Position) + Plane.Distance.
+EMeshClipResult ClipClosedConvexMesh(const FStaticMeshData& Source, std::span<const FPlane> Planes, float Tolerance,
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
+
+EMeshClipResult TestClosedConvexMeshVolume(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance);
+
+enum class EMeshSubtractResult : uint8
+{
+	Unchanged,
+	Removed,
+	Subtracted,
+	UnsupportedMesh,
+	Failed
+};
+
+// Subtracts the intersection of the positive half-spaces from a closed convex source.
+// Only Subtracted populates OutMesh. Disconnected remnants share one mesh.
+EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
+
+struct FMeshCutSolid;
+
+TArray<TArray<FVector>> GetMeshCutSolidConvexHulls(const FMeshCutSolid& Solid);
+
+struct FMeshCutIntersection
+{
+	std::shared_ptr<const FMeshCutSolid> Solid;
+	FStaticMeshData Mesh;
+	int32 CutMaterialSlot = INDEX_NONE;
+};
+
+bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance);
+
+// A successful cut returns the remaining convex cells together with their exterior mesh.
+// Removed returns an empty solid. Other results leave the input solid untouched.
+// If requested, the intersection is written only on Subtracted or Removed.
+EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
+	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr);

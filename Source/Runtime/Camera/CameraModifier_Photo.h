@@ -64,7 +64,12 @@ public:
 	void AdjustZoom(float DeltaMm);
 	// 셔터를 끊는다. 실제 저장은 FPhotoCapture가 다음 화면에서 한다
 	void TriggerShutter();
-	void ExecutePendingCapture(FTexture2D* FinalColor) { Capture.ExecutePending(FinalColor); }
+	void RequestPuzzleCapture(float FrameAspect, FPhotoCapture::FOnPhotoReady OnReady)
+	{
+		Capture.Request(FPhotoCameraState::FrameHeightOnScreen, FrameAspect, std::move(OnReady));
+	}
+	void CancelCapture() { Capture.Cancel(); }
+	void ExecutePendingCapture(FTexture2D* FinalColor, const FSceneView& View) { Capture.ExecutePending(FinalColor, View); }
 
 	// 자유 카메라 입력. Move는 (앞, 오른쪽, 위) -1~1 축 값이고 이번 프레임 값으로 덮어쓴다.
 	// Yaw/Pitch는 도 단위 회전량이라 여러 번 불려도 쌓인다

@@ -21,6 +21,9 @@ public:
 
 	// 메시가 바뀌면 슬롯 구성이 달라지므로 덮어쓰기를 비운다
 	void SetStaticMesh(UStaticMesh* InStaticMesh);
+	bool TrySetStaticMeshWithCollision(UStaticMesh* InStaticMesh, const FName& CollisionProfile);
+	bool PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FName& CollisionProfile);
+	bool PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FBodyInstance& Settings);
 	UStaticMesh* GetStaticMesh() const { return StaticMesh; }
 	virtual UStaticMesh* GetRenderMesh() const override { return StaticMesh; }
 
@@ -35,6 +38,7 @@ public:
 	bool CanEverAffectNavigation() const { return bCanEverAffectNavigation; }
 
 private:
+	void RefreshMeshRenderState();
 	UPROPERTY(EditAnywhere)
 	UStaticMesh* StaticMesh = nullptr;
 	UPROPERTY(EditAnywhere)

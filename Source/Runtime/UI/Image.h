@@ -15,6 +15,8 @@ public:
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
 	virtual void PostEditChangeProperty(const FProperty& Property) override;
 	virtual void OnLoaded() override { ResolveTexture(); }
+	void SetTexture(UTexture2D* InTexture) { Texture = InTexture; }
+	UTexture2D* GetTexture() const { return Texture; }
 
 	UPROPERTY(EditAnywhere)
 	FString TexturePath;

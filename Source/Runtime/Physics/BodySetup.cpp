@@ -25,7 +25,50 @@ void UBodySetupCore::Serialize(FStructuredArchive::FRecord Record)
 
 bool UBodySetup::HasCollisionGeometry() const
 {
-	return AggGeom.GetElementCount() > 0 || (HeightfieldData && HeightfieldData->IsValid());
+	return AggGeom.GetElementCount() > 0 || TriangleMeshData || (HeightfieldData && HeightfieldData->IsValid());
+}
+
+physx::PxTriangleMesh* UBodySetup::CreateTriangleMesh(physx::PxPhysics& Physics) const
+{
+	if (!TriangleMeshData)
+		return nullptr;
+
+	const FStaticMeshData& Mesh = *TriangleMeshData;
+	if (Mesh.Vertices.Num() < 3 || Mesh.Indices.IsEmpty() || Mesh.Indices.Num() % 3 != 0)
+		return nullptr;
+
+	TArray<physx::PxVec3> Points;
+	Points.Reserve(Mesh.Vertices.Num());
+	for (const FVertex& Vertex : Mesh.Vertices)
+	{
+		const auto Point = PhysicsMath::ToPx(Vertex.Position);
+		if (!Point.isFinite())
+			return nullptr;
+		Points.Add(Point);
+	}
+	for (uint32 Index : Mesh.Indices)
+		if (Index >= static_cast<uint32>(Points.Num()))
+			return nullptr;
+
+	physx::PxTriangleMeshDesc Description;
+	Description.points.count = Points.Num();
+	Description.points.stride = sizeof(physx::PxVec3);
+	Description.points.data = Points.GetData();
+	Description.triangles.count = Mesh.Indices.Num() / 3;
+	Description.triangles.stride = 3 * sizeof(uint32);
+	Description.triangles.data = Mesh.Indices.GetData();
+
+	// Weld coincident render vertices so seams share PhysX triangle edges.
+	physx::PxCookingParams Parameters(Physics.getTolerancesScale());
+	Parameters.meshPreprocessParams |= physx::PxMeshPreprocessingFlag::eWELD_VERTICES;
+	Parameters.meshWeldTolerance = 0.0001f;
+	physx::PxCooking* Cooking = PxCreateCooking(PX_PHYSICS_VERSION, Physics.getFoundation(), Parameters);
+	if (!Cooking)
+		return nullptr;
+
+	auto* TriangleMesh = Cooking->createTriangleMesh(Description, Physics.getPhysicsInsertionCallback());
+	Cooking->release();
+	return TriangleMesh;
 }
 
 physx::PxHeightField* UBodySetup::CreateHeightField(physx::PxPhysics& Physics) const

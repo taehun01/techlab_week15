@@ -146,18 +146,58 @@ void UCharacterMovementComponent::PhysFalling(float DeltaTime)
 		}
 	}
 
-	// 보행 불가 면에 막히면 수직 속도 초기화
-	// 시작 관통이 없으면 남은 하강량을 내리막 방향으로 다시 스윕하고, 보행 가능한 면에 닿으면 착지
-	Velocity.Z = 0.0f;
-	if (!Hit.bStartPenetrating)
+	// 보행 불가 면에 막히면 충돌 법선 방향 성분만 제거하고, 경사/모서리를 따라 미끄러지도록 속도 유지
+	const FVector ImpactNormal = Hit.ImpactNormal.GetSafeNormal();
+	if (ImpactNormal.SizeSquared() > SMALL_NUMBER)
 	{
-		const FVector Slide = ComputeSlideVector(FallDelta, 1.0f - Hit.Time, Hit.ImpactNormal, Hit);
-		if (Slide.Z < -KINDA_SMALL_NUMBER)
+		const float VDotN = Velocity.Dot(ImpactNormal);
+		if (VDotN < 0.0f)
+		{
+			Velocity = Velocity - ImpactNormal * VDotN;
+		}
+		Velocity.Z = std::min(Velocity.Z, 0.0f);
+	}
+	else
+	{
+		Velocity.Z = 0.0f;
+	}
+
+	// 시작 관통이 없으면 남은 하강량을 내리막 방향으로 다시 스윕하고, 보행 가능한 면에 닿으면 착지
+	if (!Hit.bStartPenetrating && ImpactNormal.SizeSquared() > SMALL_NUMBER)
+	{
+		FVector Slide = ComputeSlideVector(FallDelta, 1.0f - Hit.Time, ImpactNormal, Hit);
+
+		// 수직 벽이나 메시 옆모서리에 걸려 수평 탈출 성분이 거의 없으면, 법선의 수평 방향으로 최소 거리만큼 밀어낸다
+		const FVector HorizNormal(ImpactNormal.X, ImpactNormal.Y, 0.0f);
+		if (HorizNormal.SizeSquared() > SMALL_NUMBER)
+		{
+			const float HorizSlideSq = Slide.X * Slide.X + Slide.Y * Slide.Y;
+			constexpr float MinLedgePushOut = 0.2f;
+			if (HorizSlideSq < MinLedgePushOut * MinLedgePushOut)
+			{
+				Slide += HorizNormal.GetSafeNormal() * MinLedgePushOut;
+			}
+		}
+
+		if (Slide.Z < -KINDA_SMALL_NUMBER || Slide.SizeSquared() > SMALL_NUMBER)
 		{
 			FHitResult SlideHit(1.0f);
-			if (!MoveUpdatedComponent(Slide, Rotation, true, &SlideHit) && IsWalkable(SlideHit))
+			if (!MoveUpdatedComponent(Slide, Rotation, true, &SlideHit))
 			{
-				ProcessLanded(SlideHit);
+				if (IsWalkable(SlideHit))
+				{
+					ProcessLanded(SlideHit);
+				}
+				else if (SlideHit.ImpactNormal.SizeSquared() > SMALL_NUMBER)
+				{
+					const FVector SlideNormal = SlideHit.ImpactNormal.GetSafeNormal();
+					const float SlideVDotN = Velocity.Dot(SlideNormal);
+					if (SlideVDotN < 0.0f)
+					{
+						Velocity = Velocity - SlideNormal * SlideVDotN;
+					}
+					Velocity.Z = std::min(Velocity.Z, 0.0f);
+				}
 			}
 		}
 	}
@@ -473,14 +513,52 @@ bool UCharacterMovementComponent::MoveUpdatedComponent(const FVector& Delta, con
 	bool bBlocked = World->SweepSingleByChannel(
 	    SweepHit, Start, Start + Delta, FQuat::Identity(), ECC_Pawn, Shape, Params);
 
-	// 실제 시작 관통만 탈출 방향으로 보정하고 같은 이동을 한 번 재검사
-	if (bBlocked && SweepHit.bStartPenetrating && SweepHit.PenetrationDepth > KINDA_SMALL_NUMBER)
+	// 시작 관통(또는 거리 0의 모서리 스침) 시 탈출 방향으로 보정하고 같은 이동을 재검사
+	// 모서리처럼 두 면이 만나는 곳을 고려해 최대 3회까지 탈출을 시도한다
+	constexpr int32 MaxDepenetrationIterations = 3;
+	const FVector DeltaDir = Delta / Length;
+	for (int32 Iter = 0; Iter < MaxDepenetrationIterations && bBlocked && SweepHit.bStartPenetrating; ++Iter)
 	{
-		const FVector Adjustment = SweepHit.ImpactNormal * (SweepHit.PenetrationDepth + ContactOffset);
-		Super::MoveUpdatedComponent(Adjustment, NewRotation, false, nullptr);
-		Start = Capsule->GetWorldLocation();
-		bBlocked = World->SweepSingleByChannel(
-		    SweepHit, Start, Start + Delta, FQuat::Identity(), ECC_Pawn, Shape, Params);
+		const bool bHasValidNormal = SweepHit.ImpactNormal.SizeSquared() > SMALL_NUMBER;
+		const FVector PushDir = bHasValidNormal ? SweepHit.ImpactNormal.GetSafeNormal() : -DeltaDir;
+
+		if (SweepHit.PenetrationDepth > KINDA_SMALL_NUMBER)
+		{
+			const FVector Adjustment = PushDir * (SweepHit.PenetrationDepth + ContactOffset);
+			Super::MoveUpdatedComponent(Adjustment, NewRotation, false, nullptr);
+			Start = Capsule->GetWorldLocation();
+			bBlocked = World->SweepSingleByChannel(
+			    SweepHit, Start, Start + Delta, FQuat::Identity(), ECC_Pawn, Shape, Params);
+			continue;
+		}
+
+		// 관통 깊이가 0인 스침 접촉(모서리/삼각형 경계 등):
+		// 1) 이동 방향으로 ContactOffset만큼 전진한 위치가 겹치지 않으면 접촉면에서 멀어지는 이탈 이동으로 허용
+		const FVector EscapeProbePos = Start + DeltaDir * ContactOffset;
+		FHitResult ProbeHit(1.0f);
+		if (!World->SweepSingleByChannel(
+		        ProbeHit, EscapeProbePos, EscapeProbePos, FQuat::Identity(), ECC_Pawn, Shape, Params))
+		{
+			FCollisionQueryParams EscapeParams = Params;
+			EscapeParams.bFindInitialOverlaps = false;
+			bBlocked = World->SweepSingleByChannel(
+			    SweepHit, Start, Start + Delta, FQuat::Identity(), ECC_Pawn, Shape, EscapeParams);
+			break;
+		}
+
+		// 2) 이탈 이동이 아니면 PushDir로 ContactOffset만큼 물러나 시작 겹침이 해소되는지 확인
+		const FVector CandidateStart = Start + PushDir * ContactOffset;
+		FHitResult RetryHit(1.0f);
+		const bool bRetryBlocked = World->SweepSingleByChannel(
+		    RetryHit, CandidateStart, CandidateStart + Delta, FQuat::Identity(), ECC_Pawn, Shape, Params);
+		if (!bRetryBlocked || !RetryHit.bStartPenetrating)
+		{
+			Super::MoveUpdatedComponent(PushDir * ContactOffset, NewRotation, false, nullptr);
+			Start = Capsule->GetWorldLocation();
+			SweepHit = RetryHit;
+			bBlocked = bRetryBlocked;
+		}
+		break;
 	}
 
 	if (Hit)

@@ -58,7 +58,7 @@ public:
 	// xx삭제 예정
 	friend class UWorld;
 
-	UActorComponent* AddComponent(UClass* ComponentClass, FName Name);
+	UActorComponent* AddComponent(UClass* ComponentClass, FName Name, bool bRegister = true);
 	void DestroyComponent(UActorComponent* Component);
 
 	// bCanEverTick이 켜진 액터·컴포넌트의 Tick 함수만 World의 FTickTaskManager에 등록하거나 해제한다.
@@ -93,9 +93,9 @@ public:
 	void GetOverlappingActors(TArray<AActor*>& OutActors) const;
 	// 루트를 정하지 않은 액터: 씬 컴포넌트가 있으면 첫 번째를 루트로, 없으면 DefaultSceneRoot를 만든다.
 	virtual void PostConstruct() override;
+	virtual bool ShouldSerializeComponent(const UActorComponent* Component) const { return true; }
 
 protected:
-	virtual bool ShouldSerializeComponent(const UActorComponent* Component) const { return true; }
 	virtual void OnDefaultSubobjectCreated(UObject* Subobject) override;
 	// TSet<TObjectPtr<UActorComponent>> OwnedComponents;
 	TArray<UActorComponent*> Components;

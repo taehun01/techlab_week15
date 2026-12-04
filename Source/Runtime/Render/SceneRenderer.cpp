@@ -437,6 +437,8 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 			return false;
 	}
 
+	const FPipelineState* OutlinePipeline = FRenderResourceManager::GetPSO(EPSOType::MaterialOutline);
+	FRenderGraphTextureRef OutlineMask{};
 	{ // Opaque forward rendering
 		ForwardBatches.Reset();
 		if (Options.ShowFlags.StaticMeshes)
@@ -445,6 +447,14 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 			if (!Processor.Build(View, RenderData.RenderQueue, &RenderData,
 			                     EMeshPassType::Forward, ForwardBatches, Options.LightingModel))
 				return false;
+			if (OutlinePipeline && OutlinePipeline->Shader &&
+			    std::any_of(ForwardBatches.begin(), ForwardBatches.end(),
+			                [](const FMeshDrawBatch& Batch) { return Batch.bDrawOutline; }))
+			{
+				OutlineMask = Graph.CreateTexture({Width, Height, ETextureFormat::R32G32_Float}, "MaterialOutlineMask");
+				if (!OutlineMask)
+					return false;
+			}
 		}
 		// 현재 업로드된 광원 정보를 기존 그리드에 전달한다.
 		FForwardLightTileGrid& Tiles = RenderData.ViewLightResources.GetTiles();
@@ -561,6 +571,8 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 		const float Background = View.bIsPerspective ? 0.0f : (Options.bGammaCorrection ? std::pow(35.0f / 255.0f, std::max(Options.DisplayGamma, 0.01f)) : 35.0f / 255.0f);
 		Forward.ColorAttachments = {
 		    {FinalColor, bDrawSkybox ? ERenderGraphLoadAction::Load : ERenderGraphLoadAction::Clear, {Background, Background, Background, 1.0f}}};
+		if (OutlineMask)
+			Forward.ColorAttachments.push_back({OutlineMask, ERenderGraphLoadAction::Clear, {0.0f, 0.0f, 0.0f, 0.0f}});
 		Forward.DepthAttachment = {Depth, bUseDepthPrepass ? ERenderGraphLoadAction::Load : ERenderGraphLoadAction::Clear, 1.0f, 0};
 		if (!Graph.AddRasterPass(std::move(Forward), [this, Renderer, &Graph, LightingOptions = Options, bUseDepthPrepass, ForwardShadowMask]
 		                         {
@@ -782,6 +794,19 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 		}
 	}
 
+	if (OutlineMask)
+	{
+		FRenderGraphRasterPassDesc Pass = MakeViewportPass("MaterialOutline", FinalColor);
+		Pass.ReadTextures = {OutlineMask, Depth};
+		if (!Graph.AddRasterPass(std::move(Pass), [this, OutlinePipeline]
+		                         {
+				if (!bCorePassSucceeded) return;
+				RenderCommand::BindPipelineState(*OutlinePipeline);
+				RenderCommand::BindVertexBuffer(nullptr);
+				RenderCommand::Draw(3); }))
+			return false;
+	}
+
 	// World effects share HDR before depth of field, exposure and tone mapping.
 	bHasFog = false;
 	if (!Options.ShowFlags.VisualizeWorldNormal && Options.ShowFlags.StaticMeshes && Options.ShowFlags.Fog && Callbacks.HeightFog)
@@ -946,15 +971,13 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 	// 측정값은 몇 프레임 전 것이라 그래프를 짜는 지금 CPU에서 적응시켜도 된다
 	const float AdaptedEV100 = (PP.bAutoExposure && Meter) ? Meter->UpdateAdaptedEV100(ExposureViewKey, PP, ExposureDisplayGamma) : 0.0f;
 	const float CameraExposure = PP.GetExposureScale(AdaptedEV100);
-	// 노출 기능을 켠 카메라만 필름 곡선을 쓴다. 꺼져 있으면 기존 화면(잘라내기)과 똑같다
-	const bool bFilmic = PP.NeedsExposureMeter();
 
 	FRenderGraphRasterPassDesc ToneMap{};
 	ToneMap.Name = "ToneMap";
 	ToneMap.ReadTextures = {FinalColor};
 	ToneMap.ColorAttachments = {{SceneColor, ERenderGraphLoadAction::Clear, {0.0f, 0.0f, 0.0f, 1.0f}}};
 	if (!Graph.AddRasterPass(std::move(ToneMap), [this, Renderer, bGamma = Options.bGammaCorrection, DisplayGamma = Options.DisplayGamma,
-	                                              ExposureEV = Options.ExposureCompensation, CameraExposure, bFilmic]
+	                                              ExposureEV = Options.ExposureCompensation, CameraExposure]
 	                         {
 			if (bCorePassSucceeded)
 			{
@@ -966,7 +989,6 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 					Data.bGammaCorretion = bGamma ? 1.0f : 0.0f;
 					// 슬라이더는 스톱 단위라 배율로 바꿔 넘긴다. 에디터 보정(EV)은 카메라 노출 위에 한 번 더 얹는다 (UE Exposure Compensation)
 					Data.Exposure = std::exp2(ExposureEV) * CameraExposure;
-					Data.bFilmic = bFilmic ? 1.0f : 0.0f;
 					FConstantBuffer* Constants = Renderer->GetToneMapConstants();
 					RenderCommand::UpdateBufferData(Constants, &Data, sizeof(Data));
 

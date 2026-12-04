@@ -47,6 +47,7 @@ public:
 	void AddRect(const FUIRect& Rect, const FLinearColor& Color);
 	void AddLine(const FVector2& A, const FVector2& B, float Thickness, const FLinearColor& Color);
 	void AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint);
+	void AddRotatedImage(const FUIRect& Rect, float AngleDeg, UTexture2D* Texture, const FLinearColor& Tint);
 	// Justify: 0 왼쪽, 1 가운데, 2 오른쪽. 세로는 항상 가운데.
 	void AddText(const FUIRect& Rect, const FString& Text, const UFont& Font, float FontSize,
 	             const FLinearColor& Color, int32 Justify);
