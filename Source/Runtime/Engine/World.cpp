@@ -188,6 +188,15 @@ AActor* UWorld::DuplicateActor(AActor* Source)
 
 AActor* UWorld::SpawnActor(UClass* Class, FName InName, const FTransform* Transform)
 {
+	auto Actor = CreateDeferredActor(Class, InName, Transform);
+	AActor* Result = Actor.get();
+	if (Result)
+		FinishSpawningActor(std::move(Actor));
+	return Result;
+}
+
+TUniquePtr<AActor> UWorld::CreateDeferredActor(UClass* Class, FName InName, const FTransform* Transform)
+{
 	if (!Class)
 		return nullptr;
 
@@ -223,14 +232,20 @@ AActor* UWorld::SpawnActor(UClass* Class, FName InName, const FTransform* Transf
 	}
 
 	// 4. Level->Actors에 등록한 뒤 컴포넌트를 월드에 연결한다.
+	return TUniquePtr<AActor>(NewActor);
+}
+
+void UWorld::FinishSpawningActor(TUniquePtr<AActor> Actor)
+{
+	if (!Actor || Actor->GetWorld() != this)
+		return;
+	AActor* NewActor = Actor.release();
 	PersistentLevel->AddActor(NewActor);
 	NewActor->RegisterAllComponents();
 
 	// 월드가 재생 중일 때 생성된 액터만 별도 BeginPlay 대기열에 넣는다.
 	if (bBegunPlay)
 		BeginPlayList.Enqueue(NewActor);
-
-	return NewActor;
 }
 
 void UWorld::Tick(float RealDeltaTime)

@@ -1,0 +1,382 @@
+#include "EnginePCH.h"
+#include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
+
+#include "Asset/AssetManager.h"
+#include "Components/BoxComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Render/Material.h"
+#include "Render/Texture2D.h"
+
+#include <algorithm>
+
+namespace
+{
+UMaterial* MakeSolidMaterial(const FVector4& Color, EMaterialShadingModel ShadingModel = EMaterialShadingModel::DefaultLit)
+{
+	const auto* Base = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial");
+	if (!Base)
+		return nullptr;
+
+	UMaterial* Material = UMaterial::CreateInstance(Base);
+	Material->BaseColor = Color;
+	Material->BlendMode = EMaterialBlendMode::Opaque;
+	Material->ShadingModel = ShadingModel;
+	Material->SyncLegacyStates();
+	return Material;
+}
+
+FVector4 BlendHighlightColor(const FVector4& Source, const FVector4& Highlight)
+{
+	constexpr float Blend = 0.45f;
+	constexpr float Boost = 1.25f;
+	return FVector4(
+		std::min(2.0f, (Source.X + (Highlight.X - Source.X) * Blend) * Boost),
+		std::min(2.0f, (Source.Y + (Highlight.Y - Source.Y) * Blend) * Boost),
+		std::min(2.0f, (Source.Z + (Highlight.Z - Source.Z) * Blend) * Boost),
+		Source.W);
+}
+}
+
+void UInteractableComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	EnsureDefaultCollisionCache();
+}
+
+void UInteractableComponent::EndPlay()
+{
+	ClearHighlight();
+	HighlightSlots.Reset();
+	DefaultCollisions.Reset();
+	bDefaultCollisionCached = false;
+	bPhysicsSuspended = false;
+	bHeld = false;
+	Super::EndPlay();
+}
+
+void UInteractableComponent::BuildHighlightCache()
+{
+	HighlightSlots.Reset();
+	AActor* Owner = GetOwner();
+	if (!Owner)
+		return;
+
+	for (UActorComponent* Component : Owner->GetComponents())
+	{
+		auto* Mesh = Cast<UStaticMeshComponent>(Component);
+		if (!Mesh || Mesh->IsEditorIcon())
+			continue;
+		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+		{
+			UMaterial* Original = Mesh->GetMaterial(Slot);
+			if (!Original)
+				continue;
+			UMaterial* Highlighted = UMaterial::CreateInstance(Original);
+			Highlighted->BaseColor = BlendHighlightColor(Original->BaseColor, HighlightColor);
+			Highlighted->SyncLegacyStates();
+			HighlightSlots.Add({Mesh, Slot, Original, Highlighted});
+		}
+	}
+}
+
+void UInteractableComponent::SetHighlighted(bool bInHighlighted)
+{
+	if (bHighlighted == bInHighlighted)
+		return;
+
+	if (bInHighlighted)
+	{
+		if (HighlightSlots.IsEmpty())
+			BuildHighlightCache();
+		for (const FMaterialSlotBackup& Entry : HighlightSlots)
+			if (Entry.Mesh && Entry.HighlightMaterial)
+				Entry.Mesh->SetMaterial(Entry.Slot, Entry.HighlightMaterial);
+		bHighlighted = true;
+	}
+	else
+	{
+		ClearHighlight();
+	}
+}
+
+void UInteractableComponent::ClearHighlight()
+{
+	if (!bHighlighted)
+		return;
+	for (const FMaterialSlotBackup& Entry : HighlightSlots)
+		if (Entry.Mesh && Entry.OriginalMaterial)
+			Entry.Mesh->SetMaterial(Entry.Slot, Entry.OriginalMaterial);
+	bHighlighted = false;
+}
+
+void UInteractableComponent::EnsureDefaultCollisionCache()
+{
+	if (bDefaultCollisionCached)
+		return;
+	bDefaultCollisionCached = true;
+	DefaultCollisions.Reset();
+
+	AActor* Owner = GetOwner();
+	if (!Owner)
+		return;
+
+	for (UActorComponent* Component : Owner->GetComponents())
+	{
+		auto* Primitive = Cast<UPrimitiveComponent>(Component);
+		if (!Primitive)
+			continue;
+
+		const ECollisionEnabled PrevCollision = Primitive->GetCollisionEnabled();
+		const bool bPrevSim = Primitive->IsSimulatingPhysics() || Primitive->GetBodyInstance().bSimulatePhysics;
+		if (PrevCollision == ECollisionEnabled::NoCollision && !bPrevSim)
+			continue;
+		DefaultCollisions.Add({Primitive, PrevCollision, bPrevSim});
+	}
+}
+
+void UInteractableComponent::SetPhysicsSuspended(bool bSuspended)
+{
+	EnsureDefaultCollisionCache();
+	if (bPhysicsSuspended == bSuspended)
+		return;
+
+	if (bSuspended)
+	{
+		for (const FCollisionBackup& Entry : DefaultCollisions)
+		{
+			if (!Entry.Primitive)
+				continue;
+			if (Entry.Primitive->IsSimulatingPhysics() || Entry.Primitive->GetBodyInstance().bSimulatePhysics)
+				Entry.Primitive->SetSimulatePhysics(false);
+			Entry.Primitive->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		bPhysicsSuspended = true;
+	}
+	else
+	{
+		for (const FCollisionBackup& Entry : DefaultCollisions)
+		{
+			if (!Entry.Primitive)
+				continue;
+			Entry.Primitive->SetCollisionEnabled(Entry.CollisionEnabled);
+			if (Entry.bSimulatePhysics)
+			{
+				Entry.Primitive->SetSimulatePhysics(true);
+				Entry.Primitive->SetPhysicsLinearVelocity(FVector::ZeroVector);
+				Entry.Primitive->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+				Entry.Primitive->WakeRigidBody();
+			}
+		}
+		bPhysicsSuspended = false;
+	}
+}
+
+void UInteractableComponent::BeginHold()
+{
+	if (bHeld)
+		return;
+
+	ClearHighlight();
+	SetPhysicsSuspended(true);
+	bHeld = true;
+}
+
+void UInteractableComponent::EndHold(const FTransform& DropTransform)
+{
+	if (!bHeld)
+		return;
+
+	AActor* Owner = GetOwner();
+	if (Owner)
+	{
+		if (USceneComponent* Root = Owner->GetRootComponent())
+			Root->SetWorldLocationAndRotation(DropTransform.Location, DropTransform.Rotation.ToFRotator(), false);
+	}
+
+	bHeld = false;
+	SetPhysicsSuspended(false);
+}
+
+void UInteractableComponent::SetRewindSuspended(bool bSuspended)
+{
+	if (bSuspended)
+	{
+		ClearHighlight();
+		SetPhysicsSuspended(true);
+	}
+	else if (!bHeld)
+	{
+		SetPhysicsSuspended(false);
+	}
+}
+
+void UInteractableComponent::SyncHeldStateFromRewind(bool bInHeld)
+{
+	bHeld = bInHeld;
+	if (bHeld)
+		SetPhysicsSuspended(true);
+}
+
+FString UInteractableComponent::GetInteractPrompt() const
+{
+	if (ActionLabel.empty())
+		return "[E] " + DisplayName;
+	if (DisplayName.empty())
+		return "[E] " + ActionLabel;
+	return "[E] " + ActionLabel + " " + DisplayName;
+}
+
+APhotoPuzzleBattery::APhotoPuzzleBattery()
+{
+	Box = CreateDefaultSubobject<UBoxComponent>("BatteryBox");
+	SetRootComponent(Box);
+	Box->BoxExtent = FVector(22.0f, 22.0f, 22.0f);
+	Box->SetMobility(EComponentMobility::Movable);
+	Box->SetCollisionProfileName(FName("PhysicsActor"));
+	Box->SetSimulatePhysics(true);
+	Box->SetEnableGravity(true);
+
+	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
+
+	BodyMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryBody");
+	BodyMesh->SetupAttachment(Box);
+	BodyMesh->SetRelativeScale3D(FVector(0.44f, 0.44f, 0.44f));
+	BodyMesh->SetStaticMesh(Cube);
+	BodyMesh->SetCollisionProfileName(FName("NoCollision"));
+	if (UMaterial* BodyMat = MakeSolidMaterial(FVector4(0.18f, 0.21f, 0.26f, 1.0f)))
+		BodyMesh->SetMaterial(0, BodyMat);
+
+	AccentBandMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryChargeBand");
+	AccentBandMesh->SetupAttachment(Box);
+	AccentBandMesh->SetRelativeScale3D(FVector(0.46f, 0.46f, 0.11f));
+	AccentBandMesh->SetStaticMesh(Cube);
+	AccentBandMesh->SetCollisionProfileName(FName("NoCollision"));
+	if (UMaterial* BandMat = MakeSolidMaterial(FVector4(0.18f, 0.88f, 0.78f, 1.0f), EMaterialShadingModel::Unlit))
+		AccentBandMesh->SetMaterial(0, BandMat);
+
+	TerminalMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryTerminal");
+	TerminalMesh->SetupAttachment(Box);
+	TerminalMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 23.5f));
+	TerminalMesh->SetRelativeScale3D(FVector(0.20f, 0.20f, 0.05f));
+	TerminalMesh->SetStaticMesh(Cube);
+	TerminalMesh->SetCollisionProfileName(FName("NoCollision"));
+	if (UMaterial* TermMat = MakeSolidMaterial(FVector4(0.85f, 0.72f, 0.22f, 1.0f)))
+		TerminalMesh->SetMaterial(0, TermMat);
+
+	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
+	Interactable->Kind = EInteractableKind::Holdable;
+	Interactable->DisplayName = "Battery";
+	Interactable->ActionLabel = "Pick up";
+	Interactable->HoldOffset = FVector(68.0f, 24.0f, -18.0f);
+}
+
+APhotoPickupActor::APhotoPickupActor()
+{
+	Box = CreateDefaultSubobject<UBoxComponent>("PhotoPickupBox");
+	SetRootComponent(Box);
+	Box->BoxExtent = FVector(22.0f, 18.0f, 4.0f);
+	Box->SetMobility(EComponentMobility::Movable);
+	Box->SetCollisionProfileName(FName("BlockAllDynamic"));
+
+	FrameMesh = CreateDefaultSubobject<UStaticMeshComponent>("PhotoFrameMesh");
+	FrameMesh->SetupAttachment(Box);
+	FrameMesh->SetRelativeScale3D(FVector(0.42f, 0.34f, 0.02f));
+	FrameMesh->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("Cube"));
+	FrameMesh->SetCollisionProfileName(FName("NoCollision"));
+	if (UMaterial* PaperMat = MakeSolidMaterial(FVector4(0.95f, 0.94f, 0.90f, 1.0f)))
+		FrameMesh->SetMaterial(0, PaperMat);
+
+	PictureMesh = CreateDefaultSubobject<UStaticMeshComponent>("PhotoPictureMesh");
+	PictureMesh->SetupAttachment(Box);
+	// Plane의 +X가 이미지 가로(U), +Y가 위쪽(-V)이므로 아래 여백(-Y)을 남기고 위쪽으로 살짝 올린다
+	PictureMesh->SetRelativeLocation(FVector(0.0f, 2.2f, 1.15f));
+	PictureMesh->SetRelativeScale3D(FVector(0.36f, 0.24f, 1.0f));
+	PictureMesh->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("Plane"));
+	PictureMesh->SetCollisionProfileName(FName("NoCollision"));
+	PictureMesh->bCastShadow = false;
+
+	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
+	Interactable->Kind = EInteractableKind::PhotoPickup;
+	Interactable->DisplayName = PhotoTitle;
+	Interactable->ActionLabel = "Pick up";
+}
+
+void APhotoPickupActor::BeginPlay()
+{
+	Super::BeginPlay();
+	bPickedUp = false;
+	if (Interactable)
+		Interactable->DisplayName = PhotoTitle;
+	RefreshPhotoVisual();
+}
+
+void APhotoPickupActor::RefreshPhotoVisual()
+{
+	if (!PictureMesh)
+		return;
+
+	LoadedTexture = ImagePath.empty() ? nullptr : UAssetManager::Get().LoadTexture(ImagePath, false);
+	if (!PictureMaterial)
+	{
+		if (const auto* Base = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial"))
+		{
+			PictureMaterial = UMaterial::CreateInstance(Base);
+			PictureMaterial->BaseColor = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
+			PictureMaterial->BlendMode = EMaterialBlendMode::Opaque;
+			PictureMaterial->ShadingModel = EMaterialShadingModel::Unlit;
+			PictureMaterial->bTwoSided = true;
+			PictureMaterial->SyncLegacyStates();
+		}
+	}
+	if (PictureMaterial)
+	{
+		PictureMaterial->SetBaseColorTexture(LoadedTexture);
+		PictureMesh->SetMaterial(0, PictureMaterial);
+	}
+}
+
+void APhotoPickupActor::SetPickedUp(bool bInPickedUp)
+{
+	bPickedUp = bInPickedUp;
+	if (Interactable)
+	{
+		if (bPickedUp)
+			Interactable->SetHighlighted(false);
+		Interactable->bInteractable = !bPickedUp;
+	}
+	if (USceneComponent* Root = GetRootComponent())
+		Root->SetHiddenInGame(bPickedUp, true);
+	SetActorEnableCollision(!bPickedUp);
+	if (Box)
+		Box->SetCollisionEnabled(bPickedUp ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+}
+
+namespace PhotoInteraction
+{
+UInteractableComponent* Find(AActor* Actor)
+{
+	if (!Actor)
+		return nullptr;
+	for (UActorComponent* Component : Actor->GetComponents())
+		if (auto* Interactable = Cast<UInteractableComponent>(Component))
+			return Interactable;
+	return nullptr;
+}
+
+const UInteractableComponent* Find(const AActor* Actor)
+{
+	if (!Actor)
+		return nullptr;
+	for (UActorComponent* Component : Actor->GetComponents())
+		if (const auto* Interactable = Cast<UInteractableComponent>(Component))
+			return Interactable;
+	return nullptr;
+}
+
+bool CanInteract(const AActor* Actor)
+{
+	const UInteractableComponent* Interactable = Find(Actor);
+	return Interactable && Interactable->bInteractable && !Interactable->IsHeld();
+}
+}

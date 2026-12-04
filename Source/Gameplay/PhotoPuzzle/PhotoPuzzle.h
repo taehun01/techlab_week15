@@ -3,30 +3,91 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
-#include "UI/Widget.h"
+#include "Physics/BodyInstance.h"
+#include "Math/Frustum.h"
+#include "Render/StaticMeshData.h"
+#include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
 #include "PhotoPuzzle.generated.h"
 
+class APhotoPickupActor;
 class UBoxComponent;
+struct FBodyInstance;
 class UCameraModifier_Photo;
+class UInteractableComponent;
 class UPrimitiveComponent;
-class UImage;
 class UMaterial;
+class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTextBlock;
 class UTexture2D;
 class UUserWidget;
+class APhotoPuzzlePlatform;
+struct FLuaScriptInstance;
 struct FPhotoFrame;
 struct FSceneView;
 
+enum class EHeldObjectState : uint8
+{
+	None,
+	Item,
+	Photo
+};
+
 struct FPhotoPuzzlePiece
 {
-	UStaticMesh* Mesh = nullptr;
 	TArray<UMaterial*> Materials;
 	FTransform BoxInPhoto;
 	FTransform MeshInBox;
 	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
+	FStaticMeshData CapturedMesh;
+	FMatrix CapturedMeshInPhoto;
+	int32 CutMaterialSlot = INDEX_NONE;
+	// 놓아서 생긴 발판이 다시 찍힐 수 있는지. 찍은 원본 발판의 bPhotoCaptureTarget을 이어받는다
+	bool bPhotoCaptureTarget = true;
+	// 원본 발판 Box의 Mobility와 물리 바디 설정 (시뮬레이션·중력·감쇠·질량·물리 머티리얼·충돌 설정).
+	// 놓은 발판도 원본과 같은 물리로 동작한다. BodySettings가 비어 있으면 발판 기본값(Static, BlockAll)을 쓴다
+	EComponentMobility Mobility = EComponentMobility::Static;
+	TSharedPtr<FBodyInstance> BodySettings;
+};
+
+struct FRewindInteractableState
+{
+	TWeakObjectPtr<AActor> Actor;
+	FVector Location;
+	FRotator Rotation;
+	bool bHeld = false;
+	bool bPickedUp = false;
+};
+
+struct FRewindSample
+{
+	float Time = 0.0f;
+	FVector Location;
+	FRotator ControlRotation;
+	bool bGrounded = false;
+	TArray<FRewindInteractableState> Interactables;
+};
+
+struct FRewindPhotoEvent
+{
+	float Time = 0.0f;
+	TArray<TWeakObjectPtr<AActor>> Spawned;
+	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
+	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
+	TArray<FPhotoPuzzlePiece> Pieces;
+	FFrustumPlanes Volume{};
+	FMatrix PhotoToClip;
+	FStaticMeshData BackdropMesh;
+	TSharedPtr<UTexture2D> Texture;
+	FString StarterImagePath;
+	TSharedPtr<UTexture2D> BackdropTexture;
+	FVector2 ImageSize = FVector2(300.0f, 188.0f);
+	FString Status;
+	bool bHasPhoto = false;
+	bool bHeld = false;
+	bool bUsed = false;
 };
 
 UCLASS()
@@ -35,7 +96,50 @@ class UPhotoPuzzleFrame : public UWidget
 	GENERATED_BODY()
 
 public:
+	UPhotoPuzzleFrame();
 	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void TriggerShutter();
+	void UpdateShutter(float DeltaTime);
+	bool IsShutterPlaying() const;
+	float FilmAspect;
+	bool bShowCaptureFrame = true;
+	bool bShowCrosshair = true;
+	bool bInteractFocused = false;
+
+private:
+	float ShutterElapsed = -1.0f;
+};
+
+UCLASS()
+class UPhotoPuzzleImage : public UImage
+{
+	GENERATED_BODY()
+
+public:
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void SetMeshOverlay(const TArray<FPhotoPuzzlePiece>& Pieces, const FMatrix& PhotoToClip);
+	void ToggleMeshOverlay() { bShowMeshOverlay = !bShowMeshOverlay; }
+	void SetThumbnailSize(const FVector2& InSize) { ThumbnailSize = InSize; }
+	FVector2 GetThumbnailSize() const { return ThumbnailSize; }
+	void SetPlacementVisual(float InAimAlpha, float InRotationDeg, float InHoldProgress)
+	{
+		AimAlpha = InAimAlpha;
+		RotationDeg = InRotationDeg;
+		HoldProgress = InHoldProgress;
+	}
+
+private:
+	struct FOverlayTriangle
+	{
+		FVector2 Points[3];
+		bool bCut;
+	};
+	TArray<FOverlayTriangle> OverlayTriangles;
+	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
+	float AimAlpha = 0.0f;
+	float RotationDeg = 0.0f;
+	float HoldProgress = 0.0f;
+	bool bShowMeshOverlay = false;
 };
 
 UCLASS()
@@ -60,33 +164,128 @@ class APhotoPuzzlePlayerController : public APlayerController
 
 public:
 	APhotoPuzzlePlayerController();
+	~APhotoPuzzlePlayerController() override;
 	void BeginPlay() override;
 	void EndPlay() override;
 	void Tick(float DeltaTime) override;
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
+	void InputAxis(EGameInputAxis Axis, float Delta) override;
+	void ResetFrameInput() override;
+	bool IsRewinding() const { return bRewinding; }
+	bool StartAutoRewind();
+	void SetRewindEnabled(bool bInEnabled);
+	EHeldObjectState GetHeldState() const { return HeldState; }
+	AActor* GetHeldActor() const { return HeldActor.Get(); }
 
 private:
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
+	void FinishPhotoCapture();
+	void CreateHeldPhotoCard();
+	void UpdateHeldPhotoVisual(UTexture2D* Texture, float Aspect);
+	void UpdateHeldPhotoTransform(APhotoPuzzleCharacter& Character);
+	void UpdateInteractionFocus(APhotoPuzzleCharacter& Character);
+	void ClearInteractionFocus();
+	void TryPickUp(APhotoPuzzleCharacter& Character, AActor& Target, UInteractableComponent& Interactable);
+	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void DropHeldItem(APhotoPuzzleCharacter& Character);
+	void SetPhotoHeld(bool bInHeld);
+	void GrantStarterBridgePhoto(const FString& ImagePath);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
+	void FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const;
+	void ClearPreviews();
+
+	struct FPendingCapture;
+	TUniquePtr<FPendingCapture> PendingCapture;
+	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
+	FFrustumPlanes VolumeInPhoto{};
+	FMatrix PhotoToClip;
+	FStaticMeshData PhotoBackdropMesh;
+	FFrustumPlanes PlacementVolume{};
+	FTransform PlacementAnchor;
+	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
+	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void CaptureInteractables(TArray<FRewindInteractableState>& OutStates) const;
+	void SetAllInteractablesRewindSuspended(bool bSuspended);
+	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
+		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {},
+		APhotoPickupActor* PickedUpPhoto = nullptr);
+	bool StartRewind(bool bAuto, float TargetTime);
+	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void StopRewind();
+	void ApplyPhotoEvent(const FRewindPhotoEvent& Event);
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
+	TWeakObjectPtr<AActor> HeldActor;
+	TWeakObjectPtr<UInteractableComponent> FocusedInteractable;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
+	TArray<FRewindSample> RewindSamples;
+	TArray<FRewindPhotoEvent> RewindEvents;
+	USceneComponent* HeldPhotoRoot = nullptr;
+	UStaticMeshComponent* HeldPhotoFrameMesh = nullptr;
+	UStaticMeshComponent* HeldPhotoPictureMesh = nullptr;
+	UMaterial* HeldPhotoPictureMaterial = nullptr;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
-	UImage* PhotoImage = nullptr;
+	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
-	UTexture2D* CapturedTexture = nullptr;
+	TSharedPtr<UTexture2D> CapturedTexture;
+	TSharedPtr<UTexture2D> BackdropTexture;
+	uint32 CaptureGeneration = 0;
+	bool bBackdropCapturePending = false;
+	FString StarterPhotoImagePath;
 	FString CaptureStatus;
+	FString PlacementStatus;
+	EHeldObjectState HeldState = EHeldObjectState::None;
+	float HeldPhotoAspect = 300.0f / 188.0f;
+	float RecordTime = 0.0f;
+	float SampleAccum = 0.0f;
+	float LastGroundedTime = 0.0f;
+	float RewindTime = 0.0f;
+	float RewindTargetTime = 0.0f;
+	float RewindHoldTime = 0.0f;
+	enum class EPhotoHoldState : uint8
+	{
+		None,
+		Ready,
+		Aiming,
+	};
+	bool IsPhotoHeld() const { return HoldState != EPhotoHoldState::None; }
+	bool IsPhotoAiming() const { return HoldState == EPhotoHoldState::Aiming; }
+
+	EPhotoHoldState HoldState = EPhotoHoldState::None;
+	float AimBlendAlpha = 0.0f;
+	float PhotoRollAngle = 0.0f;
+	float PlaceHoldTime = 0.0f;
+	bool bPlaceHolding = false;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
-	bool bPhotoHeld = false;
+	bool bHasPhoto = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
+	bool bSnapHeldItem = false;
+
+	UPROPERTY(EditAnywhere)
+	float CaptureMaxDepth = 2000.0f;
+	// Aiming 상태에서 좌클릭을 길게 눌러 배치하기까지 필요한 시간(초)
+	UPROPERTY(EditAnywhere)
+	float PlaceHoldDuration = 0.45f;
+	// Aiming 상태에서 마우스 휠 한 칸당 사진 회전 각도(도)
+	UPROPERTY(EditAnywhere)
+	float PhotoRotateStepDeg = 15.0f;
+	bool bRewindEnabled = true;
+	bool bRewinding = false;
+	bool bAutoRewind = false;
+	bool bHasGroundedSample = false;
+
+	// 찍은 사진 앵커의 pitch·yaw·roll을 이 각도(도) 단위로 끊는다. 0이면 보는 각도 그대로 놓는다 (기본).
+	// 끊으면 경계 근처에서 같은 시점이어도 한 단계 어긋나고, 눈을 중심으로 회전해 먼 조각이 크게 튄다
+	UPROPERTY(EditAnywhere)
+	float PlacementAngleSnap = 0.0f;
 };
 
 UCLASS()
@@ -105,16 +304,74 @@ class APhotoPuzzlePlatform : public AActor
 
 public:
 	APhotoPuzzlePlatform();
-	void ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece);
+	~APhotoPuzzlePlatform() override;
+	void BeginPlay() override;
+	void EndPlay() override;
+	void ApplyPieceBody(const FPhotoPuzzlePiece& Piece);
 	const UBoxComponent& GetBox() const { return *Box; }
-	const UStaticMeshComponent& GetMesh() const { return *Mesh; }
+	const UStaticMeshComponent& GetMesh() const;
+	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform);
+	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
+		const FFrustumPlanes* CutPlanes = nullptr);
+	void UndoPhotoCut();
+	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
+	bool HasPhotoCut() const { return bPhotoCut || DebugSourceMesh != nullptr; }
+	bool IsSimulatingPhysics() const;
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = false;
 
 private:
+	UPROPERTY(EditAnywhere)
+	FVector DebugCutHalfExtent = FVector(0, 0, 0);
+
+	UPROPERTY(EditAnywhere)
+	bool bDebugShowCavity = false;
+
+	UStaticMesh* DebugSourceMesh = nullptr;
+	FBodyInstance DebugSourceBoxSettings;
+	bool bDebugBoxUsedDefaultCollision = false;
+	EComponentMobility DebugSourceMeshMobility = EComponentMobility::Movable;
+	TUniquePtr<UMaterial> DebugShellMaterial;
+	TUniquePtr<UMaterial> DebugCutMaterial;
+	TUniquePtr<UStaticMesh> DebugResultMesh;
+
+	struct FPhotoCutState
+	{
+		TUniquePtr<UStaticMesh> PreviousMesh;
+		UStaticMeshComponent* PreviousComponent = nullptr;
+		FBodyInstance SourceCollision;
+		FBodyInstance BoxCollision;
+		bool bSourceUsedDefaultCollision = false;
+		bool bBoxUsedDefaultCollision = false;
+		bool bSourceVisible = false;
+	};
+	TUniquePtr<FPhotoCutState> PhotoCutState;
+	TUniquePtr<UStaticMesh> PhotoResultMesh;
+	UStaticMeshComponent* PhotoResultComponent = nullptr;
+	FFrustumPlanes PreviousCutPlanes{};
+	bool bPhotoCut = false;
+
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* Mesh = nullptr;
+};
+
+UCLASS()
+class APhotoPuzzleBackdrop : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	APhotoPuzzleBackdrop();
+	~APhotoPuzzleBackdrop() override;
+	void EndPlay() override;
+	bool InitializeBackdrop(const FStaticMeshData& MeshData, TSharedPtr<UTexture2D> InTexture);
+
+private:
+	UStaticMeshComponent* Mesh = nullptr;
+	TSharedPtr<UTexture2D> BackdropTexture;
+	TUniquePtr<UStaticMesh> BackdropMesh;
+	UMaterial* BackdropMaterial = nullptr;
 };
 
 UCLASS()
