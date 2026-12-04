@@ -6,7 +6,11 @@
 #include "Render/RenderGraph/RenderGraph.h"
 #include "Render/SceneViewTargets.h"
 #include "Render/RenderResourceManager.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/Level.h"
 #include "Engine/World.h"
+#include "GameFramework/Actor/PortalActor.h"
+#include "GameFramework/PlayerController.h"
 #include "Tasks/Tasks.h"
 #include "Core/Stats/LightweightStats.h"
 #include "Components/StaticMeshComponent.h"
@@ -108,6 +112,49 @@ namespace
 	{
 		return std::less<const FPrimitiveSceneProxy*>()(Ref.Proxy, Proxy);
 	}
+
+	// D3D의 z >= 0 클리핑 면을 바꾸면서 화면의 X, Y와 W는 유지한다.
+	bool SetPortalNearPlane(FMatrix& Projection, const FVector4& Plane)
+	{
+		const FMatrix InverseProjection = Projection.Inverse();
+		float FarCornerDistance = 0.0f;
+		for (float X : {-1.0f, 1.0f})
+			for (float Y : {-1.0f, 1.0f})
+				FarCornerDistance = std::max(FarCornerDistance, Plane.Dot(FVector4(X, Y, 1.0f, 1.0f) * InverseProjection));
+		if (FarCornerDistance <= 0.0001f)
+			return false;
+
+		Projection.SetColumn(2, Plane * (1.0f / FarCornerDistance));
+		return true;
+	}
+
+	// 입구에서 본 카메라 자세를 출구 뒤로 옮겨 메인 뷰와 같은 화면 좌표를 쓴다.
+	bool MakePortalCaptureView(const FSceneView& MainView, const FVector& CaptureSourceLocation, const FMatrix& EntryToExit,
+	                           const UCameraComponent& Exit, FSceneView& CaptureView)
+	{
+		const FVector ExitLocation = Exit.GetWorldLocation();
+		FMatrix SourceCameraToWorld = MainView.ViewMatrix.Inverse();
+		SourceCameraToWorld.SetOrigin(CaptureSourceLocation);
+		const FMatrix CameraToWorld = SourceCameraToWorld * EntryToExit;
+
+		CaptureView.ViewLocation = CameraToWorld.TransformPosition(FVector::ZeroVector);
+		CaptureView.ViewRotation = MatrixToRotator(CameraToWorld);
+		CaptureView.ViewForward = CameraToWorld.TransformVector(FVector(1.0f, 0.0f, 0.0f));
+		CaptureView.ViewMatrix = CameraToWorld.Inverse();
+		const FVector ExitNormal = Exit.GetWorldRotation().Quaternion().GetForwardVector();
+		const FVector ClipNormal = CaptureView.ViewMatrix.TransformVector(ExitNormal);
+		constexpr float ExitPlaneBias = 0.05f;
+		const float ClipDistance = FVector::Dot(ExitNormal, CaptureView.ViewLocation - ExitLocation) - ExitPlaneBias;
+		if (!SetPortalNearPlane(CaptureView.ProjectionMatrix, FVector4(ClipNormal, ClipDistance)))
+			return false;
+
+		CaptureView.ViewProjectionMatrix = CaptureView.ViewMatrix * CaptureView.ProjectionMatrix;
+		CaptureView.Frustum = ExtractFrustumPlanes(CaptureView.ViewProjectionMatrix);
+		const FVector CaptureOffset = CaptureSourceLocation - MainView.ViewLocation;
+		for (FVector& Corner : CaptureView.FrustumCorners.Corners)
+			Corner = EntryToExit.TransformPosition(Corner + CaptureOffset);
+		return true;
+	}
 }
 
 bool FSceneRenderer::SetCascadeCount(uint32 Count)
@@ -137,8 +184,8 @@ float FSceneRenderer::GetCascadeLogRatio()
 }
 
 // 생성자
-FSceneRenderer::FSceneRenderer(UWorld* InWorld, const FSceneView& InView, FSceneRenderData& InRenderData)
-    : World(InWorld), View(InView), RenderData(InRenderData)
+FSceneRenderer::FSceneRenderer(UWorld* InWorld, const FSceneView& InView, FSceneRenderData& InRenderData, bool bInPortalCapture)
+    : World(InWorld), View(InView), RenderData(InRenderData), bPortalCapture(bInPortalCapture)
 {
 	CachedViewContext = View.ToViewContext();
 }
@@ -222,7 +269,75 @@ void FSceneRenderer::RenderSceneText(FRenderer* Renderer)
 	}
 }
 
-// 가시성 검사 및 렌더 큐 수집
+// 메인 뷰에 들어온 포탈의 목적지 화면을 각각 HDR 타깃에 그린다.
+void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRenderOptions& Options)
+{
+	PortalWindows.Reset();
+	if (!Renderer || !Options.ShowFlags.StaticMeshes || Options.ShowFlags.VisualizeWorldNormal ||
+	    Options.ShowFlags.VisualizeSceneDepth || View.bIsWireframe)
+		return;
+
+	const ULevel* Level = World->GetPersistentLevel();
+	if (!Level)
+		return;
+
+	constexpr float MaxCaptureSize = 1024.0f;
+	const float CaptureScale = std::min(1.0f, MaxCaptureSize / std::max(View.ViewRect.Width, View.ViewRect.Height));
+	const uint32 CaptureWidth = static_cast<uint32>(std::max(1.0f, std::round(View.ViewRect.Width * CaptureScale)));
+	const uint32 CaptureHeight = static_cast<uint32>(std::max(1.0f, std::round(View.ViewRect.Height * CaptureScale)));
+	FSceneRenderOptions CaptureOptions = Options;
+	CaptureOptions.ShowFlags = FEngineShowFlags(EShowFlagInitMode::Game);
+	CaptureOptions.bUsePreviewSkybox = false;
+	// 타일 깊이 복원은 X(전방)만으로 깊이가 정해지는 투영을 전제로 한다.
+	CaptureOptions.LightCullingMode = ELightCullingMode::Off;
+	const APlayerController* Controller = View.bGameView ? World->GetPlayerController() : nullptr;
+	const APortalActor* ActivePortal = Controller ? Controller->ActivePortal.Get() : nullptr;
+	for (AActor* Actor : Level->GetActors())
+	{
+		APortalActor* Portal = Cast<APortalActor>(Actor);
+		if (!Portal || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(View.bGameView))
+			continue;
+
+		const FBox Bounds = Portal->Frame->CalcBounds();
+		const FVector Center = (Bounds.Min + Bounds.Max) * 0.5f;
+		const float Radius = (Bounds.Max - Center).Size();
+		if (!IntersectSphereFrustum(FVector4(Center.X, Center.Y, Center.Z, Radius), View.Frustum.Planes))
+			continue;
+
+		const UCameraComponent* Camera = Portal->FindDestinationCamera();
+		if (!Camera || !Camera->IsRegistered())
+			continue;
+		FSceneView CaptureView = View;
+		const float Expansion = Portal == ActivePortal ? Portal->GetWindowExpansion() : 0.0f;
+		// 플레이어는 창 앞에 머무르고 창 안의 시점만 마지막 도착 시점으로 움직인다.
+		const FVector CaptureSourceLocation = FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Expansion);
+		const FMatrix EntryToExit = Portal->GetEntryToExitTransform(CaptureSourceLocation, *Camera);
+		if (!MakePortalCaptureView(View, CaptureSourceLocation, EntryToExit, *Camera, CaptureView))
+			continue;
+		CaptureView.ViewIndex = INDEX_NONE;
+		CaptureView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(CaptureWidth), static_cast<float>(CaptureHeight)};
+		CaptureView.bGameView = true;
+
+		if (!Portal->CaptureTargets)
+			Portal->CaptureTargets = MakeUnique<FSceneViewTargets>();
+		FSceneViewTargets& CaptureTargets = *Portal->CaptureTargets;
+		if (!CaptureTargets.Resize(CaptureWidth, CaptureHeight, ETextureFormat::R16G16B16A16_Float))
+			continue;
+
+		if (!Portal->CaptureRenderData)
+			Portal->CaptureRenderData = MakeUnique<FSceneRenderData>();
+
+		FSceneRenderer Capture(World, CaptureView, *Portal->CaptureRenderData, true);
+		Capture.PortalSkyViewProjection = CaptureView.ViewMatrix * View.ProjectionMatrix;
+		Capture.InitViews(Renderer, CaptureOptions);
+		if (Capture.Render(Renderer, CaptureTargets, CaptureOptions))
+		{
+			const FMatrix LocalToClip = Portal->Frame->GetWorldMatrix() * View.ViewProjectionMatrix;
+			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion});
+		}
+	}
+}
+
 void FSceneRenderer::InitViews(FRenderer* Renderer, const FSceneRenderOptions& Options)
 {
 	bLightUploadSucceeded = false;
@@ -235,8 +350,12 @@ void FSceneRenderer::InitViews(FRenderer* Renderer, const FSceneRenderOptions& O
 	CachedViewContext.bShowSkeletalMesh = Options.ShowFlags.SkeletalMeshes;
 	CachedViewContext.bShowParticles = Options.ShowFlags.Particles;
 
-	// 게임 쪽(파티클 LOD 등)이 다음 Tick에서 카메라 거리를 알 수 있게 남긴다
-	World->AddRenderedViewLocation(View.ViewLocation);
+	if (!bPortalCapture)
+	{
+		PreparePortalWindows(Renderer, Options);
+		// 게임 쪽(파티클 LOD 등)이 다음 Tick에서 카메라 거리를 알 수 있게 남긴다.
+		World->AddRenderedViewLocation(View.ViewLocation);
+	}
 
 	// 월드 프리미티브 수집 및 절두체 컬링
 	CachedViewContext.LandscapeLODs = PrepareLandscapeLODs(World->GetScene(), CachedViewContext, RenderData);
@@ -271,10 +390,14 @@ void FSceneRenderer::InitViews(FRenderer* Renderer, const FSceneRenderOptions& O
 
 	RenderData.Commit(bLightUploadSucceeded);
 
-	InitDynamicShadows(Options);
-	RenderData.ViewLightResources.CreateShadowDepthAtlasIfNeed(RenderData.ShadowAtlasSliceCount);
-	// 그림자 맵이 생긴 광원에 마스크 채널을 주고 광원 데이터를 다시 올린다.
-	FinalizeShadowLights(Options);
+	// 보조 뷰는 포탈별 그림자 아틀라스를 생성하지 않는다.
+	if (!bPortalCapture)
+	{
+		InitDynamicShadows(Options);
+		RenderData.ViewLightResources.CreateShadowDepthAtlasIfNeed(RenderData.ShadowAtlasSliceCount);
+		// 그림자 맵이 생긴 광원에 마스크 채널을 주고 광원 데이터를 다시 올린다.
+		FinalizeShadowLights(Options);
+	}
 }
 
 bool FSceneRenderer::BindForwardLighting(FRenderer* Renderer, const FSceneRenderOptions& Options, FTexture2D* ShadowMask)
@@ -377,7 +500,7 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 
 	const FRenderGraphTextureDesc HDRDesc{Width, Height, ETextureFormat::R16G16B16A16_Float};
 
-	FRenderGraphTextureRef FinalColor = Graph.CreateTexture(HDRDesc, "LightingHDR");
+	FRenderGraphTextureRef FinalColor = bPortalCapture ? SceneColor : Graph.CreateTexture(HDRDesc, "LightingHDR");
 	if (!FinalColor)
 	{
 		return false;
@@ -403,14 +526,16 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 	const bool bDrawSkybox = Skybox && Skybox->CanRender(LevelSkyTexture) && View.bIsPerspective;
 	if (bDrawSkybox)
 	{
+		// 하늘 방향은 기울어진 원평면의 영향을 받지 않는다.
+		const FMatrix SkyViewProjection = bPortalCapture ? PortalSkyViewProjection : View.ViewProjectionMatrix;
 		FRenderGraphRasterPassDesc Sky{};
 		Sky.Name = "Skybox";
 		Sky.ColorAttachments = {
 		    {FinalColor, ERenderGraphLoadAction::Clear, {0.0f, 0.0f, 0.0f, 1.0f}}};
-		if (!Graph.AddRasterPass(std::move(Sky), [this, Skybox, LevelSkyTexture]
+		if (!Graph.AddRasterPass(std::move(Sky), [this, Skybox, LevelSkyTexture, SkyViewProjection]
 		                         {
 				if (bCorePassSucceeded)
-					Skybox->OnRender(View.ViewProjectionMatrix, View.ViewLocation, LevelSkyTexture); }))
+					Skybox->OnRender(SkyViewProjection, View.ViewLocation, LevelSkyTexture); }))
 			return false;
 	}
 
@@ -807,6 +932,25 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 			return false;
 	}
 
+	if (!PortalWindows.IsEmpty())
+	{
+		const FPipelineState* Pipeline = FRenderResourceManager::GetPSO(EPSOType::PortalWindow);
+		if (Pipeline && Pipeline->Shader)
+		{
+			for (const FPortalWindowDraw& Window : PortalWindows)
+			{
+				FRenderGraphRasterPassDesc Pass = MakeViewportPass("PortalWindow", FinalColor, Depth);
+				Pass.ReadTextures = {Graph.ImportTexture(Window.Color, "PortalCaptureHDR")};
+				if (!Graph.AddRasterPass(std::move(Pass), [this, Renderer, Pipeline, Window]
+				                         {
+					                         if (bCorePassSucceeded)
+						                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion);
+				                         }))
+					return false;
+			}
+		}
+	}
+
 	// World effects share HDR before depth of field, exposure and tone mapping.
 	bHasFog = false;
 	if (!Options.ShowFlags.VisualizeWorldNormal && Options.ShowFlags.StaticMeshes && Options.ShowFlags.Fog && Callbacks.HeightFog)
@@ -832,6 +976,9 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 	    !Graph.AddRasterPass(MakeViewportPass("SceneText", FinalColor, Depth), Callbacks.SceneText))
 		return false;
 
+	// 원판에서 샘플링할 선형 HDR 결과를 남긴다.
+	if (bPortalCapture)
+		return true;
 
 	if (Options.ShowFlags.StaticMeshes && Options.ShowFlags.DepthOfField && View.FinalPostProcessSettings.HasDOFEffect())
 	{
@@ -1202,6 +1349,9 @@ bool FSceneRenderer::Render(FRenderer* Renderer, FSceneViewTargets& Targets, con
 		ExtraPasses(Callbacks);
 
 	FRenderGraphBuilder Graph;
+	if (bPortalCapture)
+		return AddCorePasses(Graph, Renderer, Targets, Options, Callbacks) && Graph.Execute() && DidCorePassSucceed();
+
 	bool bPresentBackBuffer = false;
 	if (!AddViewportPasses(Graph, Renderer, Targets, Options, Callbacks, bPresentBackBuffer) || !Graph.Execute() || !DidCorePassSucceed() || !DidFXAAPassSucceed())
 	{

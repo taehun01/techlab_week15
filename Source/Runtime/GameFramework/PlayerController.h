@@ -6,10 +6,13 @@
 #include "Math/Vector2.h"
 #include "Components/PathFollowingComponent.h"
 #include "Navigation/NavigationTypes.h"
+#include "UObject/WeakObjectPtr.h"
 #include "PlayerController.generated.h"
 
 class APawn;
 class APlayerCameraManager;
+class APortalActor;
+class FSceneRenderer;
 class UCurveFloat;
 struct FVector2;
 
@@ -36,6 +39,7 @@ public:
 	bool IsKeyDown(int32 Key) const { return Key >= 0 && Key < 256 && bKeyDown[Key]; }
 	virtual void InputAxis(EGameInputAxis Axis, float Delta);
 	virtual void ClearInputState();
+	bool IsPortalTransitionActive() const;
 
 	// UE APlayerController와 같다: true를 넘길 때마다 쌓이고 false로 하나씩 푼다. 쌓여 있으면 WASD 이동 입력을 Pawn에 넘기지 않는다.
 	// (카운트다운처럼 게임 규칙이 잠시 조작을 막을 때 쓴다. 키 상태 자체는 계속 갱신된다.)
@@ -74,10 +78,15 @@ public:
 	void SetIgnoreLookInput(bool bIgnore);
 
 private:
+	friend class APortalActor;
+	friend class FSceneRenderer;
+
 	APlayerCameraManager* PlayerCameraManager = nullptr;
 	APawn* PossessedPawn = nullptr;
+	TWeakObjectPtr<APortalActor> ActivePortal;
 	UPathFollowingComponent* PathFollowingComponent = nullptr;
 	bool bKeyDown[256]{};
+	bool bPortalConsumedUpKey = false;
 	TOptional<bool> ShowMouseCursorOverride;
 	int32 IgnoreLookInput = 0;
 	// 씬이 명시적으로 요청한 경우에만 클릭을 월드 피킹에 배정

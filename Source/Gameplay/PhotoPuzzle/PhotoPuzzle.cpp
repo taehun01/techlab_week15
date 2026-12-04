@@ -17,6 +17,7 @@
 #include "Core/Windows/WindowsPlatformTime.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "GameFramework/Actor/PortalActor.h"
 #include "Render/Material.h"
 #include "Render/RenderCommand.h"
 #include "Render/SceneView.h"
@@ -1483,7 +1484,7 @@ void APhotoPuzzlePlayerController::UpdatePerspectivePuzzles(APhotoPuzzleCharacte
 	constexpr float DefaultEyeZ = 65.0f;
 	UCameraComponent* EyeCam = Character.GetEyeCamera();
 
-	if (IsRewinding() || IsPhotoAiming() || bCapturePending)
+	if (IsPortalTransitionActive() || IsRewinding() || IsPhotoAiming() || bCapturePending)
 	{
 		if (AligningPerspective.IsValid())
 		{
@@ -2424,6 +2425,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 
 void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
+	if (IsPortalTransitionActive())
+		return;
 	Super::InputAxis(Axis, Delta);
 	if ((Axis == EGameInputAxis::MouseX || Axis == EGameInputAxis::MouseY) && std::abs(Delta) > 0.01f)
 		bPerspectiveLookInputThisFrame = true;
@@ -2439,6 +2442,8 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	const bool bPressed = bDown && !IsKeyDown(Key);
 	const bool bReleased = !bDown && IsKeyDown(Key);
 	Super::InputKey(Key, bDown, ViewportPosition);
+	if (IsPortalTransitionActive())
+		return;
 
 	if (Key == static_cast<int32>(EKeyCode::R))
 	{
@@ -2500,6 +2505,10 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		{
 			if (AActor* Target = FocusedInteractable->GetOwner())
 				TryPickUp(*Character, *Target, *FocusedInteractable);
+		}
+		else
+		{
+			APortalActor::TryTeleportPlayer(*this);
 		}
 	}
 	else if (Key == static_cast<int32>(EKeyCode::Q) &&

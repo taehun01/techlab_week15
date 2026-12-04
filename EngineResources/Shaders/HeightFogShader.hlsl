@@ -43,6 +43,9 @@ float4 mainPS(VSOutput Input) : SV_Target
     // (nx, ny) = (UV.x*2-1, 1-UV.y*2)이고 y는 화면 좌표가 아래로 증가하므로 뒤집는다.
     // z는 깊이 버퍼 값이다. 이 NDC 점에 역 ViewProjection을 곱하고 동차 좌표 w로 나누면 월드 위치가 나온다.
     float4 World = mul(float4(UV.x * 2 - 1, 1 - UV.y * 2, Depth, 1), InverseViewProjection);
+    // 비스듬한 클리핑 면을 쓰는 포탈 뷰에서 배경의 깊이 1은 유효한 전방 위치가 아닐 수 있다.
+    if (World.w <= 0.0f)
+        return 0;
     float3 Position = World.xyz / World.w;
 
     // 카메라에서 점까지의 벡터(월드 축 기준). 이 벡터의 z가 높이 차 Δh이다.

@@ -1113,10 +1113,12 @@
                                         "Z": 1.0
                                     },
                                     "BlendMode": "Opaque",
+                                    "DrawOutline": false,
                                     "FlipNormalY": false,
                                     "MaterialDomain": "Surface",
                                     "OpacityMaskClipValue": 0.3330000042915344,
                                     "Properties": {},
+                                    "RenderStyle": "Default",
                                     "SamplerState": "LinearClamp",
                                     "ShadingModel": "Unlit",
                                     "Shininess": 32.0,
@@ -1316,10 +1318,12 @@
                                             "Z": 0.6499999761581421
                                         },
                                         "BlendMode": "Opaque",
+                                        "DrawOutline": false,
                                         "FlipNormalY": false,
                                         "MaterialDomain": "Surface",
                                         "OpacityMaskClipValue": 0.3330000042915344,
                                         "Properties": {},
+                                        "RenderStyle": "Default",
                                         "SamplerState": "LinearClamp",
                                         "ShadingModel": "Unlit",
                                         "Shininess": 32.0,
@@ -1427,10 +1431,12 @@
                                             "Z": 0.6499999761581421
                                         },
                                         "BlendMode": "Opaque",
+                                        "DrawOutline": false,
                                         "FlipNormalY": false,
                                         "MaterialDomain": "Surface",
                                         "OpacityMaskClipValue": 0.3330000042915344,
                                         "Properties": {},
+                                        "RenderStyle": "Default",
                                         "SamplerState": "LinearClamp",
                                         "ShadingModel": "Unlit",
                                         "Shininess": 32.0,
@@ -1538,10 +1544,12 @@
                                             "Z": 0.6499999761581421
                                         },
                                         "BlendMode": "Opaque",
+                                        "DrawOutline": false,
                                         "FlipNormalY": false,
                                         "MaterialDomain": "Surface",
                                         "OpacityMaskClipValue": 0.3330000042915344,
                                         "Properties": {},
+                                        "RenderStyle": "Default",
                                         "SamplerState": "LinearClamp",
                                         "ShadingModel": "Unlit",
                                         "Shininess": 32.0,
@@ -1640,6 +1648,7 @@
                             "Name": "PhotoProtection",
                             "Parent": "",
                             "Properties": {
+                                "PaintRevealDuration": 0.75,
                                 "ProtectedTint": {
                                     "A": 1.0,
                                     "B": 0.800000011920929,
@@ -1750,6 +1759,7 @@
                             "Name": "PhotoProtection",
                             "Parent": "",
                             "Properties": {
+                                "PaintRevealDuration": 0.75,
                                 "ProtectedTint": {
                                     "A": 1.0,
                                     "B": 0.800000011920929,
@@ -1832,10 +1842,12 @@
                                         "Z": 1.0
                                     },
                                     "BlendMode": "Opaque",
+                                    "DrawOutline": false,
                                     "FlipNormalY": false,
                                     "MaterialDomain": "Surface",
                                     "OpacityMaskClipValue": 0.3330000042915344,
                                     "Properties": {},
+                                    "RenderStyle": "Default",
                                     "SamplerState": "LinearClamp",
                                     "ShadingModel": "Unlit",
                                     "Shininess": 32.0,
@@ -2068,10 +2080,12 @@
                                         "Z": 1.0
                                     },
                                     "BlendMode": "Opaque",
+                                    "DrawOutline": false,
                                     "FlipNormalY": false,
                                     "MaterialDomain": "Surface",
                                     "OpacityMaskClipValue": 0.3330000042915344,
                                     "Properties": {},
+                                    "RenderStyle": "Default",
                                     "SamplerState": "LinearClamp",
                                     "ShadingModel": "Unlit",
                                     "Shininess": 32.0,
@@ -2350,70 +2364,1086 @@
                     "RootComponentName": "PlatformBox"
                 },
                 {
-                  "Class": "APhotoPuzzleBattery",
-                  "Name": "TestBattery",
-                  "Properties": {},
-                  "Components": [
-                    {
-                      "Class": "UBoxComponent",
-                      "Name": "BatteryBox",
-                      "Parent": "",
-                      "Properties": {
-                        "Transform": {
-                          "Location": {
-                            "X": 40,
-                            "Y": -80,
-                            "Z": 23
-                          },
-                          "Rotation": {
-                            "Pitch": 0,
-                            "Yaw": 0,
-                            "Roll": 0
-                          },
-                          "Scale": {
-                            "X": 1,
-                            "Y": 1,
-                            "Z": 1
-                          }
+                    "Class": "APhotoPuzzleBattery",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "BatteryBox",
+                            "Name": "BatteryBox",
+                            "Parent": "",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "QueryAndPhysics",
+                                    "CollisionProfileName": "PhysicsActor",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_PhysicsBody",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "BoxExtent": {
+                                    "X": 22.0,
+                                    "Y": 22.0,
+                                    "Z": 22.0
+                                },
+                                "Mobility": "Movable",
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 40.0,
+                                        "Y": -80.0,
+                                        "Z": 23.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "BatteryBody",
+                            "Name": "BatteryBody",
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.18000000715255737,
+                                            "Y": 0.20999999344348907,
+                                            "Z": 0.25999999046325684
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Default",
+                                        "SamplerState": "LinearClamp",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                }
+                            ],
+                            "Parent": "BatteryBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Cube",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 0.4399999976158142,
+                                        "Y": 0.4399999976158142,
+                                        "Z": 0.4399999976158142
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "BatteryChargeBand",
+                            "Name": "BatteryChargeBand",
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.18000000715255737,
+                                            "Y": 0.8799999952316284,
+                                            "Z": 0.7799999713897705
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Default",
+                                        "SamplerState": "LinearClamp",
+                                        "ShadingModel": "Unlit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                }
+                            ],
+                            "Parent": "BatteryBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Cube",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 0.46000000834465027,
+                                        "Y": 0.46000000834465027,
+                                        "Z": 0.10999999940395355
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "BatteryTerminal",
+                            "Name": "BatteryTerminal",
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.8500000238418579,
+                                            "Y": 0.7200000286102295,
+                                            "Z": 0.2199999988079071
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Default",
+                                        "SamplerState": "LinearClamp",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                }
+                            ],
+                            "Parent": "BatteryBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Cube",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 23.5
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 0.20000000298023224,
+                                        "Y": 0.20000000298023224,
+                                        "Z": 0.05000000074505806
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UInteractableComponent",
+                            "DefaultSubobjectName": "Interactable",
+                            "Name": "Interactable",
+                            "Parent": "",
+                            "Properties": {
+                                "ActionLabel": "Pick up",
+                                "DisplayName": "Battery",
+                                "HighlightColor": {
+                                    "A": 1.0,
+                                    "B": 0.550000011920929,
+                                    "G": 0.9200000166893005,
+                                    "R": 1.0
+                                },
+                                "HoldOffset": {
+                                    "X": 68.0,
+                                    "Y": 24.0,
+                                    "Z": -18.0
+                                },
+                                "HoldRotation": {
+                                    "Pitch": 0.0,
+                                    "Roll": 0.0,
+                                    "Yaw": 0.0
+                                },
+                                "Kind": "Holdable",
+                                "MaxInteractDistance": 300.0,
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bInteractable": true,
+                                "bVisible": true
+                            }
                         }
-                      }
-                    }
-                  ]
+                    ],
+                    "Name": "TestBattery",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": true
+                    },
+                    "RootComponentName": "BatteryBox"
                 },
                 {
-                  "Class": "APhotoPickupActor",
-                  "Name": "StarterBridgePhoto",
-                  "Properties": {
-                    "PhotoTitle": "Bridge Photo",
-                    "ImagePath": "Content/PhotoPuzzle/BridgePhoto.png",
-                    "bUseStarterBridgePhoto": true
-                  },
-                  "Components": [
-                    {
-                      "Class": "UBoxComponent",
-                      "Name": "PhotoPickupBox",
-                      "Parent": "",
-                      "Properties": {
-                        "Transform": {
-                          "Location": {
-                            "X": 40,
-                            "Y": 80,
-                            "Z": 5
-                          },
-                          "Rotation": {
-                            "Pitch": 0,
-                            "Yaw": 90,
-                            "Roll": 0
-                          },
-                          "Scale": {
-                            "X": 1,
-                            "Y": 1,
-                            "Z": 1
-                          }
+                    "Class": "APhotoPickupActor",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PhotoPickupBox",
+                            "Name": "PhotoPickupBox",
+                            "Parent": "",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "QueryAndPhysics",
+                                    "CollisionProfileName": "BlockAllDynamic",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": false,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "BoxExtent": {
+                                    "X": 22.0,
+                                    "Y": 18.0,
+                                    "Z": 4.0
+                                },
+                                "Mobility": "Static",
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 40.0,
+                                        "Y": 80.0,
+                                        "Z": 5.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PhotoFrameMesh",
+                            "Name": "PhotoFrameMesh",
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.949999988079071,
+                                            "Y": 0.9399999976158142,
+                                            "Z": 0.8999999761581421
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Default",
+                                        "SamplerState": "LinearClamp",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                }
+                            ],
+                            "Parent": "PhotoPickupBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Cube",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 0.41999998688697815,
+                                        "Y": 0.3400000035762787,
+                                        "Z": 0.019999999552965164
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PhotoPictureMesh",
+                            "Name": "PhotoPictureMesh",
+                            "OverrideMaterials": [],
+                            "Parent": "PhotoPickupBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Plane",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 2.200000047683716,
+                                        "Z": 1.149999976158142
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.23999999463558197,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UInteractableComponent",
+                            "DefaultSubobjectName": "Interactable",
+                            "Name": "Interactable",
+                            "Parent": "",
+                            "Properties": {
+                                "ActionLabel": "Pick up",
+                                "DisplayName": "Bridge Photo",
+                                "HighlightColor": {
+                                    "A": 1.0,
+                                    "B": 0.550000011920929,
+                                    "G": 0.9200000166893005,
+                                    "R": 1.0
+                                },
+                                "HoldOffset": {
+                                    "X": 68.0,
+                                    "Y": 24.0,
+                                    "Z": -18.0
+                                },
+                                "HoldRotation": {
+                                    "Pitch": 0.0,
+                                    "Roll": 0.0,
+                                    "Yaw": 0.0
+                                },
+                                "Kind": "PhotoPickup",
+                                "MaxInteractDistance": 300.0,
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bInteractable": true,
+                                "bVisible": true
+                            }
                         }
-                      }
-                    }
-                  ]
+                    ],
+                    "Name": "StarterBridgePhoto",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ImagePath": "Content/PhotoPuzzle/BridgePhoto.png",
+                        "PhotoTitle": "Bridge Photo",
+                        "ScriptPath": "",
+                        "bActorEnableCollision": true,
+                        "bUseStarterBridgePhoto": true
+                    },
+                    "RootComponentName": "PhotoPickupBox"
+                },
+                {
+                    "Class": "APortalActor",
+                    "Components": [
+                        {
+                            "Class": "USceneComponent",
+                            "DefaultSubobjectName": "PortalRoot",
+                            "Name": "PortalRoot",
+                            "Parent": "",
+                            "Properties": {
+                                "Mobility": "Movable",
+                                "Transform": {
+                                    "Location": {
+                                        "X": -346.1888122558594,
+                                        "Y": 267.5636291503906,
+                                        "Z": 166.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": -55.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "Frame",
+                            "Name": "Frame",
+                            "OverrideMaterials": [],
+                            "Parent": "PortalRoot",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Torus",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 90.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "APortalActor_0",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "DestinationCameraName": "ACameraActor_1",
+                        "ScriptPath": "",
+                        "bActorEnableCollision": true
+                    },
+                    "RootComponentName": "PortalRoot"
+                },
+                {
+                    "Class": "ACameraActor",
+                    "Components": [
+                        {
+                            "Class": "UCameraComponent",
+                            "DefaultSubobjectName": "CameraComponent",
+                            "Name": "CameraComponent",
+                            "Parent": "",
+                            "Properties": {
+                                "FieldOfView": 60.0,
+                                "FocalLength": 35.0,
+                                "Mobility": "Movable",
+                                "PostProcessBlendWeight": 1.0,
+                                "PostProcessSettings": {
+                                    "AutoExposureBias": 0.0,
+                                    "AutoExposureMaxEV100": 18.0,
+                                    "AutoExposureMinEV100": 13.0,
+                                    "AutoExposureSpeedDown": 1.0,
+                                    "AutoExposureSpeedUp": 3.0,
+                                    "CameraISO": 100.0,
+                                    "CameraShutterSpeed": 60.0,
+                                    "DepthOfFieldBladeCount": 4,
+                                    "DepthOfFieldDepthBlurAmount": 1.0,
+                                    "DepthOfFieldDepthBlurRadius": 0.0,
+                                    "DepthOfFieldFocalDistance": 0.0,
+                                    "DepthOfFieldFocusRange": 0.0,
+                                    "DepthOfFieldFstop": 4.0,
+                                    "DepthOfFieldMaxBackgroundRadiusPixels": 16.0,
+                                    "DepthOfFieldMinFstop": 1.2000000476837158,
+                                    "DepthOfFieldSensorWidth": 36.0,
+                                    "LensBarrelRadius": 1.2000000476837158,
+                                    "LensFlareBokehSize": 16.0,
+                                    "LensFlareChromaticDistortion": 0.004000000189989805,
+                                    "LensFlareDirtIntensity": 1.0,
+                                    "LensFlareGhostCount": 6,
+                                    "LensFlareGhostDispersal": 0.25,
+                                    "LensFlareHaloIntensity": 1.0,
+                                    "LensFlareHaloWidth": 0.05000000074505806,
+                                    "LensFlareIntensity": 0.0,
+                                    "LensFlareThreshold": 2.0,
+                                    "LensMaxAperture": 1.399999976158142,
+                                    "LensVignetteAmount": 0.0,
+                                    "bApplyPhysicalCameraExposure": false,
+                                    "bAutoExposure": false,
+                                    "bOverride_AutoExposureBias": false,
+                                    "bOverride_AutoExposureMaxEV100": false,
+                                    "bOverride_AutoExposureMinEV100": false,
+                                    "bOverride_AutoExposureSpeedDown": false,
+                                    "bOverride_AutoExposureSpeedUp": false,
+                                    "bOverride_CameraISO": false,
+                                    "bOverride_CameraShutterSpeed": false,
+                                    "bOverride_LensBarrelRadius": false,
+                                    "bOverride_LensFlareBokehSize": false,
+                                    "bOverride_LensFlareChromaticDistortion": false,
+                                    "bOverride_LensFlareDirtIntensity": false,
+                                    "bOverride_LensFlareGhostCount": false,
+                                    "bOverride_LensFlareGhostDispersal": false,
+                                    "bOverride_LensFlareHaloIntensity": false,
+                                    "bOverride_LensFlareHaloWidth": false,
+                                    "bOverride_LensFlareIntensity": false,
+                                    "bOverride_LensFlareThreshold": false,
+                                    "bOverride_LensMaxAperture": false,
+                                    "bOverride_LensVignetteAmount": false,
+                                    "bOverride_bApplyPhysicalCameraExposure": false,
+                                    "bOverride_bAutoExposure": false
+                                },
+                                "Transform": {
+                                    "Location": {
+                                        "X": 163.81118774414063,
+                                        "Y": 187.56362915039063,
+                                        "Z": 166.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": -35.00007247924805
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bExternalInputManaged": true,
+                                "bHiddenInGame": false,
+                                "bUseFocalLength": false,
+                                "bUsePawnControlRotation": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "CameraMeshComponent",
+                            "Name": "CameraMeshComponent",
+                            "OverrideMaterials": [],
+                            "Parent": "CameraComponent",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Engine/Models/Camera/MatineeCam_SM.obj",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": true,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": false,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "ACameraActor_1",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": true
+                    },
+                    "RootComponentName": "CameraComponent"
                 }
             ],
             "Properties": {}
