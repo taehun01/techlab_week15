@@ -3,6 +3,7 @@
 #include "Core/Types.h"
 
 #include <atomic>
+#include <filesystem>
 #include <functional>
 
 class FTexture2D;
@@ -33,6 +34,13 @@ public:
 
 	// 지금까지 파일로 저장을 끝낸 장 수 (저장은 다른 스레드에서 끝난다)
 	static uint32 GetSavedCount() { return SavedCount.load(); }
+
+	// RGBA 픽셀 버퍼나 GPU/UTexture2D 텍스처를 지정 경로에 PNG로 동기 저장한다 (임시 파일 기록 후 원자적 교체)
+	static bool SaveRgbaPixelsToPng(const std::filesystem::path& Path, uint32 Width, uint32 Height,
+		const uint8* RgbaPixels, uint32 RowPitch = 0, bool bForceOpaqueAlpha = false);
+	static bool SaveTextureToPng(FTexture2D* Texture, const std::filesystem::path& Path,
+		const FPhotoFrame* CropFrame = nullptr);
+	static bool SaveTextureToPng(UTexture2D* Texture, const std::filesystem::path& Path);
 
 private:
 	bool bPending = false;

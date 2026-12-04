@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Physics/BodyInstance.h"
 #include "Math/Frustum.h"
 #include "Render/StaticMeshData.h"
@@ -41,22 +42,6 @@ enum class EHeldObjectState : uint8
 	None,
 	Item,
 	Photo
-};
-
-struct FPhotoPuzzlePiece
-{
-	TArray<UMaterial*> Materials;
-	FTransform BoxInPhoto;
-	FTransform MeshInBox;
-	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
-	FStaticMeshData CapturedMesh;
-	std::shared_ptr<const FMeshCutSolid> CapturedSolid;
-	std::shared_ptr<const FBodyInstance> PhysicsSettings;
-	EComponentMobility Mobility = EComponentMobility::Static;
-	FMatrix CapturedMeshInPhoto;
-	int32 CutMaterialSlot = INDEX_NONE;
-	// Preserve the source marker for Lua when the piece is placed.
-	bool bPhotoCaptureTarget = true;
 };
 
 struct FRewindInteractableState
