@@ -27,6 +27,7 @@ cbuffer PerObject : register(b0)
     matrix Projection;
     matrix NormalMatrix; // World 행렬의 역행렬을 전치한 법선 변환 행렬
     float4 ShadowFlags; // w: editor visualization mesh, always unlit
+    float4 OutlineParams; // x: 오브젝트 ID (0이면 외곽선 비활성), y: 화면 픽셀 단위 외곽선 두께
 };
 
 cbuffer Lighting : register(b1)
@@ -87,9 +88,48 @@ struct FUberOutput
 {
     float4 LitColor : SV_Target0;
 #if !VIEW_MODE_WORLD_NORMAL
-    float4 NormalRoughness : SV_Target1;
+    float2 OutlineMask : SV_Target1;
 #endif
 };
+
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+static const float PixelArtCellSize = 16.0f;
+
+// 원근 보간된 표면 속성을 사각 픽셀 중심에서 다시 계산한다.
+float4 SamplePixelArtAttribute(float4 Value, float2 Offset, float InvW, float CellInvW)
+{
+    const float4 Weighted = Value * InvW;
+    return (Weighted + ddx(Weighted) * Offset.x + ddy(Weighted) * Offset.y) / CellInvW;
+}
+
+// 색과 조명에 쓰는 표면 속성만 칸 중심에 맞추고 래스터 위치와 알파는 유지한다.
+VS_OUT SnapPixelArtSurface(VS_OUT Input)
+{
+    const float2 CellCenter = (floor(Input.Position.xy / PixelArtCellSize) + 0.5f) * PixelArtCellSize;
+    float2 Offset = CellCenter - Input.Position.xy;
+    const float InvW = Input.Position.w;
+    float CellInvW = InvW + ddx(InvW) * Offset.x + ddy(InvW) * Offset.y;
+    // 칸 중심에서 원근 보간의 분모가 너무 작아지면 현재 픽셀의 속성을 사용한다.
+    const bool bUseCellCenter = CellInvW > InvW * 0.5f;
+    Offset = bUseCellCenter ? Offset : float2(0.0f, 0.0f);
+    CellInvW = bUseCellCenter ? CellInvW : InvW;
+
+    VS_OUT Result = Input;
+    Result.UV = SamplePixelArtAttribute(float4(Input.UV, 0.0f, 0.0f), Offset, InvW, CellInvW).xy;
+    Result.Color.rgb = SamplePixelArtAttribute(Input.Color, Offset, InvW, CellInvW).rgb;
+#if !LIGHTING_MODEL_UNLIT
+    Result.WorldNormal = SamplePixelArtAttribute(float4(Input.WorldNormal, 0.0f), Offset, InvW, CellInvW).xyz;
+    Result.WorldTangent.xyz = SamplePixelArtAttribute(Input.WorldTangent, Offset, InvW, CellInvW).xyz;
+#if LIGHTING_MODEL_GOURAUD
+    Result.VertexDiffuse = SamplePixelArtAttribute(float4(Input.VertexDiffuse, 0.0f), Offset, InvW, CellInvW).xyz;
+    Result.VertexSpecular = SamplePixelArtAttribute(float4(Input.VertexSpecular, 0.0f), Offset, InvW, CellInvW).xyz;
+#else
+    Result.WorldPosition = SamplePixelArtAttribute(float4(Input.WorldPosition, 0.0f), Offset, InvW, CellInvW).xyz;
+#endif
+#endif
+    return Result;
+}
+#endif
 
 // 광원의 그림자 (1 = 빛 받음). 채널이 없거나 이 물체의 bReceiveShadow가 꺼져 있으면 1.
 // Gouraud는 채널을 받지 않으므로 정점 셰이더에서 불려도 마스크를 읽지 않는다.
@@ -111,8 +151,12 @@ float3 DecodeMapNormal(float3 Sample, float Encoding)
 }
 
 // 조명과 World Normal 보기가 같은 노멀맵 해석 및 TBN 변환을 사용한다.
-float3 GetShadingNormal(VS_OUT Input)
+float3 GetShadingNormal(VS_OUT Input, float2 OriginalUV)
 {
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+    const float2 UvDx = ddx(OriginalUV) * PixelArtCellSize;
+    const float2 UvDy = ddy(OriginalUV) * PixelArtCellSize;
+#endif
     float LengthSquared = dot(Input.WorldNormal, Input.WorldNormal);
     float3 N = LengthSquared > 1.0e-8f
         ? Input.WorldNormal * rsqrt(LengthSquared)
@@ -134,7 +178,11 @@ float3 GetShadingNormal(VS_OUT Input)
 #endif
     if (bHasMapNormal)
     {
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+        MapNormal = DecodeMapNormal(NormalTexture.SampleGrad(ColorSampler, Input.UV, UvDx, UvDy).xyz, SurfaceParams.w);
+#else
         MapNormal = DecodeMapNormal(NormalTexture.Sample(ColorSampler, Input.UV).xyz, SurfaceParams.w);
+#endif
         if (SurfaceParams.x > 0.5f)
             MapNormal.y = -MapNormal.y;
     }
@@ -157,6 +205,90 @@ float3 GetShadingNormal(VS_OUT Input)
 }
 
 #if !VIEW_MODE_WORLD_NORMAL
+
+#if defined(MATERIAL_RENDER_STYLE_PAINTERLY) && !LIGHTING_MODEL_UNLIT
+// 확산광의 색을 살리면서 어두운 면과 밝은 면을 부드럽게 연결한다.
+float3 ApplyPainterlyDiffuse(float3 Diffuse)
+{
+    const float Brightness = dot(Diffuse, float3(0.2126f, 0.7152f, 0.0722f));
+    const float Transition = smoothstep(0.44f, 0.52f, Brightness);
+    const float BandedBrightness = lerp(0.32f, 0.85f, Transition);
+    return Diffuse * (BandedBrightness / max(Brightness, 1.0e-5f));
+}
+#endif
+
+#if defined(MATERIAL_RENDER_STYLE_SKETCH)
+// 화면 셀마다 영역 중심의 오프셋과 연필선 각도를 정할 값을 만든다.
+float3 SketchCellRandom(float2 Cell)
+{
+    float3 Seed = frac(Cell.xyx * float3(0.1031f, 0.1030f, 0.0973f));
+    Seed += dot(Seed, Seed.yxz + 33.33f);
+    return frac((Seed.xxy + Seed.yzz) * Seed.zyx);
+}
+
+// 카메라에 대한 물체의 위치와 방향으로 빗금 변화를 제어한다.
+float2 SketchMotionPhase()
+{
+    const float3 ViewOrigin = mul(float4(World[3].xyz, 1.0f), View).xyz;
+    const float3 ViewAxis = mul(float4(World[0].xyz + World[1].xyz, 0.0f), View).xyz;
+    return float2(
+        dot(ViewOrigin, float3(0.007f, 0.011f, -0.005f)) + 2.4f * ViewAxis.y,
+        dot(ViewOrigin, float3(-0.005f, 0.004f, 0.013f)) + 2.0f * ViewAxis.z);
+}
+
+// 가장 가까운 중심을 찾아 불규칙한 영역마다 같은 연필선 각도를 사용한다.
+float2 SketchHatchRegion(float2 Position, out float Angle)
+{
+    const float2 Cell = floor(Position);
+    float NearestDistanceSquared = 4.0f;
+    float2 NearestCenter = Cell + 0.5f;
+    Angle = 0.0f;
+
+    [unroll]
+    for (int Y = -1; Y <= 1; ++Y)
+    {
+        [unroll]
+        for (int X = -1; X <= 1; ++X)
+        {
+            const float2 Neighbor = Cell + float2(X, Y);
+            const float3 Random = SketchCellRandom(Neighbor);
+            const float2 Center = Neighbor + lerp(0.22f, 0.78f, Random.xy);
+            const float2 Delta = Position - Center;
+            const float DistanceSquared = dot(Delta, Delta);
+            if (DistanceSquared < NearestDistanceSquared)
+            {
+                NearestDistanceSquared = DistanceSquared;
+                NearestCenter = Center;
+                Angle = Random.z * 3.14159265f;
+            }
+        }
+    }
+    return NearestCenter;
+}
+
+// 지정된 픽셀 간격과 굵기로 빗금을 그리고 선 경계를 부드럽게 한다.
+float SketchHatchLine(float2 PositionPx, float2 Axis, float SpacingPx, float HalfWidthPx)
+{
+    const float Phase = dot(PositionPx, Axis) / SpacingPx;
+    const float DistancePx = abs(frac(Phase) - 0.5f) * SpacingPx;
+    const float EdgeWidthPx = min(0.5f * (abs(Axis.x) + abs(Axis.y)), HalfWidthPx);
+    return 1.0f - smoothstep(HalfWidthPx - EdgeWidthPx, HalfWidthPx + EdgeWidthPx, DistancePx);
+}
+
+// 시선에 비스듬한 표면과 법선 변화가 큰 부분을 연필 윤곽으로 강조한다.
+float SketchContour(VS_OUT Input, float3 ShadingNormal)
+{
+    // 원근에서는 픽셀에서 카메라로 향하고, 직교에서는 뷰 행렬의 전방 축을 뒤집는다.
+    const float3 ToEye = Projection[0][3] != 0.0f
+        ? normalize(CameraPosition.xyz - Input.WorldPosition)
+        : -float3(View[0][0], View[1][0], View[2][0]);
+    const float Facing = abs(dot(Input.WorldNormal, ToEye)) / max(length(Input.WorldNormal), 1.0e-4f);
+    const float Silhouette = 1.0f - smoothstep(0.08f, 0.24f, Facing);
+    const float NormalChange = max(length(ddx(ShadingNormal)), length(ddy(ShadingNormal)));
+    const float Crease = smoothstep(0.12f, 0.32f, NormalChange);
+    return max(Silhouette, Crease * 0.8f);
+}
+#endif
 
 // 기본값은 머티리얼 값이고, 지형 Splat은 PS에서 덮어쓴다.
 static float4 SurfaceSpecular = SpecularColorShininess;
@@ -437,7 +569,31 @@ VS_OUT Uber_VS(FVertexFactoryInput Input)
 FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 {
     FUberOutput Output;
-    float3 ShadingNormal = GetShadingNormal(Input);
+    const float2 OriginalUV = Input.UV;
+#if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+    const float2 UvDx = ddx(OriginalUV) * PixelArtCellSize;
+    const float2 UvDy = ddy(OriginalUV) * PixelArtCellSize;
+    Input = SnapPixelArtSurface(Input);
+#endif
+    float3 ShadingNormal = GetShadingNormal(Input, OriginalUV);
+#if defined(MATERIAL_RENDER_STYLE_SKETCH)
+    // 픽셀 크기를 유지하면서 상대 움직임에 따라 영역을 조금씩 이동시킨다.
+    const float2 MotionPhase = SketchMotionPhase();
+    const float2 HatchPixel = Input.Position.xy + 18.0f * sin(MotionPhase);
+    const float RegionSizePx = 44.0f;
+    float HatchAngle;
+    const float2 RegionCenterPx = SketchHatchRegion(HatchPixel / RegionSizePx, HatchAngle) * RegionSizePx;
+    const float2 LocalHatchPx = HatchPixel - RegionCenterPx;
+    // 영역마다 다른 위상을 써서 빗금이 서로 다른 방향으로 회전하게 한다.
+    const float RegionPhase = 2.0f * HatchAngle;
+    HatchAngle += 0.24f * sin(MotionPhase.x + RegionPhase) + 0.20f * cos(MotionPhase.y - RegionPhase);
+    const float2 HatchAxis = float2(cos(HatchAngle), sin(HatchAngle));
+    const float CrossAngle = HatchAngle + 1.10f;
+    const float2 CrossAxis = float2(cos(CrossAngle), sin(CrossAngle));
+    const float Hatch = SketchHatchLine(LocalHatchPx, HatchAxis, 7.0f, 1.0f);
+    const float CrossHatch = SketchHatchLine(LocalHatchPx, CrossAxis, 4.75f, 0.85f);
+    const float Contour = SketchContour(Input, ShadingNormal);
+#endif
     // 양면 머티리얼의 뒷면은 법선을 뒤집어 앞면처럼 조명한다
     if (!bIsFrontFace)
     {
@@ -449,7 +605,7 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
         float MaskAlpha = BaseColor.a;
         if (SurfaceParams.z > 0.5f)
         {
-            MaskAlpha *= ColorTexture.Sample(ColorSampler, Input.UV).a;
+            MaskAlpha *= ColorTexture.Sample(ColorSampler, OriginalUV).a;
         }
         else
         {
@@ -475,6 +631,7 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #if VIEW_MODE_WORLD_NORMAL
     Output.LitColor = float4(ShadingNormal * 0.5f + 0.5f, 1.0f);
 #else
+    Output.OutlineMask = OutlineParams.xy;
     if (ShadowFlags.y > 0.5f)
     {
         const float3 HeatColor = CalculateBoneWeightHeatmap(Input.BoneWeight);
@@ -484,7 +641,6 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
                 ? float3(1.0f, 1.0f, 1.0f)
                 : saturate(HeatColor * 1.35f + float3(0.08f, 0.08f, 0.08f));
             Output.LitColor = float4(WireColor, 1.0f);
-            Output.NormalRoughness = float4(ShadingNormal, 0.8f); // SV_Target1도 반드시 채운다
             return Output;
         }
 
@@ -492,7 +648,6 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
         const float HalfLambert = dot(ShadingNormal, HeatmapL) * 0.5f + 0.5f;
         const float LightingFactor = HalfLambert * 0.7f + 0.3f;
         Output.LitColor = float4(HeatColor * LightingFactor, 1.0f);
-        Output.NormalRoughness = float4(ShadingNormal, 0.8f); // SV_Target1도 반드시 채운다
         return Output;
     }
     float4 SurfaceColor;
@@ -506,7 +661,15 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #endif
     if (SurfaceParams.z > 0.5f)
     {
-        float4 TextureColor = ColorTexture.Sample(ColorSampler, Input.UV);
+        float4 TextureColor = ColorTexture.Sample(ColorSampler, OriginalUV);
+#if defined(MATERIAL_RENDER_STYLE_PAINTERLY)
+        // 가까이서도 잔무늬를 줄이고, 멀리서는 기존 밉 선택으로 앨리어싱을 줄인다.
+        const float ColorMip = max(2.0f, ColorTexture.CalculateLevelOfDetail(ColorSampler, Input.UV));
+        TextureColor.rgb = ColorTexture.SampleLevel(ColorSampler, Input.UV, ColorMip).rgb;
+#elif defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+        // 칸으로 이동하기 전의 UV 기울기로 색 텍스처 밉을 고른다.
+        TextureColor.rgb = ColorTexture.SampleGrad(ColorSampler, Input.UV, UvDx, UvDy).rgb;
+#endif
         SurfaceColor = float4(pow(max(TextureColor.rgb, 0.0f), 2.2f), TextureColor.a);
 #if VF_MESH_PARTICLE
         // 텍스처가 있으면 정점 색을 쓰지 않으므로 파티클 색(Color/ColorOverLife 모듈)을 여기서 곱한다
@@ -559,11 +722,35 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     }
     Diffuse = 1.0f;
 #endif
+#if defined(MATERIAL_RENDER_STYLE_PAINTERLY) && !LIGHTING_MODEL_UNLIT
+    Diffuse = ApplyPainterlyDiffuse(Diffuse);
+    Specular *= 0.2f;
+#endif
     }
 
-    Output.LitColor = float4(Albedo * Diffuse + Specular + Emissive.rgb,
-        SurfaceColor.a * BaseColor.a);
-    Output.NormalRoughness = float4(ShadingNormal, 0.8f);
+    float3 LitColor = Albedo * Diffuse + Specular + Emissive.rgb;
+#if defined(MATERIAL_RENDER_STYLE_GRAYSCALE)
+    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
+    LitColor = float3(Luminance, Luminance, Luminance);
+#elif defined(MATERIAL_RENDER_STYLE_PAINTERLY)
+    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
+    LitColor = max(lerp(float3(Luminance, Luminance, Luminance), LitColor, 1.2f), 0.0f);
+#elif defined(MATERIAL_RENDER_STYLE_SKETCH)
+    // 밝은 면, 한 방향 빗금, 교차 빗금의 세 단계 사이에서 선을 부드럽게 드러낸다.
+    const float Brightness = saturate(dot(Diffuse, float3(0.2126f, 0.7152f, 0.0722f)));
+    const float Strokes = Hatch * 0.90f * (1.0f - smoothstep(0.66f, 0.74f, Brightness));
+    const float CrossStrokes = CrossHatch * 0.85f * (1.0f - smoothstep(0.34f, 0.42f, Brightness));
+    const float HatchCoverage = 1.0f - (1.0f - Strokes) * (1.0f - CrossStrokes);
+    const float Graphite = max(Contour, HatchCoverage);
+    const float3 Paper = float3(0.96f, 0.95f, 0.92f);
+    LitColor = lerp(Paper, float3(0.035f, 0.032f, 0.03f), Graphite);
+#elif defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
+    // 어두운 색의 단계를 더 촘촘히 두고 HDR 밝기를 유지한다.
+    const float ColorSteps = 12.0f;
+    const float3 BandedColor = floor(sqrt(max(LitColor, 0.0f)) * ColorSteps + 0.5f) / ColorSteps;
+    LitColor = BandedColor * BandedColor;
+#endif
+    Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);
 #endif
     return Output;
 }

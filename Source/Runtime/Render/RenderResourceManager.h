@@ -4,6 +4,8 @@
 #include "PipelineState.h"
 #include "VertexFactory.h"
 
+enum class EMaterialRenderStyle : uint8;
+
 // 렌더링에 사용할 파이프라인 종류 정의
 enum class EPSOType : uint8
 {
@@ -39,6 +41,7 @@ enum class EPSOType : uint8
 	DOF_Background,
 	DOF_Finalize,
 	LandscapeLODOverlay,
+	MaterialOutline,
 	Count
 };
 
@@ -65,6 +68,7 @@ public:
 
 	static FPipelineState* GetPSO(const EPSOType& InType);
 	static FShaderProgram* GetForwardShaderProgram(ELightingModel Model);
+	static FShaderProgram* GetForwardShaderProgram(ELightingModel Model, EMaterialRenderStyle RenderStyle);
 	// Local 변형인 Base를 정점 타입에 맞는 변형으로 바꾼다. 변형이 없으면 nullptr
 	static FShaderProgram* ResolveShader(FShaderProgram* Base, EVertexFactoryType VF);
 
@@ -72,6 +76,7 @@ private:
 	static FString MakeVFKey(const FString& BaseKey, EVertexFactoryType VF);
 	void LoadOrCompileShader(const FString& Path);
 	void CompileVertexFactoryVariants(const FString& Path, const FString& BaseKey, const char* ExtraMacro);
+	void CompileForwardStyleShader(const FString& BaseKey, const char* LightingMacro, const char* StyleMacro);
 	void InitPipelineStates();
 
 	TMap<FString, TUniquePtr<FVertexShader>> VertexShaderMap;
