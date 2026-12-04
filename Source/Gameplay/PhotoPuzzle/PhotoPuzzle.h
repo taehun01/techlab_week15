@@ -11,6 +11,7 @@
 #include "PhotoPuzzle.generated.h"
 
 class UBoxComponent;
+struct FBodyInstance;
 class UCameraModifier_Photo;
 class UPrimitiveComponent;
 class UMaterial;
@@ -36,6 +37,10 @@ struct FPhotoPuzzlePiece
 	int32 CutMaterialSlot = INDEX_NONE;
 	// 놓아서 생긴 발판이 다시 찍힐 수 있는지. 찍은 원본 발판의 bPhotoCaptureTarget을 이어받는다
 	bool bPhotoCaptureTarget = true;
+	// 원본 발판 Box의 Mobility와 물리 바디 설정 (시뮬레이션·중력·감쇠·질량·물리 머티리얼·충돌 설정).
+	// 놓은 발판도 원본과 같은 물리로 동작한다. BodySettings가 비어 있으면 발판 기본값(Static, BlockAll)을 쓴다
+	EComponentMobility Mobility = EComponentMobility::Static;
+	TSharedPtr<FBodyInstance> BodySettings;
 };
 
 struct FRewindSample

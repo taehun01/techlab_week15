@@ -570,6 +570,9 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 			Piece.MeshInBox = Mesh.GetTransform();
 			Piece.BoxExtent = Box.BoxExtent;
 			Piece.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
+			Piece.Mobility = Box.GetMobility();
+			Piece.BodySettings = std::make_shared<FBodyInstance>();
+			Piece.BodySettings->CopyBodyInstancePropertiesFrom(Box.GetBodyInstance());
 			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
 				Piece.Materials.Add(Mesh.GetMaterial(Slot));
 			Capture->Pieces.Add(std::move(Piece));
@@ -1364,6 +1367,15 @@ void APhotoPuzzlePlatform::ApplyPhotoPiece(const FPhotoPuzzlePiece& Piece)
 		Mesh->SetMaterial(Slot, Piece.Materials[Slot]);
 	// 놓은 발판도 원본처럼 다시 찍힐 수 있게 한다 (생성 기본값은 false)
 	bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
+
+	// 원본의 Mobility와 물리 바디 설정(시뮬레이션·중력·감쇠·질량·충돌 등)을 그대로 이어받는다.
+	// 값만 바꾼 뒤 바디를 다시 만들어 반영한다
+	if (Piece.BodySettings)
+	{
+		Box->GetBodyInstance().CopyBodyInstancePropertiesFrom(*Piece.BodySettings);
+		Box->SetMobility(Piece.Mobility);
+		Box->RecreatePhysicsState();
+	}
 }
 
 void APhotoPuzzlePlatform::BeginPlay()
