@@ -19,6 +19,8 @@ UStaticMesh::~UStaticMesh()
 {
 	for (FPrimitiveSceneProxy* Proxy : RenderProxies)
 		Proxy->OnMeshDestroyed();
+	if (UBodySetup* Setup = BodySetup.Get(); Setup && Setup->TriangleMeshData == &MeshData)
+		delete Setup;
 	VertexBuffer = nullptr;
 	IndexBuffer = nullptr;
 }
@@ -147,11 +149,24 @@ namespace
 
 UBodySetup* UStaticMesh::GetBodySetup() const
 {
-	if (BodySetup)
-		return BodySetup;
-	BodySetup = NewObject<UBodySetup>(const_cast<UStaticMesh*>(this));
-	LoadBodySetupFromDisk(*this, *BodySetup);
-	return BodySetup;
+	if (UBodySetup* Setup = BodySetup.Get())
+		return Setup;
+	auto* Setup = NewObject<UBodySetup>(const_cast<UStaticMesh*>(this));
+	BodySetup = Setup;
+	LoadBodySetupFromDisk(*this, *Setup);
+	return Setup;
+}
+
+void UStaticMesh::UseRuntimeTriangleMeshCollision()
+{
+	UBodySetup* Setup = BodySetup.Get();
+	if (!Setup)
+	{
+		Setup = NewObject<UBodySetup>(this);
+		BodySetup = Setup;
+	}
+	Setup->AggGeom.EmptyElements();
+	Setup->TriangleMeshData = &MeshData;
 }
 
 void UStaticMesh::RevertBodySetup()

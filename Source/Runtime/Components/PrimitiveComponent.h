@@ -180,7 +180,9 @@ public:
 protected:
 	virtual bool ShouldCreatePhysicsState() const override;
 	virtual bool OnCreatePhysicsState() override;
+	bool PrepareDetachedPhysicsState();
 	virtual void OnDestroyPhysicsState() override;
+	bool bHasPreparedBody = false;
 	UPROPERTY(EditAnywhere)
 	bool bUseDefaultCollision = false;
 	UPROPERTY(EditAnywhere)

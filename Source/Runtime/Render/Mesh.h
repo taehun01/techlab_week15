@@ -5,6 +5,7 @@
 #include "Render/StaticMeshData.h"
 #include "Render/MeshRenderData.h"
 #include "Render/VertexFactory.h"
+#include "UObject/WeakObjectPtr.h"
 #include <unordered_map>
 #include <vector>
 #include "Mesh.generated.h"
@@ -22,6 +23,7 @@ public:
 
 	FStaticMeshData MeshData;
 	UBodySetup* GetBodySetup() const;
+	void UseRuntimeTriangleMeshCollision();
 	bool SaveBodySetup();
 	// 저장하지 않은 충돌 편집을 디스크(없으면 자동 박스) 상태로 되돌린다.
 	void RevertBodySetup();
@@ -54,7 +56,7 @@ public:
 	const uint16 SortID;
 
 private:
-	mutable UBodySetup* BodySetup = nullptr;
+	mutable TWeakObjectPtr<UBodySetup> BodySetup;
 	static inline uint16 NextSortID = 0;
 	struct FMaterialSlotsHash
 	{

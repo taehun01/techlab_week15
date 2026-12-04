@@ -148,3 +148,26 @@ void FLuaScriptInstance::Call(const char* Name, AActor* Other)
 {
 	CallLua(Impl->Env, Path, Name, FLuaActorRef::Make(Other));
 }
+
+bool FLuaScriptInstance::QueryBool(const char* Name, const FString& Subject, bool Default) const
+{
+	if (!Impl->Env.valid())
+		return Default;
+	const sol::object Fn = Impl->Env.raw_get<sol::object>(Name);
+	if (Fn.get_type() != sol::type::function)
+		return Default;
+
+	sol::protected_function Function = Fn;
+	sol::protected_function_result Result = Function(Subject, Default);
+	if (!Result.valid())
+	{
+		const sol::error Error = Result;
+		KRS_LOG(Error, "[Lua] {} : {}(): {}", Path, Name, Error.what());
+		return false;
+	}
+	if (Result.get_type() == sol::type::boolean)
+		return Result.get<bool>();
+
+	KRS_LOG(Error, "[Lua] {} : {}() must return a boolean", Path, Name);
+	return false;
+}

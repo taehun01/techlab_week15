@@ -22,6 +22,8 @@ struct FLuaScriptInstance
 	void Call(const char* Name, float Value);
 	void Call(const char* Name, AActor* Other);
 
+	bool QueryBool(const char* Name, const FString& Subject, bool Default) const;
+
 	AActor* GetOwner() const { return Owner; }
 	const FString& GetPath() const { return Path; }
 

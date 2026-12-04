@@ -18,6 +18,7 @@ namespace physx
 	class PxPhysics;
 	class PxConvexMesh;
 	class PxHeightField;
+	class PxTriangleMesh;
 }
 
 UCLASS()
@@ -48,6 +49,9 @@ public:
 
 	// 컴포넌트가 소유하는 높이 격자의 런타임 참조
 	const FLandscapeHeightfieldData* HeightfieldData = nullptr;
+	// Runtime mesh data owned by the mesh that owns this setup.
+	const FStaticMeshData* TriangleMeshData = nullptr;
+	physx::PxTriangleMesh* CreateTriangleMesh(physx::PxPhysics& Physics) const;
 	bool HasCollisionGeometry() const;
 	physx::PxHeightField* CreateHeightField(physx::PxPhysics& Physics) const;
 
