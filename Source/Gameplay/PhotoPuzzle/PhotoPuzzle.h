@@ -7,11 +7,14 @@
 #include "UObject/WeakObjectPtr.h"
 #include "PhotoPuzzle.generated.h"
 
+class APhotoPickupActor;
 class UBoxComponent;
 class UCameraModifier_Photo;
+class UInteractableComponent;
 class UPrimitiveComponent;
 class UImage;
 class UMaterial;
+class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTextBlock;
@@ -19,6 +22,13 @@ class UTexture2D;
 class UUserWidget;
 struct FPhotoFrame;
 struct FSceneView;
+
+enum class EHeldObjectState : uint8
+{
+	None,
+	Item,
+	Photo
+};
 
 struct FPhotoPuzzlePiece
 {
@@ -31,12 +41,22 @@ struct FPhotoPuzzlePiece
 	bool bPhotoCaptureTarget = true;
 };
 
+struct FRewindInteractableState
+{
+	TWeakObjectPtr<AActor> Actor;
+	FVector Location;
+	FRotator Rotation;
+	bool bHeld = false;
+	bool bPickedUp = false;
+};
+
 struct FRewindSample
 {
 	float Time = 0.0f;
 	FVector Location;
 	FRotator ControlRotation;
 	bool bGrounded = false;
+	TArray<FRewindInteractableState> Interactables;
 };
 
 struct FRewindPhotoEvent
@@ -44,10 +64,13 @@ struct FRewindPhotoEvent
 	float Time = 0.0f;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
 	TArray<TWeakObjectPtr<AActor>> Overwritten;   // 이 배치로 덮어써 숨긴 액터. 되감기 때 되살린다
+	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
 	TArray<FPhotoPuzzlePiece> Pieces;
 	TSharedPtr<UTexture2D> Texture;
+	FString StarterImagePath;
 	FVector2 ImageSize = FVector2(300.0f, 188.0f);
 	FString Status;
+	bool bHasPhoto = false;
 	bool bHeld = false;
 	bool bUsed = false;
 };
@@ -59,6 +82,10 @@ class UPhotoPuzzleFrame : public UWidget
 
 public:
 	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+
+	bool bShowCaptureFrame = true;
+	bool bShowCrosshair = true;
+	bool bInteractFocused = false;
 };
 
 UCLASS()
@@ -91,24 +118,45 @@ public:
 	bool IsRewinding() const { return bRewinding; }
 	bool StartAutoRewind();
 	void SetRewindEnabled(bool bInEnabled);
+	EHeldObjectState GetHeldState() const { return HeldState; }
+	AActor* GetHeldActor() const { return HeldActor.Get(); }
 
 private:
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
+	void CreateHeldPhotoCard();
+	void UpdateHeldPhotoVisual(UTexture2D* Texture, float Aspect);
+	void UpdateHeldPhotoTransform(APhotoPuzzleCharacter& Character);
+	void UpdateInteractionFocus(APhotoPuzzleCharacter& Character);
+	void ClearInteractionFocus();
+	void TryPickUp(APhotoPuzzleCharacter& Character, AActor& Target, UInteractableComponent& Interactable);
+	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void DropHeldItem(APhotoPuzzleCharacter& Character);
+	void SetPhotoHeld(bool bInHeld);
+	void GrantStarterBridgePhoto(const FString& ImagePath);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
-	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<AActor>> Overwritten = {});
+	void CaptureInteractables(TArray<FRewindInteractableState>& OutStates) const;
+	void SetAllInteractablesRewindSuspended(bool bSuspended);
+	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned, TArray<TWeakObjectPtr<AActor>> Overwritten = {},
+		APhotoPickupActor* PickedUpPhoto = nullptr);
 	bool StartRewind(bool bAuto, float TargetTime);
 	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void StopRewind();
 	void ApplyPhotoEvent(const FRewindPhotoEvent& Event);
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
+	TWeakObjectPtr<AActor> HeldActor;
+	TWeakObjectPtr<UInteractableComponent> FocusedInteractable;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
 	TArray<FRewindSample> RewindSamples;
 	TArray<FRewindPhotoEvent> RewindEvents;
+	USceneComponent* HeldPhotoRoot = nullptr;
+	UStaticMeshComponent* HeldPhotoFrameMesh = nullptr;
+	UStaticMeshComponent* HeldPhotoPictureMesh = nullptr;
+	UMaterial* HeldPhotoPictureMaterial = nullptr;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
@@ -116,7 +164,10 @@ private:
 	UImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
 	TSharedPtr<UTexture2D> CapturedTexture;
+	FString StarterPhotoImagePath;
 	FString CaptureStatus;
+	EHeldObjectState HeldState = EHeldObjectState::None;
+	float HeldPhotoAspect = 300.0f / 188.0f;
 	float RecordTime = 0.0f;
 	float SampleAccum = 0.0f;
 	float LastGroundedTime = 0.0f;
@@ -125,9 +176,12 @@ private:
 	float RewindHoldTime = 0.0f;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
+	bool bHasPhoto = false;
 	bool bPhotoHeld = false;
+	bool bPhotoPlacementAiming = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
+	bool bSnapHeldItem = false;
 	bool bRewindEnabled = true;
 	bool bRewinding = false;
 	bool bAutoRewind = false;
