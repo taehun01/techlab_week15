@@ -43,6 +43,7 @@ enum class EPSOType : uint8
 	LandscapeLODOverlay,
 	MaterialOutline,
 	PortalWindow,
+	RewindVhs,
 	Count
 };
 

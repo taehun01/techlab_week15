@@ -36,6 +36,11 @@ namespace
 constexpr float PlacementGrid = 50.0f;
 constexpr float CaptureClipTolerance = 0.001f;
 constexpr float RewindSampleInterval = 0.05f;
+constexpr double RewindVisualFadeSeconds = 0.24;
+constexpr float RewindVisualStrength = 0.68f;
+constexpr float QuickRewindVisualStrength = 0.94f;
+constexpr float RewindBandBaseSpeed = 0.35f;
+constexpr float QuickRewindBandSpeedMultiplier = 1.75f;
 constexpr int32 MaxRewindSamples = 2400;
 constexpr double RewindDoubleTapSeconds = 0.25;
 constexpr double RewindHoldThresholdSeconds = 0.12;
@@ -954,6 +959,9 @@ void APhotoPuzzlePlayerController::EndPlay()
 	ClearInteractionFocus();
 	if (IsRewinding())
 		StopRewind();
+	RewindFadeStrength = 0.0f;
+	RewindBandPhase = 0.0f;
+	LastRewindVisualTime = -1.0;
 	if (PhotoModifier.IsValid())
 		PhotoModifier->CancelCapture();
 	if (HeldPhotoPictureMaterial)
@@ -2448,6 +2456,44 @@ void APhotoPuzzlePlayerController::ApplyRewindSample(
 		HeldPhotoPictureMesh->SetVisibility(false);
 }
 
+float APhotoPuzzlePlayerController::GetRewindVisualStrength() const
+{
+	if (IsRewinding())
+		return GetRewindMode() == EPhotoRewindMode::Quick ? QuickRewindVisualStrength : RewindVisualStrength;
+
+	if (RewindFadeStrength <= 0.0f)
+		return 0.0f;
+	const double Elapsed = FPlatformTime::Seconds() - RewindFadeStartedAt;
+	const float Remaining = static_cast<float>(std::clamp(1.0 - Elapsed / RewindVisualFadeSeconds, 0.0, 1.0));
+	return RewindFadeStrength * Remaining * Remaining * (3.0f - 2.0f * Remaining);
+}
+
+void APhotoPuzzlePlayerController::GetRewindVisualParams(float& OutStrength, float& OutTimeSeconds, float& OutBandPhase)
+{
+	OutStrength = GetRewindVisualStrength();
+	if (OutStrength <= 0.0f)
+	{
+		OutTimeSeconds = 0.0f;
+		OutBandPhase = 0.0f;
+		RewindBandPhase = 0.0f;
+		LastRewindVisualTime = -1.0;
+		return;
+	}
+
+	const double Now = FPlatformTime::Seconds();
+	const double DeltaSeconds = LastRewindVisualTime >= 0.0 ? std::clamp(Now - LastRewindVisualTime, 0.0, 0.1) : 0.0;
+	LastRewindVisualTime = Now;
+
+	const float SpeedMultiplier = (IsRewinding() && GetRewindMode() == EPhotoRewindMode::Quick)
+		? QuickRewindBandSpeedMultiplier
+		: 1.0f;
+	RewindBandPhase = std::fmod(RewindBandPhase + static_cast<float>(DeltaSeconds) * RewindBandBaseSpeed * SpeedMultiplier, 1.0f);
+
+	// Keep the shader clock small enough to retain sub-frame precision.
+	OutTimeSeconds = static_cast<float>(std::fmod(Now, 120.0));
+	OutBandPhase = RewindBandPhase;
+}
+
 void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 {
 	if (!IsRewinding())
@@ -2485,6 +2531,8 @@ void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 
 	if (RewindTimeline)
 		RewindTimeline->Finish();
+	RewindFadeStrength = GetRewindVisualStrength();
+	RewindFadeStartedAt = FPlatformTime::Seconds();
 	RewindMode = EPhotoRewindMode::None;
 	QuickRewindTargetSequence = 0;
 	SetIgnoreMoveInput(false);

@@ -240,6 +240,8 @@ public:
 	void ClearInputState() override;
 	bool IsRewinding() const { return RewindMode != EPhotoRewindMode::None; }
 	EPhotoRewindMode GetRewindMode() const { return RewindMode; }
+	float GetRewindVisualStrength() const;
+	void GetRewindVisualParams(float& OutStrength, float& OutTimeSeconds, float& OutBandPhase) override;
 	bool StartAutoRewind();
 	void SetRewindEnabled(bool bInEnabled);
 	EHeldObjectState GetHeldState() const { return HeldState; }
@@ -332,6 +334,10 @@ private:
 	float RewindTime = 0.0f;
 	float RewindTargetTime = 0.0f;
 	float RewindHoldTime = 0.0f;
+	float RewindFadeStrength = 0.0f;
+	double RewindFadeStartedAt = 0.0;
+	float RewindBandPhase = 0.0f;
+	double LastRewindVisualTime = -1.0;
 	double RewindPressedAt = -1.0;
 	double FirstRewindTapAt = -1.0;
 	double QuickRewindStartedAt = 0.0;

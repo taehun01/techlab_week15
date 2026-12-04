@@ -380,8 +380,15 @@ bool FGameViewportClient::Draw(FRenderer* Renderer, FUIRenderer* UIRenderer)
  SceneRenderer.InitViews(Renderer, Options);
  const bool bHasViewCamera = CameraComponent.IsValid() || (PCM && PCM->HasCameraCache());
  const bool bRendered = SceneRenderer.Render(Renderer, ViewTargets, Options,
-	                            [this, UIRenderer, Renderer, Photo, &SceneView](FScenePassCallbacks& Callbacks)
+	                            [this, UIRenderer, Renderer, Photo, PC, &SceneView](FScenePassCallbacks& Callbacks)
 	                            {
+		                            Callbacks.RewindVisual = {};
+		                            if (PC)
+		                            {
+			                            PC->GetRewindVisualParams(Callbacks.RewindVisual.Strength,
+			                                                      Callbacks.RewindVisual.TimeSeconds,
+			                                                      Callbacks.RewindVisual.BandPhase);
+		                            }
 		                            // 게임 UI는 씬 위에 그려야 하므로 그 시점에 불릴 함수로 등록한다.
 		                            Callbacks.Overlays.BeforeGameUI = [Photo, &SceneView](FTexture2D* Color) {
                                     if (Photo) Photo->ExecutePendingCapture(Color, SceneView);
