@@ -130,6 +130,48 @@
           ]
         },
         {
+          "Class": "APhotoPuzzleBattery",
+          "Name": "TestBattery",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "BatteryBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 40, "Y": -80, "Z": 23 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPickupActor",
+          "Name": "StarterBridgePhoto",
+          "Properties": {
+            "PhotoTitle": "Bridge Photo",
+            "ImagePath": "Content/PhotoPuzzle/BridgePhoto.png",
+            "bUseStarterBridgePhoto": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PhotoPickupBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 40, "Y": 80, "Z": 5 },
+                  "Rotation": { "Pitch": 0, "Yaw": 90, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
           "Class": "APhotoPuzzleExit",
           "Name": "Exit",
           "Properties": {},
