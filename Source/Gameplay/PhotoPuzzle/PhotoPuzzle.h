@@ -31,6 +31,26 @@ struct FPhotoPuzzlePiece
 	bool bPhotoCaptureTarget = true;
 };
 
+struct FRewindSample
+{
+	float Time = 0.0f;
+	FVector Location;
+	FRotator ControlRotation;
+	bool bGrounded = false;
+};
+
+struct FRewindPhotoEvent
+{
+	float Time = 0.0f;
+	TArray<TWeakObjectPtr<AActor>> Spawned;
+	TArray<FPhotoPuzzlePiece> Pieces;
+	TSharedPtr<UTexture2D> Texture;
+	FVector2 ImageSize = FVector2(300.0f, 188.0f);
+	FString Status;
+	bool bHeld = false;
+	bool bUsed = false;
+};
+
 UCLASS()
 class UPhotoPuzzleFrame : public UWidget
 {
@@ -66,30 +86,52 @@ public:
 	void EndPlay() override;
 	void Tick(float DeltaTime) override;
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
+	void ResetFrameInput() override;
+	bool IsRewinding() const { return bRewinding; }
+	bool StartAutoRewind();
+	void SetRewindEnabled(bool bInEnabled);
 
 private:
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
+	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned);
+	bool StartRewind(bool bAuto, float TargetTime);
+	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void StopRewind();
+	void ApplyPhotoEvent(const FRewindPhotoEvent& Event);
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
+	TArray<FRewindSample> RewindSamples;
+	TArray<FRewindPhotoEvent> RewindEvents;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
-	UTexture2D* CapturedTexture = nullptr;
+	TSharedPtr<UTexture2D> CapturedTexture;
 	FString CaptureStatus;
+	float RecordTime = 0.0f;
+	float SampleAccum = 0.0f;
+	float LastGroundedTime = 0.0f;
+	float RewindTime = 0.0f;
+	float RewindTargetTime = 0.0f;
+	float RewindHoldTime = 0.0f;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
 	bool bPhotoHeld = false;
 	bool bPhotoUsed = false;
 	bool bCanPlace = false;
 	bool bPlacementProtected = false;   // 파괴 면역 오브젝트(#5)와 겹쳐 배치가 막혔는지
+	bool bRewindEnabled = true;
+	bool bRewinding = false;
+	bool bAutoRewind = false;
+	bool bHasGroundedSample = false;
 
 	// 찍은 사진 앵커의 pitch·yaw·roll을 이 각도(도) 단위로 끊는다. 0이면 보는 각도 그대로 놓는다 (기본).
 	// 끊으면 경계 근처에서 같은 시점이어도 한 단계 어긋나고, 눈을 중심으로 회전해 먼 조각이 크게 튄다
