@@ -4,6 +4,7 @@
 #include "Render/StaticMeshData.h"
 
 #include <span>
+#include <memory>
 
 enum class EMeshClipResult : uint8
 {
@@ -33,3 +34,27 @@ enum class EMeshSubtractResult : uint8
 // Only Subtracted populates OutMesh. Disconnected remnants share one mesh.
 EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& Source, std::span<const FPlane> Planes,
 	float Tolerance, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
+
+// Clips a mesh surface, including compound or open geometry. No caps are generated.
+EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance, FStaticMeshData& OutMesh);
+
+struct FMeshCutSolid;
+
+TArray<TArray<FVector>> GetMeshCutSolidConvexHulls(const FMeshCutSolid& Solid);
+
+struct FMeshCutIntersection
+{
+	std::shared_ptr<const FMeshCutSolid> Solid;
+	FStaticMeshData Mesh;
+	int32 CutMaterialSlot = INDEX_NONE;
+};
+
+bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance);
+
+// A successful cut returns the remaining convex cells together with their exterior mesh.
+// Removed returns an empty solid. Other results leave the input solid untouched.
+// If requested, the intersection is written only on Subtracted or Removed.
+EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
+	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr);

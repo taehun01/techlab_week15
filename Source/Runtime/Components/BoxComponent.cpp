@@ -12,7 +12,29 @@ FVector UBoxComponent::GetScaledBoxExtent() const
 
 FBox UBoxComponent::CalcLocalBounds() const
 {
+	if (!ConvexCollisionHulls.IsEmpty())
+	{
+		const FVector& First = ConvexCollisionHulls[0][0];
+		FBox Bounds{First, First};
+		for (const auto& Hull : ConvexCollisionHulls)
+			for (const FVector& Point : Hull)
+				Bounds.Expand({Point, Point});
+		return Bounds;
+	}
 	return FBox{BoxExtent * -1.0f, BoxExtent};
+}
+
+bool UBoxComponent::PrepareConvexCollision(TArray<TArray<FVector>> Hulls, const FBodyInstance& Settings)
+{
+	if (IsRegistered() || Hulls.IsEmpty())
+		return false;
+	for (const auto& Hull : Hulls)
+		if (Hull.Num() < 4)
+			return false;
+	ConvexCollisionHulls = std::move(Hulls);
+	bUseDefaultCollision = false;
+	BodyInstance.CopyBodyInstancePropertiesFrom(Settings);
+	return BodyInstance.CollisionEnabled == ECollisionEnabled::NoCollision || PrepareDetachedPhysicsState();
 }
 
 void UBoxComponent::DrawDebug(FLineBatcher* LineBatcher, const FVector4& Color) const
@@ -23,6 +45,17 @@ void UBoxComponent::DrawDebug(FLineBatcher* LineBatcher, const FVector4& Color) 
 
 void UBoxComponent::UpdateBodySetup(UBodySetup& Setup) const
 {
+	if (!ConvexCollisionHulls.IsEmpty())
+	{
+		const FVector Scale = GetWorldScale3D();
+		for (const auto& Hull : ConvexCollisionHulls)
+		{
+			FKConvexElem& Elem = Setup.AggGeom.ConvexElems.Emplace_GetRef();
+			for (const FVector& Point : Hull)
+				Elem.VertexData.Add(Point * Scale);
+		}
+		return;
+	}
 	// FKBoxElem은 전체 길이를 쓴다.
 	const FVector Extent = GetScaledBoxExtent();
 	FKBoxElem Box;

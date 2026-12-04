@@ -33,6 +33,9 @@ public:
 	// 패스의 의미를 해석하지 않고 준비된 GPU 상태와 드로우만 제출한다.
 	void UploadViewMatrix(const FMatrix& ViewProjection);
 	void DrawMeshes(std::span<const FMeshDrawBatch> Batches, FRenderStats* MainViewStats = nullptr);
+	void DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion);
+	void DrawRewindVhs(const FPipelineState& Pipeline, const FTexture2D& SceneColor, float Strength, float TimeSeconds, float BandPhase);
+	bool HasRewindVhsConstants() const;
 
 	uint8* BeginObjectConstants(uint32 MaxSlots);
 	void EndObjectConstants();
@@ -63,6 +66,8 @@ private:
 	TUniquePtr<FConstantBuffer> PerObjectSlotCB;
 	TUniquePtr<FConstantBuffer> ToneMapConstants;
 	TUniquePtr<FConstantBuffer> DecalConstants;
+	TUniquePtr<FConstantBuffer> PortalWindowConstants;
+	TUniquePtr<FConstantBuffer> RewindVhsConstants;
 	uint32 PerObjectSlotCapacity = 0;
 	bool bUsePerObjectSlots = false;
 

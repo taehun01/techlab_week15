@@ -84,6 +84,16 @@ bool UStaticMeshComponent::PrepareStaticMeshCollision(UStaticMesh& InStaticMesh,
 	return PrepareDetachedPhysicsState();
 }
 
+bool UStaticMeshComponent::PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FBodyInstance& Settings)
+{
+	if (IsRegistered())
+		return false;
+	BodyInstance.CopyBodyInstancePropertiesFrom(Settings);
+	bUseDefaultCollision = false;
+	SetStaticMesh(&InStaticMesh);
+	return BodyInstance.CollisionEnabled == ECollisionEnabled::NoCollision || PrepareDetachedPhysicsState();
+}
+
 void UStaticMeshComponent::RefreshMeshRenderState()
 {
 	ClearOverrideMaterials();

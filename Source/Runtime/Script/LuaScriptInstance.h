@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 class AActor;
 
@@ -22,7 +23,8 @@ struct FLuaScriptInstance
 	void Call(const char* Name, float Value);
 	void Call(const char* Name, AActor* Other);
 
-	bool QueryBool(const char* Name, const FString& Subject, bool Default) const;
+	bool QueryBool(const char* Name, const FString& Subject, bool Default,
+		std::optional<bool> ExtraArgument = std::nullopt) const;
 
 	AActor* GetOwner() const { return Owner; }
 	const FString& GetPath() const { return Path; }

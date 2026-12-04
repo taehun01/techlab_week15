@@ -416,6 +416,16 @@ void UAssetManager::CreateDefaultMeshes()
 	FStaticMeshData* TorusData = FGeometryGenerator::GetMeshData("Torus");
 	RegisterAsset("Torus", CreateStaticMesh(TorusData));
 
+	if (UStaticMesh* PortalCabinet = CreateStaticMesh(FGeometryGenerator::GetMeshData("PortalCabinet")))
+	{
+		for (int32 Index = 0; Index < PortalCabinet->MeshData.MaterialSlots.Num(); ++Index)
+		{
+			if (PortalCabinet->MeshData.MaterialSlots[Index].Name == "Signal")
+				PortalCabinet->GetMaterial(Index)->ShadingModel = EMaterialShadingModel::Unlit;
+		}
+		RegisterAsset("PortalCabinet", PortalCabinet);
+	}
+
 	FStaticMeshData* ScaleBarData = FGeometryGenerator::GetMeshData("ScaleBar");
 	RegisterAsset("ScaleBar", CreateStaticMesh(ScaleBarData));
 

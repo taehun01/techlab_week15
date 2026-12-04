@@ -15,8 +15,12 @@ public:
 	FVector GetScaledBoxExtent() const;
 	virtual FBox CalcLocalBounds() const override;
 	virtual void DrawDebug(FLineBatcher*, const FVector4&) const override;
+	bool PrepareConvexCollision(TArray<TArray<FVector>> Hulls, const FBodyInstance& Settings);
 
 protected:
 	virtual void UpdateBodySetup(UBodySetup& Setup) const override;
 	virtual bool IsShapeSizeProperty(const FString& Name) const override { return Name == "BoxExtent"; }
+
+private:
+	TArray<TArray<FVector>> ConvexCollisionHulls;
 };
