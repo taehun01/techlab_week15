@@ -62,27 +62,6 @@ struct FRewindPhotoEvent
 	bool bUsed = false;
 };
 
-struct FRewindSample
-{
-	float Time = 0.0f;
-	FVector Location;
-	FRotator ControlRotation;
-	bool bGrounded = false;
-};
-
-struct FRewindPhotoEvent
-{
-	float Time = 0.0f;
-	TArray<TWeakObjectPtr<AActor>> Spawned;
-	TArray<TWeakObjectPtr<AActor>> Overwritten;   // 이 배치로 덮어써 숨긴 액터. 되감기 때 되살린다
-	TArray<FPhotoPuzzlePiece> Pieces;
-	TSharedPtr<UTexture2D> Texture;
-	FVector2 ImageSize = FVector2(300.0f, 188.0f);
-	FString Status;
-	bool bHeld = false;
-	bool bUsed = false;
-};
-
 UCLASS()
 class UPhotoPuzzleFrame : public UWidget
 {
@@ -169,13 +148,6 @@ private:
 	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void StopRewind();
 	void ApplyPhotoEvent(const FRewindPhotoEvent& Event);
-
-	struct FPendingCapture;
-	TUniquePtr<FPendingCapture> PendingCapture;
-	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
-	FFrustumPlanes VolumeInPhoto{};
-	FFrustumPlanes PlacementVolume{};
-	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
