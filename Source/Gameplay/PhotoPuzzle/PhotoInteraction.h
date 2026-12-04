@@ -112,11 +112,15 @@ public:
 	UBoxComponent* GetBox() const { return Box; }
 	UInteractableComponent* GetInteractable() const { return Interactable; }
 
+	UPROPERTY(EditAnywhere)
+	bool bPhotoCaptureTarget = true;
+
 private:
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* BodyMesh = nullptr;
 	UStaticMeshComponent* AccentBandMesh = nullptr;
 	UStaticMeshComponent* TerminalMesh = nullptr;
+	UStaticMeshComponent* TerminalMesh2 = nullptr;
 	UInteractableComponent* Interactable = nullptr;
 };
 

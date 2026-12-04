@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Physics/BodyInstance.h"
 #include "Math/Frustum.h"
+#include "Render/Material.h"
 #include "Render/StaticMeshData.h"
 #include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
@@ -59,6 +60,43 @@ struct FPhotoPuzzlePiece
 	bool bPhotoCaptureTarget = true;
 };
 
+enum class ECapturedActorKind : uint8
+{
+	StaticMesh,
+	Battery,
+	PowerPad,
+	TV
+};
+
+struct FPhotoCapturedActor
+{
+	ECapturedActorKind Kind = ECapturedActorKind::StaticMesh;
+	FTransform ActorInPhoto;
+	FString MeshPath;
+	TArray<UMaterial*> Materials;
+	bool bUseTriangleMeshCollision = false;
+	FName CollisionProfile = FName("BlockAll");
+	bool bPhotoCaptureTarget = true;
+	bool bUseModernTV = false;
+	bool bRequiresPower = true;
+	TArray<FString> PoweredTargetNames;
+};
+
+struct FHeldPhotoSlot
+{
+	FString Title;
+	TArray<FPhotoPuzzlePiece> Pieces;
+	TArray<FPhotoCapturedActor> CapturedActors;
+	FFrustumPlanes Volume{};
+	FMatrix PhotoToClip;
+	FStaticMeshData BackdropMesh;
+	TSharedPtr<UTexture2D> Texture;
+	TSharedPtr<UTexture2D> BackdropTexture;
+	FString StarterImagePath;
+	float Aspect = 1.5f;
+	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
+};
+
 struct FRewindInteractableState
 {
 	TWeakObjectPtr<AActor> Actor;
@@ -104,7 +142,14 @@ struct FRewindPhotoEvent
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
 	TWeakObjectPtr<APerspectivePhotoActor> MaterializedPerspective; // 원근 정렬로 실체화된 퍼즐 액터. 되감기 때 조각으로 복원한다
+	TWeakObjectPtr<AActor> RewindGimmickActor; // 복사기·고정카메라·인스턴트카메라 픽업 되감기용
+	int32 RewindGimmickCounter = -1;
+	TArray<FHeldPhotoSlot> InventorySnapshot;
+	int32 ActivePhotoIndexSnapshot = -1;
+	int32 RemainingFilmSnapshot = -1;
+	bool bInstantCameraUnlockedSnapshot = true;
 	TArray<FPhotoPuzzlePiece> Pieces;
+	TArray<FPhotoCapturedActor> CapturedActors;
 	FFrustumPlanes Volume{};
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
@@ -261,6 +306,13 @@ private:
 	void SetPhotoHeld(bool bInHeld);
 	void GrantStarterBridgePhoto(const FString& ImagePath);
 	void GrantPresetPhoto(const FString& PresetName, const FString& ImagePath);
+	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold = true);
+	void SyncActivePhotoFromInventory();
+	void CycleHeldPhoto();
+	void ApplyStageSettings();
+	void StartSubtitleSequence(const FString& Speaker, const TArray<FString>& Lines);
+	void TickSubtitles(float DeltaTime);
+	void TryRunVerifyScreenshots();
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
@@ -289,7 +341,8 @@ private:
 		APhotoPickupActor* PickedUpPhoto = nullptr,
 		APerspectivePhotoActor* MaterializedPerspective = nullptr,
 		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None,
-		TArray<TWeakObjectPtr<APortalActor>> CutPortals = {});
+		TArray<TWeakObjectPtr<APortalActor>> CutPortals = {},
+		AActor* GimmickActor = nullptr, int32 GimmickPrevCounter = -1);
 	FRewindSample CaptureRewindSample(APhotoPuzzleCharacter& Character, float Time) const;
 	TUniquePtr<FRewindSample> CaptureRewindMarker(const char* Action, APhotoPuzzleCharacter* Character) const;
 	void ApplyRewindSample(APhotoPuzzleCharacter& Character, const FRewindSample& A, const FRewindSample& B, float Alpha);
@@ -306,6 +359,9 @@ private:
 	TWeakObjectPtr<UInteractableComponent> FocusedInteractable;
 	TWeakObjectPtr<APerspectivePhotoActor> AligningPerspective;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
+	TArray<FPhotoCapturedActor> PhotoCapturedActors;
+	TArray<FHeldPhotoSlot> PhotoInventory;
+	int32 ActivePhotoIndex = -1;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
 	TArray<FRewindSample> RewindSamples;
 	TArray<FRewindPhotoEvent> RewindEvents;
@@ -319,7 +375,18 @@ private:
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
+	UTextBlock* SubtitleText = nullptr;
 	UPhotoRewindTimeline* RewindTimeline = nullptr;
+	FString StageTitle;
+	FString SubtitleSpeaker;
+	TArray<FString> SubtitleLines;
+	int32 SubtitleIndex = -1;
+	float SubtitleTimer = 0.0f;
+	bool bInstantCameraUnlocked = true;
+	int32 RemainingFilm = -1;
+	EMaterialRenderStyle ActiveCameraFilter = EMaterialRenderStyle::Default;
+	int32 VerifyShotFrameDelay = 0;
+	bool bVerifyShotsDone = false;
 	TSharedPtr<UTexture2D> CapturedTexture;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	uint32 CaptureGeneration = 0;
@@ -493,7 +560,10 @@ public:
 	void PostConstruct() override;
 	void BeginPlay() override;
 	void EndPlay() override;
+	void Tick(float DeltaTime) override;
 	void TriggerExit();
+	void SetPowerSourceState(const FString& SourceName, bool bPowered);
+	bool IsPowered() const;
 
 	UPROPERTY(EditAnywhere)
 	bool bUseTeleporterMesh = true;
@@ -505,8 +575,22 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString ClearMessage = "Exit reached";
 
+	// 비어 있지 않으면 텔레포터 연출 종료 후 해당 씬 파일로 자동 전환한다
+	UPROPERTY(EditAnywhere)
+	FString NextMapPath;
+
+	UPROPERTY(EditAnywhere)
+	bool bRequiresPower = false;
+
+	UPROPERTY(EditAnywhere)
+	int32 RequiredPowerSources = 1;
+
+	UPROPERTY(EditAnywhere)
+	float TransitionDuration = 1.25f;
+
 private:
 	void ApplyTeleporterVisuals();
+	void RefreshPowerVisual();
 	void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 
 	UStaticMeshComponent* TeleporterMesh = nullptr;
@@ -516,5 +600,13 @@ private:
 	UStaticMeshComponent* RightPost = nullptr;
 	UStaticMeshComponent* Lintel = nullptr;
 	UInteractableComponent* Interactable = nullptr;
+	UMaterial* TeleporterScreenMat = nullptr;
+	TArray<FString> ActivePowerSources;
 	bool bReached = false;
+	bool bTransitioning = false;
+	float TransitionElapsed = 0.0f;
+	FVector TransitionStartLoc;
+	FRotator TransitionStartRot;
+	FVector TransitionGoalLoc;
+	FRotator TransitionGoalRot;
 };
