@@ -27,6 +27,7 @@ cbuffer PerObject : register(b0)
     matrix Projection;
     matrix NormalMatrix; // World 행렬의 역행렬을 전치한 법선 변환 행렬
     float4 ShadowFlags; // w: editor visualization mesh, always unlit
+    float4 OutlineParams; // x: 오브젝트 ID (0이면 외곽선 비활성), y: 화면 픽셀 단위 외곽선 두께
 };
 
 cbuffer Lighting : register(b1)
@@ -87,7 +88,7 @@ struct FUberOutput
 {
     float4 LitColor : SV_Target0;
 #if !VIEW_MODE_WORLD_NORMAL
-    float4 NormalRoughness : SV_Target1;
+    float2 OutlineMask : SV_Target1;
 #endif
 };
 
@@ -615,6 +616,7 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #if VIEW_MODE_WORLD_NORMAL
     Output.LitColor = float4(ShadingNormal * 0.5f + 0.5f, 1.0f);
 #else
+    Output.OutlineMask = OutlineParams.xy;
     if (ShadowFlags.y > 0.5f)
     {
         const float3 HeatColor = CalculateBoneWeightHeatmap(Input.BoneWeight);
@@ -624,7 +626,6 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
                 ? float3(1.0f, 1.0f, 1.0f)
                 : saturate(HeatColor * 1.35f + float3(0.08f, 0.08f, 0.08f));
             Output.LitColor = float4(WireColor, 1.0f);
-            Output.NormalRoughness = float4(ShadingNormal, 0.8f); // SV_Target1도 반드시 채운다
             return Output;
         }
 
@@ -632,7 +633,6 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
         const float HalfLambert = dot(ShadingNormal, HeatmapL) * 0.5f + 0.5f;
         const float LightingFactor = HalfLambert * 0.7f + 0.3f;
         Output.LitColor = float4(HeatColor * LightingFactor, 1.0f);
-        Output.NormalRoughness = float4(ShadingNormal, 0.8f); // SV_Target1도 반드시 채운다
         return Output;
     }
     float4 SurfaceColor;
@@ -720,7 +720,6 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     LitColor = BandedColor * BandedColor;
 #endif
     Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);
-    Output.NormalRoughness = float4(ShadingNormal, 0.8f);
 #endif
     return Output;
 }

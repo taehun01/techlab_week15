@@ -61,6 +61,7 @@ struct FMeshDrawBatch
 	bool bForceWireframe = false;
 	// Masked 머티리얼: 깊이 프리패스가 알파 클립을 실행하는 셰이더로 그린다
 	bool bIsMasked = false;
+	bool bDrawOutline = false;
 	TArray<FItem> Items;
 };
 

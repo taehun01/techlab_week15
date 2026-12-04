@@ -235,6 +235,14 @@ void FMaterialDetailsPanel::DrawContent()
 				bModified = true;
 			}
 
+			DrawPropRowLabel("Outline");
+			ImGui::BeginDisabled(Material->MaterialDomain != EMaterialDomain::Surface || !Material->IsOpaqueOrMasked());
+			if (ImGui::Checkbox("##DrawOutline", &Material->bDrawOutline))
+			{
+				bModified = true;
+			}
+			ImGui::EndDisabled();
+
 			// Two Sided
 			DrawPropRowLabel("Two Sided");
 			if (ImGui::Checkbox("##TwoSided", &Material->bTwoSided))

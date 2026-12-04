@@ -117,6 +117,7 @@ void UMaterial::CopyPropertiesFrom(const UMaterial& Source)
 	BlendMode = Source.BlendMode;
 	ShadingModel = Source.ShadingModel;
 	RenderStyle = Source.RenderStyle;
+	bDrawOutline = Source.bDrawOutline;
 	bTwoSided = Source.bTwoSided;
 	OpacityMaskClipValue = Source.OpacityMaskClipValue;
 
@@ -343,6 +344,13 @@ void UMaterial::Serialize(FStructuredArchive::FRecord Record)
 			RenderStyle = EMaterialRenderStyle::PixelArt;
 		else
 			RenderStyle = EMaterialRenderStyle::Default;
+	}
+
+	if (Ar.IsLoading())
+		bDrawOutline = false;
+	if (TOptional<FStructuredArchive::FSlot> OutlineSlot = Record.TryEnterField("DrawOutline", true))
+	{
+		OutlineSlot.GetValue() << bDrawOutline;
 	}
 
 	if (TOptional<FStructuredArchive::FSlot> TwoSidedSlot = Record.TryEnterField("TwoSided", true))

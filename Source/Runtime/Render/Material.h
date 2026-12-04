@@ -90,6 +90,7 @@ public:
 	EMaterialBlendMode BlendMode = EMaterialBlendMode::Opaque;
 	EMaterialShadingModel ShadingModel = EMaterialShadingModel::DefaultLit;
 	EMaterialRenderStyle RenderStyle = EMaterialRenderStyle::Default;
+	bool bDrawOutline = false;
 	bool bTwoSided = false;
 	float OpacityMaskClipValue = 0.333f;
 
