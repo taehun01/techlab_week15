@@ -14,6 +14,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/Windows/WindowsPlatformTime.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Render/Material.h"
@@ -34,6 +35,11 @@ constexpr float PlacementGrid = 50.0f;
 constexpr float CaptureClipTolerance = 0.001f;
 constexpr float RewindSampleInterval = 0.05f;
 constexpr int32 MaxRewindSamples = 2400;
+constexpr double RewindDoubleTapSeconds = 0.25;
+constexpr double RewindHoldThresholdSeconds = 0.12;
+constexpr float MinQuickRewindSeconds = 0.2f;
+constexpr float MaxQuickRewindSeconds = 0.8f;
+constexpr float QuickRewindReferenceSpeed = 12.0f;
 constexpr float InteractTraceDistance = 350.0f;
 constexpr float HeldItemDropDistance = 105.0f;
 constexpr float HeldItemLerpSpeed = 18.0f;
@@ -764,8 +770,9 @@ void APhotoPuzzlePlayerController::BeginPlay()
 
 void APhotoPuzzlePlayerController::EndPlay()
 {
+	ResetRewindInput();
 	ClearInteractionFocus();
-	if (bRewinding)
+	if (IsRewinding())
 		StopRewind();
 	if (PhotoModifier.IsValid())
 		PhotoModifier->CancelCapture();
@@ -1286,13 +1293,14 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	}
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
+	auto BeforeAction = CaptureRewindMarker("Capture", Cast<APhotoPuzzleCharacter>(GetPawn()));
 	if (!Changes.Apply(World, CutTargets, Spawned))
 	{
 		CaptureStatus = "Capture failed - original kept";
 		return;
 	}
 
-	PushPhotoEvent(std::move(Spawned), std::move(CutTargets));
+	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction));
 
 	const float CapturedAspect = Capture->Height > 0
 		? static_cast<float>(Capture->Width) / static_cast<float>(Capture->Height)
@@ -1475,7 +1483,7 @@ void APhotoPuzzlePlayerController::UpdatePerspectivePuzzles(APhotoPuzzleCharacte
 	constexpr float DefaultEyeZ = 65.0f;
 	UCameraComponent* EyeCam = Character.GetEyeCamera();
 
-	if (bRewinding || IsPhotoAiming() || bCapturePending)
+	if (IsRewinding() || IsPhotoAiming() || bCapturePending)
 	{
 		if (AligningPerspective.IsValid())
 		{
@@ -1673,6 +1681,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		const FTransform& Box = PlacementPreviews[Index]->GetAttachParent()->GetTransform();
 		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], Box);
 	}
+	auto BeforeAction = bPrepared ? CaptureRewindMarker("Placement", Cast<APhotoPuzzleCharacter>(GetPawn())) : nullptr;
 	if (!bPrepared || !Changes.Apply(World, CutTargets, Spawned))
 	{
 		PlacementStatus = "Placement failed - photo kept";
@@ -1705,7 +1714,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 				PhotoProtection::TriggerBlockedEffect(Actor);
 		}
 
-	PushPhotoEvent(std::move(Spawned), std::move(CutTargets));
+	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr, std::move(BeforeAction));
 	bPhotoUsed = true;
 	SetPhotoHeld(false);
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces and cut {} targets", PhotoPieces.Num(), Changes.Num() - PhotoPieces.Num());
@@ -1717,22 +1726,27 @@ bool APhotoPuzzlePlayerController::StartAutoRewind()
 		return false;
 	const float MinTime = RewindSamples[0].Time;
 	const float Base = bHasGroundedSample ? LastGroundedTime : std::max(MinTime, RecordTime - 1.5f);
-	return StartRewind(true, std::clamp(Base - 0.25f, MinTime, RecordTime));
+	return StartRewind(EPhotoRewindMode::FallRecovery, std::clamp(Base - 0.25f, MinTime, RecordTime));
 }
 
 void APhotoPuzzlePlayerController::SetRewindEnabled(bool bInEnabled)
 {
 	bRewindEnabled = bInEnabled;
-	if (!bRewindEnabled && bRewinding)
+	if (!bRewindEnabled)
+	{
+		ResetRewindInput();
 		StopRewind();
+	}
 }
 
 void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets, APhotoPickupActor* PickedUpPhoto,
-	APerspectivePhotoActor* MaterializedPerspective)
+	APerspectivePhotoActor* MaterializedPerspective, TUniquePtr<FRewindSample> BeforeAction)
 {
 	FRewindPhotoEvent& Ev = RewindEvents.Emplace_GetRef();
 	Ev.Time = RecordTime;
+	Ev.Sequence = NextRewindEventSequence++;
+	Ev.BeforeAction = std::move(BeforeAction);
 	Ev.Spawned = std::move(Spawned);
 	Ev.CutTargets = std::move(CutTargets);
 	Ev.PickedUpPhoto = PickedUpPhoto;
@@ -1750,9 +1764,12 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.bHasPhoto = bHasPhoto;
 	Ev.bHeld = IsPhotoHeld();
 	Ev.bUsed = bPhotoUsed;
+	Ev.bAiming = IsPhotoAiming();
+	Ev.AimBlend = AimBlendAlpha;
+	Ev.RollAngle = PhotoRollAngle;
 }
 
-void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev)
+void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, bool bExact)
 {
 	for (const auto& ActorPtr : Ev.Spawned)
 		if (AActor* Actor = ActorPtr.Get(); Actor && !GetWorld()->IsPendingDestroy(Actor))
@@ -1779,9 +1796,11 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev)
 	bBackdropCapturePending = false;
 	CaptureStatus = Ev.Status;
 	bHasPhoto = Ev.bHasPhoto;
-	HoldState = (Ev.bHeld && !HeldActor.IsValid()) ? EPhotoHoldState::Ready : EPhotoHoldState::None;
-	AimBlendAlpha = 0.0f;
-	PhotoRollAngle = 0.0f;
+	HoldState = EPhotoHoldState::None;
+	if (Ev.bHeld && !HeldActor.IsValid())
+		HoldState = bExact && Ev.bAiming ? EPhotoHoldState::Aiming : EPhotoHoldState::Ready;
+	AimBlendAlpha = bExact ? Ev.AimBlend : 0.0f;
+	PhotoRollAngle = bExact ? Ev.RollAngle : 0.0f;
 	bPlaceHolding = false;
 	PlaceHoldTime = 0.0f;
 	bPhotoUsed = Ev.bUsed;
@@ -1863,17 +1882,35 @@ void APhotoPuzzlePlayerController::SetAllInteractablesRewindSuspended(bool bSusp
 		}
 }
 
+FRewindSample APhotoPuzzlePlayerController::CaptureRewindSample(APhotoPuzzleCharacter& Character, float Time) const
+{
+	FRewindSample Sample;
+	Sample.Time = Time;
+	Sample.Location = Character.GetActorLocation();
+	Sample.ControlRotation = ControlRotation;
+	Sample.bGrounded = Character.CharacterMovementComponent->IsMovingOnGround();
+	if (const UCameraComponent* EyeCam = Character.GetEyeCamera())
+		Sample.EyeLocation = EyeCam->GetRelativeLocation();
+	CaptureInteractables(Sample.Interactables);
+	return Sample;
+}
+
+TUniquePtr<FRewindSample> APhotoPuzzlePlayerController::CaptureRewindMarker(
+	const char* Action, APhotoPuzzleCharacter* Character) const
+{
+	if (!bRewindEnabled || !Character ||
+		(PhotoPolicy && !PhotoPolicy->QueryBool("CanMarkRewindAction", Action, true)))
+		return {};
+
+	return MakeUnique<FRewindSample>(CaptureRewindSample(*Character, RecordTime));
+}
+
 void APhotoPuzzlePlayerController::RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime)
 {
 	const bool bGrounded = Character.CharacterMovementComponent->IsMovingOnGround();
 	if (RewindSamples.IsEmpty())
 	{
-		FRewindSample& Initial = RewindSamples.Emplace_GetRef();
-		Initial.Time = 0.0f;
-		Initial.Location = Character.GetActorLocation();
-		Initial.ControlRotation = ControlRotation;
-		Initial.bGrounded = bGrounded;
-		CaptureInteractables(Initial.Interactables);
+		RewindSamples.Add(CaptureRewindSample(Character, RecordTime));
 		if (bGrounded) { LastGroundedTime = 0.0f; bHasGroundedSample = true; }
 		return;
 	}
@@ -1886,12 +1923,7 @@ void APhotoPuzzlePlayerController::RecordRewindSample(APhotoPuzzleCharacter& Cha
 		return;
 	SampleAccum = std::fmod(SampleAccum, RewindSampleInterval);
 
-	FRewindSample& Sample = RewindSamples.Emplace_GetRef();
-	Sample.Time = RecordTime;
-	Sample.Location = Character.GetActorLocation();
-	Sample.ControlRotation = ControlRotation;
-	Sample.bGrounded = bGrounded;
-	CaptureInteractables(Sample.Interactables);
+	RewindSamples.Add(CaptureRewindSample(Character, RecordTime));
 
 	if (RewindSamples.Num() > MaxRewindSamples)
 	{
@@ -1916,28 +1948,47 @@ void APhotoPuzzlePlayerController::DiscardPhotoEvents(int32 Count)
 	RewindEvents.RemoveAt(0, Count);
 }
 
-bool APhotoPuzzlePlayerController::StartRewind(bool bAuto, float TargetTime)
+bool APhotoPuzzlePlayerController::StartQuickRewind()
+{
+	if (IsRewinding() || RewindSamples.IsEmpty())
+		return false;
+
+	for (int32 Index = RewindEvents.Num() - 1; Index >= 0; --Index)
+	{
+		const FRewindPhotoEvent& Event = RewindEvents[Index];
+		if (Event.Time < RewindSamples[0].Time)
+			break;
+		if (!Event.BeforeAction)
+			continue;
+		if (!StartRewind(EPhotoRewindMode::Quick, Event.Time))
+			return false;
+
+		QuickRewindTargetSequence = Event.Sequence;
+		QuickRewindStartTime = RewindTime;
+		QuickRewindStartedAt = FPlatformTime::Seconds();
+		QuickRewindDuration = std::clamp((RewindTime - RewindTargetTime) / QuickRewindReferenceSpeed,
+			MinQuickRewindSeconds, MaxQuickRewindSeconds);
+		return true;
+	}
+	return false;
+}
+
+bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float TargetTime)
 {
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
 	if (!bRewindEnabled || !Character || RewindSamples.IsEmpty())
 		return false;
 
-	if (bRewinding)
+	if (IsRewinding())
 	{
-		if (!bAuto) bAutoRewind = false;
-		return true;
+		if (Mode == EPhotoRewindMode::Hold && RewindMode == EPhotoRewindMode::FallRecovery)
+			RewindMode = Mode;
+		return RewindMode == Mode;
 	}
 
 	if (RecordTime - RewindSamples[RewindSamples.Num() - 1].Time > 0.001f)
-	{
-		FRewindSample& Tail = RewindSamples.Emplace_GetRef();
-		Tail.Time = RecordTime;
-		Tail.Location = Character->GetActorLocation();
-		Tail.ControlRotation = ControlRotation;
-		Tail.bGrounded = Character->CharacterMovementComponent->IsMovingOnGround();
-		CaptureInteractables(Tail.Interactables);
-	}
-	if (RewindSamples.Num() < 2)
+		RewindSamples.Add(CaptureRewindSample(*Character, RecordTime));
+	if (RewindSamples.Num() < 2 && Mode != EPhotoRewindMode::Quick)
 		return false;
 
 	if (bCapturePending)
@@ -1956,13 +2007,11 @@ bool APhotoPuzzlePlayerController::StartRewind(bool bAuto, float TargetTime)
 	}
 	PerspectiveInputCooldown = 0.0f;
 	bPerspectiveLookInputThisFrame = false;
-	if (UCameraComponent* EyeCam = Character->GetEyeCamera())
-		EyeCam->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
 	ClearInteractionFocus();
 	SetAllInteractablesRewindSuspended(true);
 
-	bRewinding = true;
-	bAutoRewind = bAuto;
+	ResetRewindInput();
+	RewindMode = Mode;
 	RewindTime = RecordTime;
 	RewindTargetTime = std::clamp(TargetTime, RewindSamples[0].Time, RecordTime);
 	RewindHoldTime = 0.0f;
@@ -1978,20 +2027,45 @@ void APhotoPuzzlePlayerController::TickRewind(APhotoPuzzleCharacter& Character, 
 {
 	const float Dt = std::clamp(DeltaTime, 0.0f, 0.1f);
 	RewindHoldTime += Dt;
-	const float Speed = bAutoRewind ? 2.2f : std::min(5.0f, 1.5f + RewindHoldTime * 1.4f);
+	const bool bQuick = RewindMode == EPhotoRewindMode::Quick;
+	const bool bHold = RewindMode == EPhotoRewindMode::Hold;
+	const float Speed = bHold ? std::min(5.0f, 1.5f + RewindHoldTime * 1.4f) : 2.2f;
 	const float MinTime = RewindSamples[0].Time;
-	const float StopLimit = bAutoRewind ? std::max(MinTime, RewindTargetTime) : MinTime;
-
-	RewindTime = std::max(StopLimit, RewindTime - Dt * Speed);
-	const bool bAtStart = RewindTime <= MinTime + 1e-4f;
-
-	while (!RewindEvents.IsEmpty() &&
-		(bAtStart ? RewindEvents[RewindEvents.Num() - 1].Time >= RewindTime
-		          : RewindEvents[RewindEvents.Num() - 1].Time > RewindTime))
+	const float StopLimit = bHold ? MinTime : RewindTargetTime;
+	bool bReachedTarget = false;
+	if (bQuick)
 	{
-		FRewindPhotoEvent Ev = std::move(RewindEvents[RewindEvents.Num() - 1]);
+		const double Elapsed = FPlatformTime::Seconds() - QuickRewindStartedAt;
+		bReachedTarget = Elapsed >= QuickRewindDuration;
+		const float Progress = static_cast<float>(std::clamp(Elapsed / QuickRewindDuration, 0.0, 1.0));
+		RewindTime = bReachedTarget ? StopLimit : std::max(StopLimit, QuickRewindStartTime
+			+ (StopLimit - QuickRewindStartTime) * Progress);
+	}
+	else
+	{
+		RewindTime = std::max(StopLimit, RewindTime - Dt * Speed);
+		bReachedTarget = !bHold && RewindTime <= StopLimit;
+	}
+
+	TUniquePtr<FRewindSample> ExactSample;
+	while (!RewindEvents.IsEmpty())
+	{
+		const FRewindPhotoEvent& Latest = RewindEvents[RewindEvents.Num() - 1];
+		const bool bShouldUndo = bQuick
+			? (bReachedTarget ? Latest.Sequence >= QuickRewindTargetSequence : Latest.Time > RewindTime)
+			: (RewindTime <= MinTime ? Latest.Time >= RewindTime : Latest.Time > RewindTime);
+		if (!bShouldUndo)
+			break;
+
+		FRewindPhotoEvent Event = std::move(RewindEvents[RewindEvents.Num() - 1]);
 		RewindEvents.Pop();
-		ApplyPhotoEvent(Ev);
+		const bool bTarget = bQuick && Event.Sequence == QuickRewindTargetSequence;
+		if (bTarget)
+		{
+			ExactSample = std::move(Event.BeforeAction);
+			HeldActor.Reset();
+		}
+		ApplyPhotoEvent(Event, bTarget);
 	}
 
 	int32 Hi = RewindSamples.Num() - 1;
@@ -2003,11 +2077,40 @@ void APhotoPuzzlePlayerController::TickRewind(APhotoPuzzleCharacter& Character, 
 	const float Span = B.Time - A.Time;
 	const float Alpha = (Lo != Hi && Span > 1e-5f) ? std::clamp((RewindTime - A.Time) / Span, 0.0f, 1.0f) : 0.0f;
 
+	if (ExactSample)
+		ApplyRewindSample(Character, *ExactSample, *ExactSample, 0.0f);
+	else
+		ApplyRewindSample(Character, A, B, Alpha);
+
+	if (auto* PCM = GetCameraManager())
+		PCM->VignetteIntensity += (0.55f - PCM->VignetteIntensity) * std::min(1.0f, Dt * 10.0f);
+
+	if (PhotoHUD)
+	{
+		PhotoFrame->Visibility = static_cast<int32>(EUIVisibility::Hidden);
+		PhotoImage->Visibility = static_cast<int32>(EUIVisibility::Hidden);
+		char Buf[64];
+		if (bHold)
+			std::snprintf(Buf, sizeof(Buf), "<< REWIND  %.1fx     Release R to resume", Speed);
+		else
+			std::snprintf(Buf, sizeof(Buf), "%s", bQuick ? "<< QUICK REWIND" : "<< AUTO REWIND");
+		PhotoPrompt->SetText(Buf);
+	}
+
+	if (bReachedTarget)
+		StopRewind(ExactSample.get());
+}
+
+void APhotoPuzzlePlayerController::ApplyRewindSample(
+	APhotoPuzzleCharacter& Character, const FRewindSample& A, const FRewindSample& B, float Alpha)
+{
 	const FVector Loc = A.Location + (B.Location - A.Location) * Alpha;
 	ControlRotation = FRotator(
 		LerpAngle(A.ControlRotation.Pitch, B.ControlRotation.Pitch, Alpha),
 		LerpAngle(A.ControlRotation.Yaw, B.ControlRotation.Yaw, Alpha), 0.0f);
 	Character.CapsuleComponent->SetWorldLocationAndRotation(Loc, FRotator(0.0f, ControlRotation.Yaw, 0.0f), false);
+	if (UCameraComponent* EyeCam = Character.GetEyeCamera())
+		EyeCam->SetRelativeLocation(A.EyeLocation + (B.EyeLocation - A.EyeLocation) * Alpha);
 
 	// 모든 상호작용 액터의 궤적(위치·회전·소지·픽업 상태)을 샘플 A~B 사이로 부드럽게 역재생한다
 	AActor* RewoundHeldActor = nullptr;
@@ -2078,29 +2181,11 @@ void APhotoPuzzlePlayerController::TickRewind(APhotoPuzzleCharacter& Character, 
 		HeldPhotoFrameMesh->SetVisibility(false);
 	if (HeldPhotoPictureMesh)
 		HeldPhotoPictureMesh->SetVisibility(false);
-
-	if (auto* PCM = GetCameraManager())
-		PCM->VignetteIntensity += (0.55f - PCM->VignetteIntensity) * std::min(1.0f, Dt * 10.0f);
-
-	if (PhotoHUD)
-	{
-		PhotoFrame->Visibility = static_cast<int32>(EUIVisibility::Hidden);
-		PhotoImage->Visibility = static_cast<int32>(EUIVisibility::Hidden);
-		char Buf[64];
-		if (bAutoRewind)
-			std::snprintf(Buf, sizeof(Buf), "<< AUTO REWIND");
-		else
-			std::snprintf(Buf, sizeof(Buf), "<< REWIND  %.1fx     Release R to resume", Speed);
-		PhotoPrompt->SetText(Buf);
-	}
-
-	if (bAutoRewind && RewindTime <= StopLimit)
-		StopRewind();
 }
 
-void APhotoPuzzlePlayerController::StopRewind()
+void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 {
-	if (!bRewinding)
+	if (!IsRewinding())
 		return;
 
 	int32 Keep = RewindSamples.Num();
@@ -2109,15 +2194,20 @@ void APhotoPuzzlePlayerController::StopRewind()
 	RewindSamples.SetNum(Keep);
 
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
-	const bool bGrounded = !RewindSamples.IsEmpty() && RewindSamples[RewindSamples.Num() - 1].bGrounded;
-	if (Character && (RewindSamples.IsEmpty() || std::fabs(RewindSamples[RewindSamples.Num() - 1].Time - RewindTime) > 0.001f))
+	const bool bGrounded = ExactSample ? ExactSample->bGrounded
+		: (!RewindSamples.IsEmpty() && RewindSamples[RewindSamples.Num() - 1].bGrounded);
+	if (ExactSample)
 	{
-		FRewindSample& EndSample = RewindSamples.Emplace_GetRef();
-		EndSample.Time = RewindTime;
-		EndSample.Location = Character->GetActorLocation();
-		EndSample.ControlRotation = ControlRotation;
+		if (!RewindSamples.IsEmpty() && RewindSamples[RewindSamples.Num() - 1].Time == RewindTime)
+			RewindSamples[RewindSamples.Num() - 1] = *ExactSample;
+		else
+			RewindSamples.Add(*ExactSample);
+	}
+	else if (Character && (RewindSamples.IsEmpty() || RewindSamples[RewindSamples.Num() - 1].Time < RewindTime))
+	{
+		FRewindSample EndSample = CaptureRewindSample(*Character, RewindTime);
 		EndSample.bGrounded = bGrounded;
-		CaptureInteractables(EndSample.Interactables);
+		RewindSamples.Add(std::move(EndSample));
 	}
 
 	RecordTime = RewindTime;
@@ -2128,8 +2218,8 @@ void APhotoPuzzlePlayerController::StopRewind()
 		if (RewindSamples[i].bGrounded) { LastGroundedTime = RewindSamples[i].Time; bHasGroundedSample = true; break; }
 	}
 
-	bRewinding = false;
-	bAutoRewind = false;
+	RewindMode = EPhotoRewindMode::None;
+	QuickRewindTargetSequence = 0;
 	SetIgnoreMoveInput(false);
 	SetIgnoreLookInput(false);
 	SetAllInteractablesRewindSuspended(false);
@@ -2148,10 +2238,35 @@ void APhotoPuzzlePlayerController::StopRewind()
 	}
 }
 
+void APhotoPuzzlePlayerController::ResetRewindInput()
+{
+	RewindPressedAt = -1.0;
+	FirstRewindTapAt = -1.0;
+}
+
+void APhotoPuzzlePlayerController::ClearInputState()
+{
+	ResetRewindInput();
+	if (RewindMode == EPhotoRewindMode::Quick)
+		StopRewind();
+	Super::ClearInputState();
+}
+
+void APhotoPuzzlePlayerController::UpdateRewindInput()
+{
+	if (RewindPressedAt < 0.0 || !IsKeyDown(static_cast<int32>(EKeyCode::R)) ||
+		FPlatformTime::Seconds() - RewindPressedAt < RewindHoldThresholdSeconds)
+		return;
+
+	ResetRewindInput();
+	if (!RewindSamples.IsEmpty())
+		StartRewind(EPhotoRewindMode::Hold, RewindSamples[0].Time);
+}
+
 void APhotoPuzzlePlayerController::ResetFrameInput()
 {
 	Super::ResetFrameInput();
-	if (bRewinding && !bAutoRewind && !IsKeyDown(static_cast<int32>(EKeyCode::R)))
+	if (RewindMode == EPhotoRewindMode::Hold && !IsKeyDown(static_cast<int32>(EKeyCode::R)))
 		StopRewind();
 	if (bPlaceHolding && !IsKeyDown(static_cast<int32>(EKeyCode::LButton)))
 	{
@@ -2163,12 +2278,13 @@ void APhotoPuzzlePlayerController::ResetFrameInput()
 void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	UpdateRewindInput();
 	if (PendingCapture)
 		FinishPhotoCapture();
 	if (PhotoFrame)
 		PhotoFrame->UpdateShutter(DeltaTime);
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
-	if (bRewinding && Character)
+	if (IsRewinding() && Character)
 	{
 		bPlaceHolding = false;
 		PlaceHoldTime = 0.0f;
@@ -2311,7 +2427,7 @@ void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 	Super::InputAxis(Axis, Delta);
 	if ((Axis == EGameInputAxis::MouseX || Axis == EGameInputAxis::MouseY) && std::abs(Delta) > 0.01f)
 		bPerspectiveLookInputThisFrame = true;
-	if (Axis == EGameInputAxis::MouseWheel && Delta != 0.0f && IsPhotoAiming() && !bRewinding && !GetWorld()->IsPaused())
+	if (Axis == EGameInputAxis::MouseWheel && Delta != 0.0f && IsPhotoAiming() && !IsRewinding() && !GetWorld()->IsPaused())
 	{
 		constexpr float WheelNotch = 120.0f;
 		PhotoRollAngle += (Delta / WheelNotch) * PhotoRotateStepDeg;
@@ -2326,10 +2442,35 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 
 	if (Key == static_cast<int32>(EKeyCode::R))
 	{
-		if (bPressed && !GetWorld()->IsPaused() && !RewindSamples.IsEmpty())
-			StartRewind(false, RewindSamples[0].Time);
-		else if (bReleased && !bAutoRewind)
-			StopRewind();
+		if (!bRewindEnabled || GetWorld()->IsPaused() || RewindMode == EPhotoRewindMode::Quick)
+			return;
+
+		const double Now = FPlatformTime::Seconds();
+		if (bPressed && RewindMode != EPhotoRewindMode::Hold)
+		{
+			RewindPressedAt = Now;
+		}
+		else if (bReleased)
+		{
+			if (RewindMode == EPhotoRewindMode::Hold)
+				StopRewind();
+
+			const double PressedAt = RewindPressedAt;
+			RewindPressedAt = -1.0;
+			if (IsRewinding() || PressedAt < 0.0 || Now - PressedAt >= RewindHoldThresholdSeconds)
+			{
+				FirstRewindTapAt = -1.0;
+			}
+			else if (FirstRewindTapAt >= 0.0 && PressedAt - FirstRewindTapAt <= RewindDoubleTapSeconds)
+			{
+				FirstRewindTapAt = -1.0;
+				StartQuickRewind();
+			}
+			else
+			{
+				FirstRewindTapAt = PressedAt;
+			}
+		}
 		return;
 	}
 
@@ -2341,7 +2482,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	}
 
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
-	if (!bPressed || !Character || GetWorld()->IsPaused() || bRewinding)
+	if (!bPressed || !Character || GetWorld()->IsPaused() || IsRewinding())
 		return;
 
 	const bool bHeld = IsPhotoHeld();

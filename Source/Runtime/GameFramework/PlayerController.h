@@ -35,7 +35,7 @@ public:
 	virtual void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition = nullptr);
 	bool IsKeyDown(int32 Key) const { return Key >= 0 && Key < 256 && bKeyDown[Key]; }
 	virtual void InputAxis(EGameInputAxis Axis, float Delta);
-	void ClearInputState();
+	virtual void ClearInputState();
 
 	// UE APlayerController와 같다: true를 넘길 때마다 쌓이고 false로 하나씩 푼다. 쌓여 있으면 WASD 이동 입력을 Pawn에 넘기지 않는다.
 	// (카운트다운처럼 게임 규칙이 잠시 조작을 막을 때 쓴다. 키 상태 자체는 계속 갱신된다.)

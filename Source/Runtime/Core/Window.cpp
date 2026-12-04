@@ -353,7 +353,8 @@ LRESULT FWindow::HandleMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		break;
 
 	case WM_KEYDOWN:
-		FInputSystem::OnKeyDown(static_cast<int>(wParam));
+		if ((lParam & (1L << 30)) == 0) // Previous key state: ignore auto-repeat, including after focus changes.
+			FInputSystem::OnKeyDown(static_cast<int>(wParam));
 		break;
 
 	case WM_KEYUP:
@@ -362,7 +363,8 @@ LRESULT FWindow::HandleMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 
 	// Alt를 누른 상태의 키(Alt 자체 포함)는 WM_KEY* 대신 WM_SYSKEY*로 온다. Alt+P 같은 단축키를 위해 같이 기록한다.
 	case WM_SYSKEYDOWN:
-		FInputSystem::OnKeyDown(static_cast<int>(wParam));
+		if ((lParam & (1L << 30)) == 0)
+			FInputSystem::OnKeyDown(static_cast<int>(wParam));
 		// Alt+F4(창 닫기)는 기본 처리로 넘긴다. 나머지는 넘기지 않아야 Alt가 시스템 메뉴를 열지 않는다
 		if (wParam == VK_F4)
 			return DefWindowProc(hWnd, msg, wParam, lParam);

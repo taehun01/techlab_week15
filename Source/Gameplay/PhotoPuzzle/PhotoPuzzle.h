@@ -71,13 +71,24 @@ struct FRewindSample
 	float Time = 0.0f;
 	FVector Location;
 	FRotator ControlRotation;
+	FVector EyeLocation = FVector(0.0f, 0.0f, 65.0f);
 	bool bGrounded = false;
 	TArray<FRewindInteractableState> Interactables;
+};
+
+enum class EPhotoRewindMode : uint8
+{
+	None,
+	Hold,
+	FallRecovery,
+	Quick,
 };
 
 struct FRewindPhotoEvent
 {
 	float Time = 0.0f;
+	uint64 Sequence = 0;
+	TUniquePtr<FRewindSample> BeforeAction;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
@@ -94,6 +105,9 @@ struct FRewindPhotoEvent
 	bool bHasPhoto = false;
 	bool bHeld = false;
 	bool bUsed = false;
+	bool bAiming = false;
+	float AimBlend = 0.0f;
+	float RollAngle = 0.0f;
 };
 
 UCLASS()
@@ -179,7 +193,9 @@ public:
 	void InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition) override;
 	void InputAxis(EGameInputAxis Axis, float Delta) override;
 	void ResetFrameInput() override;
-	bool IsRewinding() const { return bRewinding; }
+	void ClearInputState() override;
+	bool IsRewinding() const { return RewindMode != EPhotoRewindMode::None; }
+	EPhotoRewindMode GetRewindMode() const { return RewindMode; }
 	bool StartAutoRewind();
 	void SetRewindEnabled(bool bInEnabled);
 	EHeldObjectState GetHeldState() const { return HeldState; }
@@ -224,11 +240,18 @@ private:
 	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
 		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {},
 		APhotoPickupActor* PickedUpPhoto = nullptr,
-		APerspectivePhotoActor* MaterializedPerspective = nullptr);
-	bool StartRewind(bool bAuto, float TargetTime);
+		APerspectivePhotoActor* MaterializedPerspective = nullptr,
+		TUniquePtr<FRewindSample> BeforeAction = {});
+	FRewindSample CaptureRewindSample(APhotoPuzzleCharacter& Character, float Time) const;
+	TUniquePtr<FRewindSample> CaptureRewindMarker(const char* Action, APhotoPuzzleCharacter* Character) const;
+	void ApplyRewindSample(APhotoPuzzleCharacter& Character, const FRewindSample& A, const FRewindSample& B, float Alpha);
+	bool StartRewind(EPhotoRewindMode Mode, float TargetTime);
+	bool StartQuickRewind();
+	void UpdateRewindInput();
+	void ResetRewindInput();
 	void TickRewind(APhotoPuzzleCharacter& Character, float DeltaTime);
-	void StopRewind();
-	void ApplyPhotoEvent(const FRewindPhotoEvent& Event);
+	void StopRewind(const FRewindSample* ExactSample = nullptr);
+	void ApplyPhotoEvent(const FRewindPhotoEvent& Event, bool bExact = false);
 
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TWeakObjectPtr<AActor> HeldActor;
@@ -263,6 +286,13 @@ private:
 	float RewindTime = 0.0f;
 	float RewindTargetTime = 0.0f;
 	float RewindHoldTime = 0.0f;
+	double RewindPressedAt = -1.0;
+	double FirstRewindTapAt = -1.0;
+	double QuickRewindStartedAt = 0.0;
+	float QuickRewindStartTime = 0.0f;
+	float QuickRewindDuration = 0.0f;
+	uint64 NextRewindEventSequence = 1;
+	uint64 QuickRewindTargetSequence = 0;
 	enum class EPhotoHoldState : uint8
 	{
 		None,
@@ -295,8 +325,7 @@ private:
 	UPROPERTY(EditAnywhere)
 	float PhotoRotateStepDeg = 15.0f;
 	bool bRewindEnabled = true;
-	bool bRewinding = false;
-	bool bAutoRewind = false;
+	EPhotoRewindMode RewindMode = EPhotoRewindMode::None;
 	bool bHasGroundedSample = false;
 
 	// 찍은 사진 앵커의 pitch·yaw·roll을 이 각도(도) 단위로 끊는다. 0이면 보는 각도 그대로 놓는다 (기본).

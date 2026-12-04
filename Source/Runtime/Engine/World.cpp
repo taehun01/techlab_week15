@@ -1466,6 +1466,14 @@ void UWorld::EndPlay()
 	bIsPaused = false;
 }
 
+void UWorld::SetPaused(bool bPaused)
+{
+	const bool bEnteringPause = bPaused && !bIsPaused;
+	bIsPaused = bPaused;
+	if (bEnteringPause && PlayerController)
+		PlayerController->ClearInputState();
+}
+
 UWorld* UWorld::CreateWorld(const EWorldType InWorldType, bool bInformEngineOfWorld, FName WorldName, FPhysicsSystem* PhysicsSystem)
 {
 	UWorld* NewWorld = NewObject<UWorld>(nullptr, WorldName);
