@@ -152,6 +152,20 @@ bool VolumeMayIntersectBounds(const FFrustumPlanes& Volume, const UPrimitiveComp
 	return ClassifyBoxInFrustum(Component.CalcBounds(), Volume, PlaneMask) != EFrustumTest::Outside;
 }
 
+bool VolumeMayIntersectActorMeshes(const FFrustumPlanes& Volume, const AActor& Actor)
+{
+	for (UActorComponent* Component : Actor.GetComponents())
+	{
+		const auto* Mesh = Cast<UStaticMeshComponent>(Component);
+		if (!Mesh || Mesh->IsEditorIcon() || !Mesh->GetStaticMesh() || !Mesh->IsShown(true))
+			continue;
+		uint32 PlaneMask = FrustumAllPlanesMask;
+		if (ClassifyBoxInFrustum(Mesh->CalcLocalBounds().GetWorldAABB(Mesh->GetWorldMatrix()), Volume, PlaneMask) != EFrustumTest::Outside)
+			return true;
+	}
+	return false;
+}
+
 TUniquePtr<UStaticMesh> MakePhotoMesh(UObject* Owner, FStaticMeshData Data,
 	const TArray<UMaterial*>& Materials, int32 CutSlot)
 {
@@ -374,6 +388,7 @@ struct APhotoPuzzlePlayerController::FPendingCapture
 	TSharedPtr<UTexture2D> Texture;
 	TArray<FPhotoPuzzlePiece> Pieces;
 	TArray<FTarget> Targets;
+	TArray<TWeakObjectPtr<AActor>> BlockedActors;
 	FFrustumPlanes WorldVolume;
 	FFrustumPlanes PhotoVolume;
 	FMatrix PhotoToClip;
@@ -722,8 +737,19 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	for (ULevel* Level : World.GetLevels())
 		for (AActor* Actor : Level->GetActors())
 		{
+			if (!Actor || World.IsPendingDestroy(Actor))
+				continue;
+
+			// 촬영 면역 오브젝트가 촬영 볼륨 안에 있으면 셔터 완료 시 보호막 이펙트를 재생한다 (배경판 제외)
+			if (!PhotoProtection::CanCapture(Actor) && !Cast<APhotoPuzzleBackdrop>(Actor))
+			{
+				if (VolumeMayIntersectActorMeshes(Volume, *Actor))
+					Capture->BlockedActors.Add(Actor);
+				continue;
+			}
+
 			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
-			if (!Platform || World.IsPendingDestroy(Platform) || !PhotoProtection::CanCapture(Platform) ||
+			if (!Platform ||
 				!PhotoPolicy->QueryBool("CanCapture", Platform->GetName(), Platform->bPhotoCaptureTarget))
 				continue;
 
@@ -847,6 +873,11 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
 	if (PhotoFrame)
 		PhotoFrame->TriggerShutter();
+
+	// 촬영 볼륨 안에서 보호된 오브젝트에 보호막 반짝임 이펙트 재생
+	for (const TWeakObjectPtr<AActor>& BlockedPtr : Capture->BlockedActors)
+		if (AActor* Blocked = BlockedPtr.Get(); Blocked && !World.IsPendingDestroy(Blocked))
+			PhotoProtection::TriggerBlockedEffect(Blocked);
 
 	// 촬영 볼륨 안의 메시들이 방금 잘려 제거된 직후, 배경판 전용 텍스처를 1프레임 뒤 한 번 더 캡처한다.
 	// UI(셔터)는 3D 캡처 이후에 그려지므로 촬영된 오브젝트가 빠진 순수 배경만 깨끗하게 찍힌다.
@@ -1013,6 +1044,16 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 				World.DestroyActor(Backdrop);
 		}
 	}
+
+	// 배치 볼륨과 겹치는 보호(덮어쓰기 면역) 오브젝트에 보호막 이펙트 재생
+	for (ULevel* Level : World.GetLevels())
+		for (AActor* Actor : Level->GetActors())
+		{
+			if (!Actor || World.IsPendingDestroy(Actor) || Cast<APhotoPuzzleBackdrop>(Actor))
+				continue;
+			if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(PlacementVolume, *Actor))
+				PhotoProtection::TriggerBlockedEffect(Actor);
+		}
 
 	PushPhotoEvent(std::move(Spawned), std::move(CutTargets));
 	bPhotoUsed = true;

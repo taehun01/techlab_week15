@@ -83,6 +83,8 @@ public:
 	bool bTwoSided = false;
 	// 이미 톤매핑된 텍스처(캡처 사진 등)를 Unlit 3D 메시에 원래 색감으로 표시할 때 ACES 역변환 적용
 	bool bInverseToneMap = false;
+	// 물감 번짐 복원 진행률 (< 0이면 비활성, 0.0~1.0이면 해당 비율만큼 물감이 번져 나타남)
+	float PaintReveal = -1.0f;
 	float OpacityMaskClipValue = 0.333f;
 
 	FVector4 BaseColor = FVector4(1, 1, 1, 1);

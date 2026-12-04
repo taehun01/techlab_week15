@@ -97,7 +97,8 @@ namespace
 			Batch.Pipeline.Shader = Shader;
 			if (Material->bTwoSided)
 				Batch.Pipeline.RasterizerState = ERasterizerState::SolidNone;
-			Batch.bIsMasked = Material->IsMasked();
+			const bool bPaintReveal = Material->PaintReveal >= 0.0f;
+			Batch.bIsMasked = Material->IsMasked() || bPaintReveal;
 			Batch.bUseObjectSlots = false;
 			Batch.bBindViewConstants = false;
 			Batch.ObjectBindingSlot = 0;
@@ -109,7 +110,10 @@ namespace
 
 			FForwardMaterialConstants Params{};
 			Params.BaseColor = Material->BaseColor;
-			Params.Emissive.W = Material->bInverseToneMap ? 1.0f : 0.0f;
+			if (bPaintReveal)
+				Params.Emissive.W = -(1.0f + std::clamp(Material->PaintReveal, 0.0f, 1.0f));
+			else
+				Params.Emissive.W = Material->bInverseToneMap ? 1.0f : 0.0f;
 			Params.SpecularColorShininess = FVector4(Material->SpecularColor.X,
 			                                         Material->SpecularColor.Y, Material->SpecularColor.Z, std::max(1.0f, Material->Shininess));
 			UTexture2D* Color = Material->Textures.IsEmpty() ? nullptr : Material->Textures[0];
