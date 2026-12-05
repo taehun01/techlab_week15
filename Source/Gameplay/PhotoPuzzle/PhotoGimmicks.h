@@ -31,6 +31,13 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString InitialFilterName = "Default";
 
+	// 같은 접두사의 발판과 받침을 한 다리로 묶고, 지정한 판자에서 첫 붕괴를 시작한다.
+	UPROPERTY(EditAnywhere)
+	FString RewindBridgePartPrefix;
+
+	UPROPERTY(EditAnywhere)
+	FString RewindBridgeTriggerPlank;
+
 	EMaterialRenderStyle GetInitialFilter() const
 	{
 		if (InitialFilterName == "Grayscale") return EMaterialRenderStyle::Grayscale;
@@ -314,4 +321,83 @@ public:
 
 private:
 	UBoxComponent* TriggerBox = nullptr;
+};
+
+// 앉아서 경치를 볼 수 있는 의자/데크체어 액터 (a_006, a_024, b_001~b_014)
+UCLASS()
+class ASeatChairActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ASeatChairActor();
+	void PostConstruct() override;
+	void BeginPlay() override;
+
+	FVector GetSeatedPawnLocation() const;
+	FRotator GetSeatedViewRotation() const;
+
+	UPROPERTY(EditAnywhere)
+	FString MeshPath = "Engine/Models/Stage1Props/Prop_DeckChair_Static.fbx.bin";
+
+	UPROPERTY(EditAnywhere)
+	FVector MeshScale = FVector(1.05f, 1.05f, 1.05f);
+
+	UPROPERTY(EditAnywhere)
+	FVector SeatLocalOffset = FVector(8.0f, 0.0f, 32.0f);
+
+	UPROPERTY(EditAnywhere)
+	float SeatLookYawOffset = 0.0f;
+
+	UPROPERTY(EditAnywhere)
+	FString SpeakerName;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FString> SitDialogueLines;
+
+	bool bSitDialoguePlayed = false;
+
+private:
+	void RefreshMesh();
+
+	UBoxComponent* RootBox = nullptr;
+	UStaticMeshComponent* ChairMesh = nullptr;
+	UInteractableComponent* Interactable = nullptr;
+};
+
+// 메모·라디오 등 [E]로 살펴보거나 대사를 재생하는 상호작용 프롭 (a_018, a_072~a_090)
+UCLASS()
+class AInspectablePropActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AInspectablePropActor();
+	void PostConstruct() override;
+	void BeginPlay() override;
+
+	UPROPERTY(EditAnywhere)
+	FString MeshPath;
+
+	UPROPERTY(EditAnywhere)
+	FVector MeshScale = FVector(1.0f, 1.0f, 1.0f);
+
+	UPROPERTY(EditAnywhere)
+	FString ActionLabel = "Examine";
+
+	UPROPERTY(EditAnywhere)
+	FString DisplayName = "Note";
+
+	UPROPERTY(EditAnywhere)
+	FString SpeakerName;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FString> DialogueLines;
+
+private:
+	void RefreshMesh();
+
+	UBoxComponent* RootBox = nullptr;
+	UStaticMeshComponent* PropMesh = nullptr;
+	UInteractableComponent* Interactable = nullptr;
 };

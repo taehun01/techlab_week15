@@ -159,6 +159,7 @@ private:
 		FTexture2D* Color;
 		FMatrix LocalToClip;
 		float Expansion;
+		float Radius;
 	};
 	TArray<FPortalWindowDraw> PortalWindows;
 };

@@ -51,7 +51,8 @@ enum class ECapturedActorKind : uint8
 	StaticMesh,
 	Battery,
 	PowerPad,
-	TV
+	TV,
+	Portal
 };
 
 struct FPhotoCapturedActor
@@ -66,6 +67,10 @@ struct FPhotoCapturedActor
 	bool bUseModernTV = false;
 	bool bRequiresPower = true;
 	TArray<FString> PoweredTargetNames;
+	FName DestinationCameraName;
+	FString NextMapPath;
+	int32 RequiredPowerSources = 1;
+	bool bGrayscaleFrame = false;
 };
 
 struct FHeldPhotoSlot
@@ -379,6 +384,9 @@ private:
 	FTransform PlacementAnchor;
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void ConfigureRewindBridge(const FString& PartPrefix, const FString& TriggerPlank);
+	void TickRewindBridge(const APhotoPuzzleCharacter& Character);
+	void ApplyRewindBridgePose(float Time);
 	void DiscardPhotoEvents(int32 Count);
 	void CaptureInteractables(TArray<FRewindInteractableState>& OutStates) const;
 	void SetAllInteractablesRewindSuspended(bool bSuspended);
@@ -458,6 +466,17 @@ private:
 	float RewindTargetTime = 0.0f;
 	float RewindHoldTime = 0.0f;
 	float RewindFadeStrength = 0.0f;
+	struct FRewindBridgePart
+	{
+		TWeakObjectPtr<UBoxComponent> Box;
+		FVector Location;
+		FRotator Rotation;
+		ECollisionEnabled Collision;
+	};
+	TArray<FRewindBridgePart> RewindBridgeParts;
+	TWeakObjectPtr<UBoxComponent> RewindBridgeTrigger;
+	FVector RewindBridgeCenter;
+	float RewindBridgeCollapseTime = -1.0f;
 	double RewindFadeStartedAt = 0.0;
 	float RewindBandPhase = 0.0f;
 	double LastRewindVisualTime = -1.0;
@@ -507,6 +526,11 @@ private:
 	// 끊으면 경계 근처에서 같은 시점이어도 한 단계 어긋나고, 눈을 중심으로 회전해 먼 조각이 크게 튄다
 	UPROPERTY(EditAnywhere)
 	float PlacementAngleSnap = 0.0f;
+
+	TWeakObjectPtr<class ASeatChairActor> SeatedChair;
+	FVector PreSitLocation = FVector::ZeroVector;
+	FRotator PreSitRotation = FRotator(0.0f, 0.0f, 0.0f);
+	void StandUpFromChair();
 };
 
 UCLASS()
