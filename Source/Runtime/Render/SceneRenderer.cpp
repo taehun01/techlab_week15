@@ -295,10 +295,10 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || !Portal->IsOperational() || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(View.bGameView))
+		if (!Portal || !Portal->IsOperational() || !Portal->IsVisualShown(View.bGameView))
 			continue;
 
-		const FBox Bounds = Portal->Frame->CalcBounds();
+		const FBox Bounds = Portal->GetVisualFrame()->CalcBounds();
 		const FVector Center = (Bounds.Min + Bounds.Max) * 0.5f;
 		const float Radius = (Bounds.Max - Center).Size();
 		if (!IntersectSphereFrustum(FVector4(Center.X, Center.Y, Center.Z, Radius), View.Frustum.Planes))
@@ -333,7 +333,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		if (Capture.Render(Renderer, CaptureTargets, CaptureOptions))
 		{
 			const FMatrix LocalToClip = Portal->Frame->GetWorldMatrix() * View.ViewProjectionMatrix;
-			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion});
+			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion, Portal->GetWindowRadius()});
 		}
 	}
 }
@@ -944,7 +944,7 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 				if (!Graph.AddRasterPass(std::move(Pass), [this, Renderer, Pipeline, Window]
 				                         {
 					                         if (bCorePassSucceeded)
-						                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion);
+						                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion, Window.Radius);
 				                         }))
 					return false;
 			}

@@ -3,6 +3,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
+#include "GameFramework/Actor/PortalActor.h"
 
 #include "Asset/AssetManager.h"
 #include "Components/BoxComponent.h"
@@ -258,6 +259,8 @@ void APhotoPowerPad::NotifyTargets(bool bNewPowered)
 
 			if (auto* Exit = Cast<APhotoPuzzleExit>(Actor))
 				Exit->SetPowerSourceState(SourceId, bNewPowered);
+			else if (auto* Portal = Cast<APortalActor>(Actor))
+				Portal->SetPowerSourceState(SourceId, bNewPowered);
 			else if (auto* Door = Cast<APhotoPowerDoor>(Actor))
 				Door->SetPowerSourceState(SourceId, bNewPowered);
 			else if (auto* TV = Cast<APhotoTVActor>(Actor))
@@ -697,4 +700,132 @@ bool ASubtitleTriggerActor::ContainsPoint(const FVector& Point) const
 	return Point.X >= Bounds.Min.X && Point.X <= Bounds.Max.X &&
 		Point.Y >= Bounds.Min.Y && Point.Y <= Bounds.Max.Y &&
 		Point.Z >= Bounds.Min.Z && Point.Z <= Bounds.Max.Z;
+}
+
+// ============================================================================
+// ASeatChairActor ([E] 앉기 / 일어서기 — a_006, a_024, b_001~b_014)
+// ============================================================================
+ASeatChairActor::ASeatChairActor()
+{
+	RootBox = CreateDefaultSubobject<UBoxComponent>("SeatChairBox");
+	SetRootComponent(RootBox);
+	RootBox->BoxExtent = FVector(46.0f, 44.0f, 48.0f);
+	RootBox->SetMobility(EComponentMobility::Static);
+	RootBox->SetCollisionProfileName(FName("BlockAll"));
+
+	ChairMesh = CreateDefaultSubobject<UStaticMeshComponent>("SeatChairMesh");
+	ChairMesh->SetupAttachment(RootBox);
+	ChairMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -48.0f));
+	ChairMesh->SetCollisionProfileName(FName("NoCollision"));
+
+	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
+	Interactable->Kind = EInteractableKind::Generic;
+	Interactable->DisplayName = "";
+	Interactable->ActionLabel = "Sit";
+	Interactable->MaxInteractDistance = 260.0f;
+
+	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
+	Protect->bShowProtectedLook = false;
+
+	RefreshMesh();
+}
+
+void ASeatChairActor::PostConstruct()
+{
+	Super::PostConstruct();
+	RefreshMesh();
+}
+
+void ASeatChairActor::BeginPlay()
+{
+	Super::BeginPlay();
+	bSitDialoguePlayed = false;
+	RefreshMesh();
+}
+
+void ASeatChairActor::RefreshMesh()
+{
+	if (!ChairMesh)
+		return;
+	if (!MeshPath.empty())
+		if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(MeshPath))
+			ChairMesh->SetStaticMesh(Mesh);
+	ChairMesh->SetRelativeScale3D(MeshScale);
+}
+
+FVector ASeatChairActor::GetSeatedPawnLocation() const
+{
+	if (!RootBox)
+		return GetActorLocation();
+	const FQuat Rot = RootBox->GetWorldRotation().Quaternion();
+	return RootBox->GetWorldLocation() + Rot.RotateVector(SeatLocalOffset);
+}
+
+FRotator ASeatChairActor::GetSeatedViewRotation() const
+{
+	if (!RootBox)
+		return FRotator(0.0f, SeatLookYawOffset, 0.0f);
+	const FRotator WorldRot = RootBox->GetWorldRotation();
+	return FRotator(0.0f, WorldRot.Yaw + SeatLookYawOffset, 0.0f);
+}
+
+// ============================================================================
+// AInspectablePropActor (메모·라디오 상호작용 — a_018, a_072~a_090)
+// ============================================================================
+AInspectablePropActor::AInspectablePropActor()
+{
+	RootBox = CreateDefaultSubobject<UBoxComponent>("InspectBox");
+	SetRootComponent(RootBox);
+	RootBox->BoxExtent = FVector(28.0f, 28.0f, 22.0f);
+	RootBox->SetMobility(EComponentMobility::Static);
+	RootBox->SetCollisionProfileName(FName("BlockAll"));
+
+	PropMesh = CreateDefaultSubobject<UStaticMeshComponent>("InspectMesh");
+	PropMesh->SetupAttachment(RootBox);
+	PropMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -22.0f));
+	PropMesh->SetCollisionProfileName(FName("NoCollision"));
+
+	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
+	Interactable->Kind = EInteractableKind::Generic;
+	Interactable->DisplayName = DisplayName;
+	Interactable->ActionLabel = ActionLabel;
+	Interactable->MaxInteractDistance = 260.0f;
+
+	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
+	Protect->bShowProtectedLook = false;
+}
+
+void AInspectablePropActor::PostConstruct()
+{
+	Super::PostConstruct();
+	RefreshMesh();
+}
+
+void AInspectablePropActor::BeginPlay()
+{
+	Super::BeginPlay();
+	RefreshMesh();
+}
+
+void AInspectablePropActor::RefreshMesh()
+{
+	if (PropMesh)
+	{
+		if (!MeshPath.empty())
+		{
+			if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(MeshPath))
+				PropMesh->SetStaticMesh(Mesh);
+			PropMesh->SetVisibility(true);
+		}
+		else
+		{
+			PropMesh->SetVisibility(false);
+		}
+		PropMesh->SetRelativeScale3D(MeshScale);
+	}
+	if (Interactable)
+	{
+		Interactable->ActionLabel = ActionLabel;
+		Interactable->DisplayName = DisplayName;
+	}
 }

@@ -24,7 +24,7 @@ namespace
 	const FLinearColor PanelColor(0.02f, 0.02f, 0.025f, 0.97f);
 
 	const char* FontPath = "Engine/Fonts/Pretendard.json";
-	const char* FirstStage = "VF_01_AharonStudio";
+	const char* FirstStage = "VF_00_PrologueHub";
 
 	// 디자인 해상도(높이 1080) 기준 크기
 	constexpr float WindowSize = 840.0f;

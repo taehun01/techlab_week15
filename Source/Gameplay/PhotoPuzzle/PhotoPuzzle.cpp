@@ -608,6 +608,23 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
 			}
+			else if (auto* Portal = Cast<APortalActor>(Actor))
+			{
+				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent())
+					continue;
+				if (!IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::Portal;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.DestinationCameraName = Portal->DestinationCameraName;
+				Cap.NextMapPath = Portal->NextMapPath;
+				Cap.bRequiresPower = Portal->bRequiresPower;
+				Cap.RequiredPowerSources = Portal->RequiredPowerSources;
+				Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
+				Cap.bPhotoCaptureTarget = true;
+				OutActors.Add(std::move(Cap));
+			}
 		}
 	}
 }
@@ -670,6 +687,22 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 			NewTV->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
 		}
 		return NewTV;
+	}
+	if (Cap.Kind == ECapturedActorKind::Portal)
+	{
+		auto* NewPortal = World.SpawnActor<APortalActor>();
+		if (NewPortal && NewPortal->GetRootComponent())
+		{
+			NewPortal->DestinationCameraName = Cap.DestinationCameraName;
+			NewPortal->NextMapPath = Cap.NextMapPath;
+			NewPortal->bRequiresPower = Cap.bRequiresPower;
+			NewPortal->RequiredPowerSources = Cap.RequiredPowerSources;
+			NewPortal->bGrayscaleFrame = Cap.bGrayscaleFrame;
+			NewPortal->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
+			NewPortal->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
+			NewPortal->ApplyFrameStyle();
+		}
+		return NewPortal;
 	}
 	return nullptr;
 }
@@ -1414,6 +1447,11 @@ APhotoPuzzleCharacter::APhotoPuzzleCharacter()
 	SkeletalMeshComponent->SetCollisionProfileName(FName("NoCollision"));
 	SkeletalMeshComponent->SetHiddenInGame(true);
 
+	// 레퍼런스 프롤로그 체감(천천히 둘러보는 산책 템포)에 맞춘 이동 속도와 몸 반경.
+	// 캡슐 반높이(100)는 그대로 둬서 눈높이 165cm를 유지한다.
+	CapsuleComponent->CapsuleRadius = 35.0f;
+	CharacterMovementComponent->MaxWalkSpeed = 350.0f;
+
 	EyeCamera = CreateDefaultSubobject<UCameraComponent>("EyeCamera");
 	EyeCamera->SetupAttachment(CapsuleComponent);
 	EyeCamera->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
@@ -1465,9 +1503,10 @@ void APhotoPuzzlePlayerController::BeginPlay()
 
 	ApplyStageSettings();
 	// 텔레포터로 넘어온 게 아니면 새 게임이라 도움말을 처음부터 다시 보여 준다
-	if (!GArrivedByTeleporter)
+	const bool bArrivedByTeleport = GArrivedByTeleporter || APortalActor::ConsumeArrivedByPortal();
+	if (!bArrivedByTeleport)
 		GLearnedKeyHints = 0;
-	TeleportArrivalDelay = GArrivedByTeleporter ? 1.0f : -1.0f;
+	TeleportArrivalDelay = bArrivedByTeleport ? 1.0f : -1.0f;
 	GArrivedByTeleporter = false;
 	StageElapsed = 0.0f;
 	VerifyShotFrameDelay = 6;
@@ -1594,8 +1633,84 @@ void APhotoPuzzlePlayerController::ApplyStageSettings()
 				bInstantCameraUnlocked = Settings->bStartWithInstantCamera;
 				RemainingFilm = Settings->InitialFilmCount;
 				ActiveCameraFilter = Settings->GetInitialFilter();
+				ConfigureRewindBridge(Settings->RewindBridgePartPrefix, Settings->RewindBridgeTriggerPlank);
 				return;
 			}
+}
+
+void APhotoPuzzlePlayerController::ConfigureRewindBridge(const FString& PartPrefix, const FString& TriggerPlank)
+{
+	if (PartPrefix.empty() || TriggerPlank.empty())
+		return;
+
+	for (ULevel* Level : GetWorld()->GetLevels())
+		for (AActor* Actor : Level->GetActors())
+			if (auto* Platform = Cast<APhotoPuzzlePlatform>(Actor); Platform && Platform->GetName().starts_with(PartPrefix))
+			{
+				auto* Box = &Platform->GetBox();
+				RewindBridgeParts.Add({Box, Box->GetWorldLocation(), Box->GetWorldRotation(), Box->GetCollisionEnabled()});
+				if (Platform->GetName() == TriggerPlank)
+				{
+					RewindBridgeTrigger = Box;
+					RewindBridgeCenter = Box->GetWorldLocation();
+				}
+			}
+}
+
+void APhotoPuzzlePlayerController::TickRewindBridge(const APhotoPuzzleCharacter& Character)
+{
+	if (!bRewindEnabled || IsPortalTransitionActive())
+		return;
+
+	if (RewindBridgeCollapseTime < 0.0f)
+	{
+		const UBoxComponent* Trigger = RewindBridgeTrigger.Get();
+		if (!Trigger || !Character.CapsuleComponent || RewindSamples.Num() < 2 ||
+			!Character.CharacterMovementComponent->IsMovingOnGround())
+			return;
+		const FVector Feet = Character.GetActorLocation() -
+			FVector(0.0f, 0.0f, Character.CapsuleComponent->GetScaledCapsuleHalfHeight());
+		const FVector Offset = Trigger->GetWorldRotation().Quaternion().UnitInverse().RotateVector(Feet - RewindBridgeCenter);
+		const FVector Extent = Trigger->GetScaledBoxExtent();
+		if (std::abs(Offset.X) > Extent.X + 18.0f || std::abs(Offset.Y) > Extent.Y ||
+			Offset.Z < -10.0f || Offset.Z > Extent.Z + 12.0f)
+			return;
+		RewindBridgeCollapseTime = RecordTime;
+	}
+
+	ApplyRewindBridgePose(RecordTime);
+}
+
+void APhotoPuzzlePlayerController::ApplyRewindBridgePose(float Time)
+{
+	if (RewindBridgeCollapseTime < 0.0f)
+		return;
+
+	const bool bCollapsed = Time >= RewindBridgeCollapseTime;
+	for (int32 Index = 0; Index < RewindBridgeParts.Num(); ++Index)
+	{
+		const FRewindBridgePart& Part = RewindBridgeParts[Index];
+		UBoxComponent* Box = Part.Box.Get();
+		if (!Box)
+			continue;
+
+		const float Delay = std::min(0.18f, (Part.Location - RewindBridgeCenter).Size() * 0.00065f);
+		const float Fall = std::clamp((Time - RewindBridgeCollapseTime - Delay) / 0.8f, 0.0f, 1.0f);
+		const float Swing = Index % 2 == 0 ? 1.0f : -1.0f;
+		const float Drop = 425.0f + Part.Location.Z - RewindBridgeCenter.Z;
+		const float Tilt = 4.0f * Fall * (1.0f - Fall);
+		const FVector Location = Part.Location + FVector(12.0f * Fall * Swing, 0.0f, -Drop * Fall * Fall);
+		const FRotator Rotation(Part.Rotation.Pitch + 38.0f * Tilt * Swing,
+			Part.Rotation.Yaw + 12.0f * Fall * Swing, Part.Rotation.Roll + 20.0f * Tilt);
+
+		const ECollisionEnabled Collision = bCollapsed ? ECollisionEnabled::NoCollision : Part.Collision;
+		if (bCollapsed && Box->GetCollisionEnabled() != Collision)
+			Box->SetCollisionEnabled(Collision);
+		if (!bCollapsed || (Location - Box->GetWorldLocation()).SizeSquared() > SMALL_NUMBER)
+			Box->SetWorldLocationAndRotation(Location, Rotation, false);
+		if (!bCollapsed && Box->GetCollisionEnabled() != Collision)
+			Box->SetCollisionEnabled(Collision);
+	}
 }
 
 void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
@@ -2019,6 +2134,20 @@ void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
 	}
 }
 
+void APhotoPuzzlePlayerController::StandUpFromChair()
+{
+	if (!SeatedChair.IsValid())
+		return;
+	SeatedChair.Reset();
+	SetIgnoreMoveInput(false);
+	if (auto* Char = Cast<APhotoPuzzleCharacter>(GetPawn()); Char && Char->CapsuleComponent)
+	{
+		Char->CapsuleComponent->SetWorldLocationAndRotation(
+			PreSitLocation, FRotator(0.0f, PreSitRotation.Yaw, 0.0f), false);
+		ControlRotation = PreSitRotation;
+	}
+}
+
 void APhotoPuzzlePlayerController::ClearInteractionFocus()
 {
 	if (FocusedInteractable.IsValid())
@@ -2178,6 +2307,35 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		{
 			StartSubtitleSequence(Gramo->SpeakerName, Gramo->DialogueLines);
 			CaptureStatus = "Playing gramophone...";
+			return;
+		}
+		if (auto* InspectProp = Cast<AInspectablePropActor>(&Target))
+		{
+			if (!InspectProp->DialogueLines.IsEmpty())
+				StartSubtitleSequence(InspectProp->SpeakerName, InspectProp->DialogueLines);
+			return;
+		}
+		if (auto* Chair = Cast<ASeatChairActor>(&Target))
+		{
+			if (Character.CapsuleComponent)
+			{
+				ClearInteractionFocus();
+				PreSitLocation = Character.CapsuleComponent->GetWorldLocation();
+				PreSitRotation = ControlRotation;
+				SeatedChair = Chair;
+				SetIgnoreMoveInput(true);
+				if (Character.CharacterMovementComponent)
+					Character.CharacterMovementComponent->StopMovementImmediately();
+				const FRotator SeatRot = Chair->GetSeatedViewRotation();
+				Character.CapsuleComponent->SetWorldLocationAndRotation(
+					Chair->GetSeatedPawnLocation(), FRotator(0.0f, SeatRot.Yaw, 0.0f), false);
+				ControlRotation = SeatRot;
+				if (!Chair->bSitDialoguePlayed && !Chair->SitDialogueLines.IsEmpty())
+				{
+					Chair->bSitDialoguePlayed = true;
+					StartSubtitleSequence(Chair->SpeakerName, Chair->SitDialogueLines);
+				}
+			}
 			return;
 		}
 		return;
@@ -3248,9 +3406,13 @@ void APhotoPuzzlePlayerController::RecordRewindSample(APhotoPuzzleCharacter& Cha
 
 	if (RewindSamples.Num() > MaxRewindSamples)
 	{
-		RewindSamples.RemoveAt(0, RewindSamples.Num() - MaxRewindSamples);
+		const int32 Excess = RewindSamples.Num() - MaxRewindSamples;
+		// 튜토리얼을 늦게 시작해도 붕괴 직전으로 돌아갈 기록 한 개는 남겨 둔다.
+		const int32 FirstToDrop = RewindBridgeCollapseTime >= 0.0f &&
+			RewindSamples[0].Time < RewindBridgeCollapseTime && RewindSamples[Excess].Time >= RewindBridgeCollapseTime ? 1 : 0;
+		RewindSamples.RemoveAt(FirstToDrop, Excess);
 		int32 Drop = 0;
-		while (Drop < RewindEvents.Num() && RewindEvents[Drop].Time < RewindSamples[0].Time)
+		while (Drop < RewindEvents.Num() && RewindEvents[Drop].Time < RewindSamples[FirstToDrop].Time)
 			++Drop;
 		if (Drop > 0)
 			DiscardPhotoEvents(Drop);
@@ -3381,6 +3543,12 @@ void APhotoPuzzlePlayerController::TickRewind(APhotoPuzzleCharacter& Character, 
 		RewindTime = std::max(StopLimit, RewindTime - Dt * Speed);
 		bReachedTarget = !bHold && RewindTime <= StopLimit;
 	}
+
+	if (bHold && RewindBridgeCollapseTime >= 0.0f && MinTime < RewindBridgeCollapseTime &&
+		RewindSamples.Num() > 1 && RewindTime < RewindSamples[1].Time &&
+		RewindSamples[1].Time - MinTime > 2.0f)
+		RewindTime = MinTime;
+	ApplyRewindBridgePose(RewindTime);
 
 	TUniquePtr<FRewindSample> ExactSample;
 	while (!RewindEvents.IsEmpty())
@@ -3563,6 +3731,13 @@ void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 	if (!IsRewinding())
 		return;
 
+	if (RewindBridgeCollapseTime >= 0.0f && RewindTime < RewindBridgeCollapseTime)
+	{
+		if (RewindMode == EPhotoRewindMode::Hold)
+			FireSubtitleEvent("RewindBridgeRestored");
+		RewindBridgeCollapseTime = -1.0f;
+	}
+
 	int32 Keep = RewindSamples.Num();
 	while (Keep > 1 && RewindSamples[Keep - 1].Time > RewindTime)
 		--Keep;
@@ -3683,6 +3858,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	if (Character)
 	{
 		RecordRewindSample(*Character, DeltaTime);
+		TickRewindBridge(*Character);
 		UpdateInteractionFocus(*Character);
 		if (HeldState == EHeldObjectState::Item)
 			UpdateHeldItem(*Character, DeltaTime);
@@ -3761,7 +3937,11 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	}
 	const FString CameraHint = bInstantCameraUnlocked ? "     [F] Take photo" : "";
 
-	if (bCapturePending)
+	if (RewindBridgeCollapseTime >= 0.0f)
+	{
+		PhotoPrompt->SetText("[R] 길게 눌러 다리가 무너지기 전으로 되감으세요");
+	}
+	else if (bCapturePending)
 	{
 		PhotoPrompt->SetText("Taking photo...");
 	}
@@ -3781,6 +3961,10 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	{
 		PhotoPrompt->SetText(StatusPrefix + "Placement blocked     Wheel  Rotate     RMB  Lower     Q  Switch/Away");
 	}
+	else if (SeatedChair.IsValid())
+	{
+		PhotoPrompt->SetText("[E] Stand up");
+	}
 	else if (FocusedInteractable.IsValid())
 	{
 		FString Prompt = StatusPrefix + FocusedInteractable->GetInteractPrompt();
@@ -3790,6 +3974,16 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 			Prompt += "     [Q / RMB] Hold photo" + CameraHint;
 		else
 			Prompt += CameraHint + "     Hold R  Rewind";
+		PhotoPrompt->SetText(Prompt);
+	}
+	else if (APortalActor* NearbyPortal = APortalActor::FindNearbyPortal(*this))
+	{
+		FString Prompt = StatusPrefix;
+		if (NearbyPortal->IsPowered())
+			Prompt += "[E] Teleport";
+		else
+			Prompt += "Teleporter Locked (Power " + std::to_string(NearbyPortal->GetActivePowerCount()) + "/" +
+				std::to_string(std::max(1, NearbyPortal->RequiredPowerSources)) + ")";
 		PhotoPrompt->SetText(Prompt);
 	}
 	else if (HeldState == EHeldObjectState::Item && HeldActor.IsValid())
@@ -3950,11 +4144,19 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	}
 	else if (Key == static_cast<int32>(EKeyCode::E) && !bCapturePending && !IsPhotoAiming())
 	{
-		if (HeldState == EHeldObjectState::Item)
+		if (SeatedChair.IsValid())
+		{
+			StandUpFromChair();
+		}
+		else if (HeldState == EHeldObjectState::Item)
 		{
 			DropHeldItem(*Character);
 		}
-		else if (FocusedInteractable.IsValid())
+		else if (SeatedChair.IsValid())
+	{
+		PhotoPrompt->SetText("[E] Stand up");
+	}
+	else if (FocusedInteractable.IsValid())
 		{
 			MarkKeyHintLearned(KeyHint_Interact);
 			if (AActor* Target = FocusedInteractable->GetOwner())
@@ -4591,9 +4793,6 @@ void APhotoPuzzleExit::TriggerExit()
 		TransitionGoalLoc.Z = TransitionStartLoc.Z;
 		const FVector LookDir = (ExitT.Location + FVector(0.0f, 0.0f, 45.0f) - (TransitionGoalLoc + FVector(0.0f, 0.0f, 65.0f))).GetSafeNormal();
 		TransitionGoalRot.LookDirection(LookDir);
-
-		if (APlayerCameraManager* PCM = PC->GetCameraManager())
-			PCM->StartCameraFade(0.0f, 1.0f, std::max(0.4f, TransitionDuration * 0.65f), FLinearColor(0.86f, 0.96f, 1.0f, 1.0f), true);
 		return;
 	}
 

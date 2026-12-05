@@ -11,6 +11,11 @@
 #include <algorithm>
 #include <cmath>
 
+namespace
+{
+	constexpr float FloorProbeRadiusScale = 0.9f;
+}
+
 UCharacterMovementComponent::UCharacterMovementComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -283,7 +288,7 @@ bool UCharacterMovementComponent::FindFloor(float ExtraDistance, FHitResult& Out
 	// 캡슐 중심에서 캡슐보다 조금 가는 구를 아래로 쓸어 본다. 중심 레이 하나로는 캡슐 아래 반구가 걸친
 	// 계단 모서리를 못 보고 그 아래 바닥을 찾는다 (StepUp으로 올라선 직후 다시 끌어내려진다).
 	// 벽 옆에 붙어 서 있을 때 벽에 걸리지 않게 반지름을 줄인다
-	const float Radius = GetCapsuleRadius() * 0.9f;
+	const float Radius = GetCapsuleRadius() * FloorProbeRadiusScale;
 
 	// 자기 캡슐과 시작부터 겹친 형상을 바닥 후보에서 제외
 	FCollisionQueryParams Params(Owner);
@@ -606,6 +611,50 @@ void UCharacterMovementComponent::SafeMoveWithSlide(const FVector& Delta, const 
 			MoveUpdatedComponent(RetryDelta, NewRotation, true, nullptr);
 		}
 		return;
+	}
+
+	if (bHorizontalMove && IsMovingOnGround() && MaxStepHeight > KINDA_SMALL_NUMBER && !IsWalkable(Hit))
+	{
+		// 수직 계단 턱(<= MaxStepHeight)에 막히면 UE StepUp 패턴(상승 -> 전진 -> 하강 착지)으로 자연스럽게 오른다
+		const FVector OrigLoc = UpdatedComponent->GetWorldLocation();
+		FHitResult UpHit(1.0f);
+		MoveUpdatedComponent(FVector(0.0f, 0.0f, MaxStepHeight), NewRotation, true, &UpHit);
+		const float StepUpDist = UpdatedComponent->GetWorldLocation().Z - OrigLoc.Z;
+		if (StepUpDist > 1.0f)
+		{
+			const FVector HorizDir = FVector(Delta.X, Delta.Y, 0.0f).GetSafeNormal();
+			const FVector IntoStep = FVector(-Normal.X, -Normal.Y, 0.0f).GetSafeNormal();
+			const float TowardStep = HorizDir.Dot(IntoStep);
+			float ForwardDistance = std::max(1.5f, Delta.Size() * RemainingTime);
+			if (TowardStep > KINDA_SMALL_NUMBER)
+			{
+				// 디딤판 모서리가 바닥 검사 구의 보행 가능 범위에 들어올 만큼 전진한다.
+				const float Radius = GetCapsuleRadius();
+				const float Angle = std::clamp(WalkableFloorAngle, 0.0f, 90.0f);
+				const float WalkableEdgeOffset = Radius * FloorProbeRadiusScale * std::sin(FMath::DegreesToRadians(Angle));
+				const float EdgeDistance = (Hit.ImpactPoint - OrigLoc).Dot(IntoStep);
+				const float ProbeDistance = (EdgeDistance - WalkableEdgeOffset + 0.6f) / TowardStep;
+				ForwardDistance = std::max(ForwardDistance, std::min(ProbeDistance, Radius));
+			}
+
+			FHitResult FwdHit(1.0f);
+			MoveUpdatedComponent(HorizDir * ForwardDistance, NewRotation, true, &FwdHit);
+
+			FHitResult DownHit(1.0f);
+			MoveUpdatedComponent(FVector(0.0f, 0.0f, -(StepUpDist + 2.0f)), NewRotation, true, &DownHit);
+
+			const FVector NewLoc = UpdatedComponent->GetWorldLocation();
+			const float HeightGain = NewLoc.Z - OrigLoc.Z;
+			const float Progress = (NewLoc.X - OrigLoc.X) * HorizDir.X + (NewLoc.Y - OrigLoc.Y) * HorizDir.Y;
+			if (DownHit.bBlockingHit && IsWalkable(DownHit) &&
+			    HeightGain > 0.1f && HeightGain <= MaxStepHeight + 1.0f && Progress > 0.05f)
+			{
+				return;
+			}
+		}
+
+		// 오를 수 없는 벽이면 원래 위치로 복구하고 일반 벽 슬라이드로 진행한다
+		Super::MoveUpdatedComponent(OrigLoc - UpdatedComponent->GetWorldLocation(), NewRotation, false, nullptr);
 	}
 
 	if (bHorizontalMove)

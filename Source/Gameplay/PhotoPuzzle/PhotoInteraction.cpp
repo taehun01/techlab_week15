@@ -299,7 +299,7 @@ APhotoPickupActor::APhotoPickupActor()
 {
 	Box = CreateDefaultSubobject<UBoxComponent>("PhotoPickupBox");
 	SetRootComponent(Box);
-	Box->BoxExtent = FVector(24.0f, 20.0f, 7.0f);
+	Box->BoxExtent = FVector(28.0f, 24.0f, 12.0f);
 	Box->SetMobility(EComponentMobility::Movable);
 	Box->SetCollisionProfileName(FName("BlockAllDynamic"));
 
@@ -324,6 +324,7 @@ APhotoPickupActor::APhotoPickupActor()
 	Interactable->Kind = EInteractableKind::PhotoPickup;
 	Interactable->DisplayName = PhotoTitle;
 	Interactable->ActionLabel = "Pick up";
+	Interactable->MaxInteractDistance = 320.0f;
 }
 
 void APhotoPickupActor::PostConstruct()

@@ -9,13 +9,16 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/PawnMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Render/Material.h"
 #include "Render/SceneRenderData.h"
 #include "Render/SceneViewTargets.h"
 #include "Render/Mesh.h"
+#include "Render/GeometryGenerator.h"
 #include "Serialization/StructuredArchive.h"
 
 #include <algorithm>
@@ -25,6 +28,8 @@ namespace
 	constexpr float ApproachDuration = 1.0f;
 	constexpr float ExpansionDuration = 1.0f;
 	constexpr float FramingDistance = 105.0f;
+	constexpr float PortalInteractDistance = 260.0f;
+	bool GArrivedByPortalActor = false;
 
 	// 접근 경로는 스윕으로, 제자리의 도착 공간은 겹침 검사로 확인한다.
 	bool IsPawnPathBlocked(const APawn& Pawn, const FVector& Start, const FTransform& Goal)
@@ -78,10 +83,112 @@ APortalActor::APortalActor()
 	Frame->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("PortalCabinet"));
 	Frame->SetCollisionProfileName(FName("NoCollision"));
 	Frame->bGenerateOverlapEvents = false;
+
+	// 팀 공용 텔레포터 FBX 본체: 원형 스크린(K_Static, 중심 (-37, 0, 158.08), 반경 26.3)을 PortalRoot 원점에 정렬한다.
+	TeleporterMesh = CreateDefaultSubobject<UStaticMeshComponent>("TeleporterMesh");
+	TeleporterMesh->SetupAttachment(Root);
+	TeleporterMesh->SetRelativeLocation(FVector(36.2f, 0.0f, -158.08f));
+	TeleporterMesh->SetCollisionProfileName(FName("NoCollision"));
+	TeleporterMesh->bGenerateOverlapEvents = false;
+	ApplyFrameStyle();
 }
 
 // 액터가 제거되면 보조 뷰의 GPU 자원도 해제한다.
 APortalActor::~APortalActor() = default;
+
+void APortalActor::PostConstruct()
+{
+	Super::PostConstruct();
+	ApplyFrameStyle();
+}
+
+void APortalActor::BeginPlay()
+{
+	Super::BeginPlay();
+	ActivePowerSources.Reset();
+	ApplyFrameStyle();
+}
+
+bool APortalActor::ConsumeArrivedByPortal()
+{
+	const bool bResult = GArrivedByPortalActor;
+	GArrivedByPortalActor = false;
+	return bResult;
+}
+
+bool APortalActor::IsPowered() const
+{
+	return !bRequiresPower || ActivePowerSources.Num() >= std::max(1, RequiredPowerSources);
+}
+
+void APortalActor::SetPowerSourceState(const FString& SourceName, bool bPowered)
+{
+	const int32 Index = ActivePowerSources.Find(SourceName);
+	if (bPowered && Index == INDEX_NONE)
+		ActivePowerSources.Add(SourceName);
+	else if (!bPowered && Index != INDEX_NONE)
+		ActivePowerSources.RemoveAt(Index);
+}
+
+const UStaticMeshComponent* APortalActor::GetVisualFrame() const
+{
+	if (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh())
+		return TeleporterMesh;
+	return Frame;
+}
+
+bool APortalActor::IsVisualShown(bool bGameView) const
+{
+	const UStaticMeshComponent* Visual = GetVisualFrame();
+	return Visual && Visual->IsRegistered() && Visual->IsShown(bGameView);
+}
+
+float APortalActor::GetWindowRadius() const
+{
+	if (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh())
+		return 26.35f;
+	return FGeometryGenerator::PortalOpeningRadius + 0.55f;
+}
+
+void APortalActor::ApplyFrameStyle()
+{
+	UStaticMesh* FbxMesh = bUseTeleporterMesh
+		? UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Teleporter/Teleporter_Static.fbx.bin")
+		: nullptr;
+	const bool bShowFbx = FbxMesh != nullptr;
+	if (TeleporterMesh)
+	{
+		if (TeleporterMesh->GetStaticMesh() != FbxMesh)
+			TeleporterMesh->SetStaticMesh(FbxMesh);
+		TeleporterMesh->SetVisibility(bShowFbx);
+	}
+	if (Frame)
+		Frame->SetVisibility(!bShowFbx);
+
+	if (!bGrayscaleFrame)
+		return;
+	auto ApplyGray = [](UStaticMeshComponent* Comp)
+	{
+		if (!Comp)
+			return;
+		const int32 NumMats = Comp->GetNumMaterials();
+		for (int32 Slot = 0; Slot < NumMats; ++Slot)
+		{
+			if (UMaterial* Src = Comp->GetMaterial(Slot))
+			{
+				if (Src->RenderStyle != EMaterialRenderStyle::Grayscale)
+				{
+					UMaterial* Gray = UMaterial::CreateInstance(Src);
+					Gray->RenderStyle = EMaterialRenderStyle::Grayscale;
+					Gray->SyncLegacyStates();
+					Comp->SetMaterial(Slot, Gray);
+				}
+			}
+		}
+	};
+	ApplyGray(Frame);
+	ApplyGray(TeleporterMesh);
+}
 
 void APortalActor::EndPlay()
 {
@@ -96,7 +203,7 @@ void APortalActor::EndPlay()
 
 const UStaticMeshComponent* APortalActor::GetPhotoCutSource() const
 {
-	return bPhotoCut ? CutFrame : Frame;
+	return bPhotoCut ? CutFrame : GetVisualFrame();
 }
 
 UStaticMeshComponent* APortalActor::StagePhotoCut(UStaticMesh& Mesh)
@@ -131,7 +238,7 @@ UStaticMeshComponent* APortalActor::StagePhotoCut(UStaticMesh& Mesh)
 
 void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh)
 {
-	UStaticMeshComponent* Source = bPhotoCut ? CutFrame : Frame;
+	UStaticMeshComponent* Source = bPhotoCut ? CutFrame : (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh() ? TeleporterMesh : Frame);
 	auto Previous = MakeUnique<FPhotoCutState>();
 	Previous->Component = Source;
 	Previous->Mesh = std::move(CutFrameMesh);
@@ -193,6 +300,42 @@ void APortalActor::Serialize(FStructuredArchive::FRecord Record)
 		Frame->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("PortalCabinet"));
 }
 
+APortalActor* APortalActor::FindNearbyPortal(APlayerController& Controller)
+{
+	UWorld* World = Controller.GetWorld();
+	APawn* Pawn = Controller.GetPawn();
+	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
+	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
+	if (!Level || !Root || !World->IsGameWorld() || !World->HasBegunPlay() || World->IsPaused() ||
+	    Controller.IsMoveInputIgnored() || Controller.IsPortalTransitionActive())
+		return nullptr;
+
+	FMinimalViewInfo PlayerView;
+	Pawn->CalcCamera(0.0f, PlayerView);
+	if (PlayerView.bIsOrthogonal)
+		return nullptr;
+
+	float ClosestDistanceSquared = PortalInteractDistance * PortalInteractDistance;
+	APortalActor* ClosestPortal = nullptr;
+	for (AActor* Actor : Level->GetActors())
+	{
+		APortalActor* Portal = Cast<APortalActor>(Actor);
+		if (!Portal || Portal->bPhotoCut || World->IsPendingDestroy(Portal) || !Portal->IsVisualShown(true))
+			continue;
+		const FVector ToPortal = Portal->Frame->GetWorldLocation() - PlayerView.Location;
+		const float DistanceSquared = ToPortal.SizeSquared();
+		if (DistanceSquared >= ClosestDistanceSquared)
+			continue;
+		const UCameraComponent* Camera = Portal->FindDestinationCamera();
+		if (Camera && Camera->IsRegistered())
+		{
+			ClosestPortal = Portal;
+			ClosestDistanceSquared = DistanceSquared;
+		}
+	}
+	return ClosestPortal;
+}
+
 // 플레이어 가까이에서 쓸 수 있는 포탈의 전환을 시작한다.
 bool APortalActor::TryTeleportPlayer(APlayerController& Controller)
 {
@@ -211,14 +354,13 @@ bool APortalActor::TryTeleportPlayer(APlayerController& Controller)
 	Pawn->CalcCamera(0.0f, PlayerView);
 	if (PlayerView.bIsOrthogonal)
 		return false;
-	constexpr float InteractionDistance = 220.0f;
-	float ClosestDistanceSquared = InteractionDistance * InteractionDistance;
+	float ClosestDistanceSquared = PortalInteractDistance * PortalInteractDistance;
 	APortalActor* ClosestPortal = nullptr;
 	const UCameraComponent* DestinationCamera = nullptr;
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || !Portal->IsOperational() || World->IsPendingDestroy(Portal) || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(true))
+		if (!Portal || !Portal->IsOperational() || World->IsPendingDestroy(Portal) || !Portal->IsVisualShown(true))
 			continue;
 		const FVector ToPortal = Portal->Frame->GetWorldLocation() - PlayerView.Location;
 		const float DistanceSquared = ToPortal.SizeSquared();
@@ -267,8 +409,9 @@ bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalVi
 	ApproachView = FTransform(FacingRotation, EntryCenter + EntryNormal * (EntrySide * FramingDistance));
 	CrossingView = FTransform(FacingRotation, CrossingLocation);
 
+	const bool bCrossMap = !NextMapPath.empty();
 	FTransform ExitPawnPose = GetPawnPose(GetExitView(Exit));
-	if (ApproachDistance > ClosestApproach && IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose))
+	if (!bCrossMap && ApproachDistance > ClosestApproach && IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose))
 	{
 		// 기울어진 출구 뒤에서 캡슐이 바닥에 닿으면 창 면에 더 가까운 시점을 쓴다.
 		CrossingView.Location = EntryCenter + EntryNormal * (EntrySide * ClosestApproach);
@@ -276,7 +419,7 @@ bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalVi
 	}
 	const FTransform ApproachPawnPose = GetPawnPose(ApproachView);
 	if (IsPawnPathBlocked(Pawn, Root.GetWorldLocation(), ApproachPawnPose) ||
-	    IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose))
+	    (!bCrossMap && IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose)))
 		return false;
 
 	TransitionElapsed = 0.0f;
@@ -292,12 +435,22 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	APawn* Pawn = Controller.GetPawn();
 	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
 	const UCameraComponent* Exit = FindDestinationCamera();
-	if (!IsOperational() || !Root || !Exit || !Exit->IsRegistered() || !Frame->IsRegistered() ||
-	    !Frame->IsShown(true) || GetWorld()->IsPendingDestroy(this))
+	if (!IsOperational() || !Root || !Exit || !Exit->IsRegistered() || !IsVisualShown(true) || GetWorld()->IsPendingDestroy(this))
 		return false;
 
 	constexpr float TotalDuration = ApproachDuration + ExpansionDuration;
 	const bool bCrossing = TransitionElapsed >= TotalDuration;
+	if (bCrossing && !NextMapPath.empty())
+	{
+		StopPawnMovement(*Pawn);
+		if (GEngine)
+		{
+			GArrivedByPortalActor = true;
+			KRS_LOG(Info, "[Portal] Expanding window complete -> traveling to {}", NextMapPath);
+			GEngine->SetClientTravel(GetWorld(), FURL(NextMapPath));
+		}
+		return false;
+	}
 	// 프레임 간격이 길어도 창 크기의 시작 프레임과 화면을 덮은 마지막 프레임을 그린다.
 	const float PhaseEnd = TransitionElapsed < ApproachDuration ? ApproachDuration : TotalDuration;
 	TransitionElapsed = FMath::Clamp(TransitionElapsed + DeltaTime, 0.0f, PhaseEnd);
