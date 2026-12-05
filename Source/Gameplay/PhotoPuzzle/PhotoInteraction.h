@@ -108,9 +108,12 @@ class APhotoPuzzleBattery : public AActor
 
 public:
 	APhotoPuzzleBattery();
+	void BeginPlay() override;
 
 	UBoxComponent* GetBox() const { return Box; }
 	UInteractableComponent* GetInteractable() const { return Interactable; }
+	void SetGrayscale();
+	bool IsGrayscale() const { return bGrayscale; }
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = true;
@@ -122,6 +125,7 @@ private:
 	UStaticMeshComponent* TerminalMesh = nullptr;
 	UStaticMeshComponent* TerminalMesh2 = nullptr;
 	UInteractableComponent* Interactable = nullptr;
+	bool bGrayscale = false;
 };
 
 struct FPreCapturedPhoto;
@@ -158,6 +162,19 @@ public:
 	bool bCaptureFromScene = false;
 
 	UPROPERTY(EditAnywhere)
+	bool bCaptureGrayscale = false;
+
+	UPROPERTY(EditAnywhere)
+	bool bPhotoCaptureTarget = false;
+
+	// A captured copy of this pickup gives the player the photo that contains it.
+	UPROPERTY(EditAnywhere)
+	bool bRepeatContainingPhoto = false;
+
+	UPROPERTY(EditAnywhere)
+	bool bRequireUprightPlacement = false;
+
+	UPROPERTY(EditAnywhere)
 	FVector CaptureLocation = FVector(0.0f, 0.0f, 0.0f);
 
 	UPROPERTY(EditAnywhere)
@@ -172,7 +189,8 @@ public:
 	bool CaptureFromWorld();
 	void TickPendingCapture();
 	bool HasCapturedPhotoData() const { return PreCaptured != nullptr; }
-	const FPreCapturedPhoto* GetPreCapturedPhoto() const { return PreCaptured.get(); }
+	const TSharedPtr<const FPreCapturedPhoto>& GetPreCapturedPhoto() const { return PreCaptured; }
+	void SetPreCapturedPhoto(TSharedPtr<const FPreCapturedPhoto> Data);
 
 	void SetPhotoAssetPath(const FString& InPath);
 	void RefreshPhotoVisual();
@@ -195,8 +213,9 @@ private:
 	float PhotoAspect = 1.5f;
 	bool bVisualDirty = true;
 	TSharedPtr<UTexture2D> CapturedSceneTexture;
-	TSharedPtr<FPreCapturedPhoto> PreCaptured;
+	TSharedPtr<const FPreCapturedPhoto> PreCaptured;
 	int32 PendingCaptureFrames = 0;
+	bool bCapturingFromScene = false;
 	bool bPickedUp = false;
 };
 

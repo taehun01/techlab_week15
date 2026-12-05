@@ -17,6 +17,7 @@ class FTexture2D;
 struct FSceneViewTargets;
 struct FLightSceneInfo;
 class UDecalComponent;
+enum class EPortalWindowStyle : uint32;
 
 // 에디터는 실행할 작업만 제공한다. 패스 생성과 순서는 FSceneRenderer가 결정한다.
 struct FSceneOverlayCallbacks
@@ -94,6 +95,8 @@ public:
 
 private:
 	void PreparePortalWindows(FRenderer* Renderer, const FSceneRenderOptions& Options);
+	static TUniquePtr<FSceneViewTargets> CaptureMapArrival(FRenderer* Renderer, const FSceneView& MainView,
+	    const FSceneRenderOptions& Options, const FString& MapPath, const FVector& LocalCameraOffset, uint32 Width, uint32 Height);
 
 	bool AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Renderer, FSceneViewTargets& Targets,
 	                   const FSceneRenderOptions& Options, const FScenePassCallbacks& Callbacks);
@@ -160,6 +163,7 @@ private:
 		FMatrix LocalToClip;
 		float Expansion;
 		float Radius;
+		EPortalWindowStyle Style;
 	};
 	TArray<FPortalWindowDraw> PortalWindows;
 };

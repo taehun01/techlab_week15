@@ -69,6 +69,9 @@ public:
 	UPROPERTY(EditAnywhere)
 	bool bGrayscaleFrame = false;
 
+	UPROPERTY(EditAnywhere)
+	bool bShowLockScreen = false;
+
 private:
 	friend class FSceneRenderer;
 	friend class APlayerController;
@@ -90,6 +93,7 @@ private:
 	UStaticMeshComponent* TeleporterMesh = nullptr;
 	TUniquePtr<FSceneViewTargets> CaptureTargets;
 	TUniquePtr<FSceneRenderData> CaptureRenderData;
+	bool bArrivalPreviewAttempted = false;
 	FTransform StartView;
 	FTransform ApproachView;
 	FTransform CrossingView;

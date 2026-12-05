@@ -423,6 +423,11 @@ bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalVi
 		return false;
 
 	TransitionElapsed = 0.0f;
+	if (bShowLockScreen)
+	{
+		CaptureTargets.reset();
+		bArrivalPreviewAttempted = false;
+	}
 	Controller.StopFollowingPath();
 	StopPawnMovement(Pawn);
 	Controller.ActivePortal = this;

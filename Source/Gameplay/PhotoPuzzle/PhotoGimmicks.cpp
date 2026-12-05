@@ -168,8 +168,31 @@ APhotoPowerPad::APhotoPowerPad()
 void APhotoPowerPad::BeginPlay()
 {
 	Super::BeginPlay();
-	bIsPowered = false;
-	bStateInitialized = false;
+	if (const UMaterial* Material = RimMesh->GetMaterial(0))
+	{
+		RimMaterial = UMaterial::CreateInstance(Material);
+		RimMesh->SetMaterial(0, RimMaterial);
+	}
+	DetectedBatteryCount = 0;
+	if (RequiredBatteryCount > 1)
+	{
+		InactiveIndicatorMaterial = MakeGimmickMat(FVector4(0.22f, 0.14f, 0.12f, 1.0f), EMaterialShadingModel::Unlit);
+		ActiveIndicatorMaterial = MakeGimmickMat(FVector4(0.32f, 1.0f, 0.60f, 1.0f), EMaterialShadingModel::Unlit);
+		UStaticMesh* Cylinder = UAssetManager::GetAssetByPath<UStaticMesh>("Cylinder");
+		const float DiscScale = std::min(0.105f, 0.39f / RequiredBatteryCount);
+		for (int32 Index = 0; Index < RequiredBatteryCount; ++Index)
+		{
+			auto* Indicator = Cast<UStaticMeshComponent>(AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+			const float Y = 100.0f * ((Index + 0.5f) / RequiredBatteryCount - 0.5f);
+			Indicator->SetRelativeLocation(FVector(73.0f, Y, -1.0f));
+			Indicator->SetRelativeScale3D(FVector(DiscScale, DiscScale, 0.06f));
+			Indicator->SetStaticMesh(Cylinder);
+			Indicator->SetCollisionProfileName(FName("NoCollision"));
+			Indicator->SetMaterial(0, InactiveIndicatorMaterial);
+			Indicator->RegisterComponent();
+			ChargeIndicators.Add(Indicator);
+		}
+	}
 	ApplyPowerState(false);
 }
 
@@ -188,7 +211,8 @@ void APhotoPowerPad::Tick(float DeltaTime)
 		return;
 
 	const FVector PadPos = PadBox->GetWorldLocation();
-	bool bBatteryFound = false;
+	const int32 Required = std::max(1, RequiredBatteryCount);
+	int32 BatteryCount = 0;
 	for (ULevel* Level : World->GetLevels())
 	{
 		for (AActor* Actor : Level->GetActors())
@@ -203,19 +227,24 @@ void APhotoPowerPad::Tick(float DeltaTime)
 			const float Dz = BatPos.Z - PadPos.Z;
 			if (DistXY <= DetectionRadius && Dz >= -12.0f && Dz <= DetectionHeight)
 			{
-				bBatteryFound = true;
-				break;
+				++BatteryCount;
+				if (BatteryCount == Required)
+					break;
 			}
 		}
-		if (bBatteryFound)
+		if (BatteryCount == Required)
 			break;
 	}
 
-	if (!bStateInitialized || bBatteryFound != bIsPowered)
+	if (BatteryCount != DetectedBatteryCount)
 	{
-		bStateInitialized = true;
-		ApplyPowerState(bBatteryFound);
+		DetectedBatteryCount = BatteryCount;
+		for (int32 Index = 0; Index < ChargeIndicators.Num(); ++Index)
+			ChargeIndicators[Index]->SetMaterial(0, Index < BatteryCount ? ActiveIndicatorMaterial : InactiveIndicatorMaterial);
 	}
+	const bool bPowered = BatteryCount == Required;
+	if (bPowered != bIsPowered)
+		ApplyPowerState(bPowered);
 }
 
 void APhotoPowerPad::ApplyPowerState(bool bNewPowered)

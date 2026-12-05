@@ -59,5 +59,6 @@ namespace PhotoBackdropCapture
 		const FPhotoFrame& CropFrame,
 		const TArray<TWeakObjectPtr<AActor>>& RawForegroundActors,
 		const TSharedPtr<UTexture2D>& PrimaryTexture,
-		const FSceneRenderOptions* BaseRenderOptions = nullptr);
+		const FSceneRenderOptions* BaseRenderOptions = nullptr,
+		bool bGrayscale = false);
 }

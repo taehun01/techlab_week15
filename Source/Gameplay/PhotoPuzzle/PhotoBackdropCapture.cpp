@@ -181,7 +181,8 @@ TSharedPtr<UTexture2D> CaptureOffscreenBackdrop(
 	const FPhotoFrame& CropFrame,
 	const TArray<TWeakObjectPtr<AActor>>& RawForegroundActors,
 	const TSharedPtr<UTexture2D>& PrimaryTexture,
-	const FSceneRenderOptions* BaseRenderOptions)
+	const FSceneRenderOptions* BaseRenderOptions,
+	bool bGrayscale)
 {
 	return ResolveBackdropWithHiddenForeground(&World, RawForegroundActors, PrimaryTexture,
 		[&]() -> TSharedPtr<UTexture2D>
@@ -225,7 +226,7 @@ TSharedPtr<UTexture2D> CaptureOffscreenBackdrop(
 			if (!SceneRenderer.Render(Renderer, TempTargets, Options))
 				return nullptr;
 
-			UTexture2D* BackdropRaw = FPhotoCapture::CreateCroppedTexture(TempTargets.GetFrontSceneColor(), CropFrame);
+			UTexture2D* BackdropRaw = FPhotoCapture::CreateCroppedTexture(TempTargets.GetFrontSceneColor(), CropFrame, bGrayscale);
 			return TSharedPtr<UTexture2D>(BackdropRaw);
 		});
 }

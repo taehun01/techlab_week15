@@ -63,7 +63,7 @@ namespace
 	}
 
 	bool ReadbackTextureRegion(FTexture2D* Source, const FPhotoFrame& Frame, std::vector<uint8>& OutPixels,
-		bool bConvertToBgra, bool bForceOpaqueAlpha)
+		bool bConvertToBgra, bool bForceOpaqueAlpha, bool bGrayscale = false)
 	{
 		if (!Source || !Source->GetRawPtr() || Source->GetFormat() != DXGI_FORMAT_R8G8B8A8_UNORM)
 			return false;
@@ -111,10 +111,16 @@ namespace
 			memcpy(Row, static_cast<const uint8*>(Mapped.pData) + static_cast<size_t>(Y) * Mapped.RowPitch, Stride);
 			for (uint32 X = 0; X < Frame.Width; ++X)
 			{
+				uint8* Pixel = Row + X * 4;
+				if (bGrayscale)
+				{
+					const uint8 Gray = (54u * Pixel[0] + 183u * Pixel[1] + 19u * Pixel[2] + 128u) / 256u;
+					Pixel[0] = Pixel[1] = Pixel[2] = Gray;
+				}
 				if (bConvertToBgra)
-					std::swap(Row[X * 4], Row[X * 4 + 2]);
+					std::swap(Pixel[0], Pixel[2]);
 				if (bForceOpaqueAlpha)
-					Row[X * 4 + 3] = 255;
+					Pixel[3] = 255;
 			}
 		}
 		Context->Unmap(Staging.Get(), 0);
@@ -157,10 +163,10 @@ void FPhotoCapture::Request(float FrameHeightFraction, float FrameAspect, FOnPho
 	OnPhotoReady = std::move(OnReady);
 }
 
-UTexture2D* FPhotoCapture::CreateCroppedTexture(FTexture2D* Source, const FPhotoFrame& Frame)
+UTexture2D* FPhotoCapture::CreateCroppedTexture(FTexture2D* Source, const FPhotoFrame& Frame, bool bGrayscale)
 {
 	std::vector<uint8> Pixels;
-	if (!ReadbackTextureRegion(Source, Frame, Pixels, false, true))
+	if (!ReadbackTextureRegion(Source, Frame, Pixels, false, true, bGrayscale))
 		return nullptr;
 
 	FRenderDevice* RenderDevice = FRenderDevice::Get();
@@ -189,6 +195,11 @@ UTexture2D* FPhotoCapture::CreateCroppedTexture(FTexture2D* Source, const FPhoto
 
 void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& View)
 {
+	ExecutePending(FinalColor, View, false);
+}
+
+void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& View, bool bGrayscale)
+{
 	if (!bPending) return;
 	bPending = false;
 	FOnPhotoReady OnReady = std::move(OnPhotoReady);
@@ -201,7 +212,7 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& Vie
 
 	if (OnReady)
 	{
-		UTexture2D* Texture = CreateCroppedTexture(FinalColor, Frame);
+		UTexture2D* Texture = CreateCroppedTexture(FinalColor, Frame, bGrayscale);
 		if (!Texture)
 			return Fail();
 		OnReady(Texture, View, Frame);
@@ -210,7 +221,7 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& Vie
 
 	std::vector<uint8> Pixels;
 	// The preview uses RGBA. WIC needs BGRA for the original file capture.
-	if (!ReadbackTextureRegion(FinalColor, Frame, Pixels, true, true))
+	if (!ReadbackTextureRegion(FinalColor, Frame, Pixels, true, true, bGrayscale))
 		return Fail();
 
 	// PNG 압축은 수십 ms가 걸려서, 게임이 멈추지 않게 다른 스레드에서 쓴다

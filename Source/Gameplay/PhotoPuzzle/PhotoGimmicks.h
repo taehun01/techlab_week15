@@ -76,7 +76,7 @@ private:
 };
 
 // 전원 패드 액터 (s01710.jpg, 06210.jpg, 10290.jpg)
-//   위에 배터리(원본·사진 복제본 모두)가 올라가면 연결된 텔레포터·전원 문·TV에 전원을 공급한다
+//   설정한 수만큼 배터리(원본·사진 복제본)가 올라가면 연결된 텔레포터·전원 문·TV에 전원을 공급한다
 UCLASS()
 class APhotoPowerPad : public AActor
 {
@@ -90,6 +90,9 @@ public:
 
 	UPROPERTY(EditAnywhere)
 	TArray<FString> PoweredTargetNames;
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 1))
+	int32 RequiredBatteryCount = 1;
 
 	UPROPERTY(EditAnywhere)
 	float DetectionRadius = 72.0f;
@@ -110,8 +113,11 @@ private:
 	UStaticMeshComponent* BaseMesh = nullptr;
 	UStaticMeshComponent* RimMesh = nullptr;
 	UMaterial* RimMaterial = nullptr;
+	TArray<UStaticMeshComponent*> ChargeIndicators;
+	UMaterial* InactiveIndicatorMaterial = nullptr;
+	UMaterial* ActiveIndicatorMaterial = nullptr;
+	int32 DetectedBatteryCount = 0;
 	bool bIsPowered = false;
-	bool bStateInitialized = false;
 };
 
 // 전원 연동 개폐 문 (09630.jpg)

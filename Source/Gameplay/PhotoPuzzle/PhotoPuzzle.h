@@ -10,6 +10,9 @@
 #include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
 
+#include <memory>
+#include <optional>
+
 #include "PhotoPuzzle.generated.h"
 
 class APhotoPickupActor;
@@ -31,6 +34,7 @@ class UPauseMenuWidget;
 class APortalActor;
 class UPhotoCuttableComponent;
 struct FPhotoFrame;
+struct FPreCapturedPhoto;
 struct FSceneView;
 struct FMeshCutSolid;
 
@@ -47,7 +51,8 @@ enum class ECapturedActorKind : uint8
 	Battery,
 	PowerPad,
 	TV,
-	Portal
+	Portal,
+	PhotoPickup
 };
 
 struct FPhotoCapturedActor
@@ -61,11 +66,21 @@ struct FPhotoCapturedActor
 	bool bPhotoCaptureTarget = true;
 	bool bUseModernTV = false;
 	bool bRequiresPower = true;
+	FString SourcePowerTargetName;
 	TArray<FString> PoweredTargetNames;
+	int32 RequiredBatteryCount = 1;
+	float BatteryDetectionRadius = 72.0f;
+	float BatteryDetectionHeight = 85.0f;
+	bool bGrayscaleBattery = false;
 	FName DestinationCameraName;
 	FString NextMapPath;
 	int32 RequiredPowerSources = 1;
 	bool bGrayscaleFrame = false;
+	bool bShowLockScreen = false;
+	FString PickupPhotoTitle;
+	FString PickupPhotoAssetPath;
+	TSharedPtr<const FPreCapturedPhoto> PickupPhoto;
+	bool bRepeatContainingPhoto = false;
 };
 
 struct FHeldPhotoSlot
@@ -78,7 +93,9 @@ struct FHeldPhotoSlot
 	FStaticMeshData BackdropMesh;
 	TSharedPtr<UTexture2D> Texture;
 	TSharedPtr<UTexture2D> BackdropTexture;
+	TSharedPtr<const FPreCapturedPhoto> SourceCapture;
 	FString PhotoAssetPath; // .kphoto 에셋에서 온 사진이면 그 경로
+	std::optional<float> RequiredPlacementRoll;
 	float Aspect = 1.5f;
 	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
 };
@@ -359,6 +376,7 @@ private:
 	void ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
+	bool IsPhotoPlacementRollAligned() const;
 	void PlacePhoto();
 	bool FindCutTargets(TArray<UPhotoCuttableComponent*>& OutTargets, FString* OutFailedAsset = nullptr,
 		FString* OutFailureReason = nullptr) const;
