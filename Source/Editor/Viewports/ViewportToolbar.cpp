@@ -582,8 +582,21 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
 		Spawn("Photo Capture Camera", PhotoCamClass);
 	if (UClass* PhotoPickupClass = FindClass("APhotoPickupActor"))
 		Spawn("Photo Pickup", PhotoPickupClass);
-	if (UClass* PhotoPlatformClass = FindClass("APhotoPuzzlePlatform"))
-		Spawn("Photo Puzzle Platform", PhotoPlatformClass);
+	if (UClass* PhotoCuttableClass = FindClass("UPhotoCuttableComponent"))
+	{
+		if (ImGui::MenuItem("Photo Cuttable Mesh"))
+		{
+			AActor* Actor = World->SpawnActor(AStaticMeshActor::StaticClass());
+			if (Actor)
+			{
+				if (USceneComponent* Root = Actor->GetRootComponent())
+					Root->SetRelativeLocation(Client.GetViewLocation() + Client.GetViewForward() * 500.0f);
+				Actor->AddComponent(PhotoCuttableClass, NAME_None, true);
+				if (OnActorSpawned)
+					OnActorSpawned(Actor);
+			}
+		}
+	}
 
 	ImGui::EndDisabled();
 	if (World)

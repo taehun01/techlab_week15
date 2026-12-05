@@ -31,7 +31,7 @@ struct FPhotoPuzzlePiece
 	EComponentMobility Mobility = EComponentMobility::Static;
 	FMatrix CapturedMeshInPhoto;
 	int32 CutMaterialSlot = INDEX_NONE;
-	// Preserve the source marker for Lua when the piece is placed.
+	// Preserve the source capture flag when the piece is placed.
 	bool bPhotoCaptureTarget = true;
 	// Optional fallback source mesh path (e.g. "Cube") for external/AI-generated .kphoto assets without Solid.
 	FString SourceMeshPath;

@@ -4,7 +4,6 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
-#include "Physics/BodyInstance.h"
 #include "Math/Frustum.h"
 #include "Render/Material.h"
 #include "Render/StaticMeshData.h"
@@ -19,7 +18,6 @@
 class APhotoPickupActor;
 class APerspectivePhotoActor;
 class UBoxComponent;
-struct FBodyInstance;
 class UCameraComponent;
 class UCameraModifier_Photo;
 class UInteractableComponent;
@@ -33,9 +31,8 @@ class UTextBlock;
 class UTexture2D;
 class UUserWidget;
 class UPauseMenuWidget;
-class APhotoPuzzlePlatform;
 class APortalActor;
-struct FLuaScriptInstance;
+class UPhotoCuttableComponent;
 struct FPhotoFrame;
 struct FPreCapturedPhoto;
 struct FSceneView;
@@ -142,7 +139,7 @@ struct FRewindPhotoEvent
 	EPhotoRewindAction Action = EPhotoRewindAction::None;
 	TUniquePtr<FRewindSample> BeforeAction;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
-	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
+	TArray<TWeakObjectPtr<UPhotoCuttableComponent>> CutTargets;
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
 	TWeakObjectPtr<APerspectivePhotoActor> MaterializedPerspective; // 원근 정렬로 실체화된 퍼즐 액터. 되감기 때 조각으로 복원한다
@@ -379,10 +376,10 @@ private:
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	bool IsPhotoPlacementRollAligned() const;
 	void PlacePhoto();
-	bool FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets, FString* OutFailedAsset = nullptr,
+	bool FindCutTargets(TArray<UPhotoCuttableComponent*>& OutTargets, FString* OutFailedAsset = nullptr,
 		FString* OutFailureReason = nullptr) const;
 	bool FindCutTargetsForVolume(const FFrustumPlanes& Volume, const APerspectivePhotoActor* ExcludedOwner,
-		TArray<APhotoPuzzlePlatform*>& OutTargets, FString* OutFailedAsset = nullptr,
+		TArray<UPhotoCuttableComponent*>& OutTargets, FString* OutFailedAsset = nullptr,
 		FString* OutFailureReason = nullptr) const;
 	void UpdatePerspectivePuzzles(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void MaterializePerspectivePhoto(APerspectivePhotoActor& Puzzle);
@@ -390,7 +387,6 @@ private:
 
 	struct FPendingCapture;
 	TUniquePtr<FPendingCapture> PendingCapture;
-	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
 	FFrustumPlanes VolumeInPhoto{};
 	FMatrix PhotoToClip;
 	FStaticMeshData PhotoBackdropMesh;
@@ -405,7 +401,7 @@ private:
 	void CaptureInteractables(TArray<FRewindInteractableState>& OutStates) const;
 	void SetAllInteractablesRewindSuspended(bool bSuspended);
 	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
-		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {},
+		TArray<TWeakObjectPtr<UPhotoCuttableComponent>> CutTargets = {},
 		APhotoPickupActor* PickedUpPhoto = nullptr,
 		APerspectivePhotoActor* MaterializedPerspective = nullptr,
 		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None,
@@ -482,13 +478,13 @@ private:
 	float RewindFadeStrength = 0.0f;
 	struct FRewindBridgePart
 	{
-		TWeakObjectPtr<UBoxComponent> Box;
+		TWeakObjectPtr<UPrimitiveComponent> Component;
 		FVector Location;
 		FRotator Rotation;
 		ECollisionEnabled Collision;
 	};
 	TArray<FRewindBridgePart> RewindBridgeParts;
-	TWeakObjectPtr<UBoxComponent> RewindBridgeTrigger;
+	TWeakObjectPtr<UPrimitiveComponent> RewindBridgeTrigger;
 	FVector RewindBridgeCenter;
 	float RewindBridgeCollapseTime = -1.0f;
 	double RewindFadeStartedAt = 0.0;
@@ -554,76 +550,6 @@ class APhotoPuzzleGameMode : public AGameModeBase
 
 public:
 	APhotoPuzzleGameMode();
-};
-
-UCLASS()
-class APhotoPuzzlePlatform : public AActor
-{
-	GENERATED_BODY()
-
-public:
-	APhotoPuzzlePlatform();
-	~APhotoPuzzlePlatform() override;
-	void BeginPlay() override;
-	void EndPlay() override;
-	UBoxComponent& GetBox() { return *Box; }
-	const UBoxComponent& GetBox() const { return *Box; }
-	const UStaticMeshComponent& GetMesh() const;
-	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform,
-		const FBodyInstance* Settings, const FMeshCutSolid* MovableSolid);
-	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
-		std::shared_ptr<const FMeshCutSolid> Solid, bool bCut, bool bUseBoxPhysics);
-	void UndoPhotoCut();
-	void DiscardOldestPhotoCut();
-	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume, bool* OutSolidInitFailed = nullptr,
-		FString* OutFailureReason = nullptr) const;
-	bool HasDebugPhotoCut() const { return DebugSourceMesh != nullptr; }
-	const FMeshCutSolid* GetPhotoCutSolid() const { return PhotoCutSolid.get(); }
-	bool IsPlacedPhotoPiece() const { return bPlacedPhotoPiece; }
-	void SetPhotoPieceCaptureMetadata(const FPhotoPuzzlePiece& Piece)
-	{
-		bPlacedPhotoPiece = true;
-		bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
-	}
-	bool IsSimulatingPhysics() const;
-
-	UPROPERTY(EditAnywhere)
-	bool bPhotoCaptureTarget = false;
-
-private:
-	UPROPERTY(EditAnywhere)
-	FVector DebugCutHalfExtent = FVector(0, 0, 0);
-
-	UPROPERTY(EditAnywhere)
-	bool bDebugShowCavity = false;
-
-	UStaticMesh* DebugSourceMesh = nullptr;
-	FBodyInstance DebugSourceBoxSettings;
-	bool bDebugBoxUsedDefaultCollision = false;
-	EComponentMobility DebugSourceMeshMobility = EComponentMobility::Movable;
-	TUniquePtr<UMaterial> DebugShellMaterial;
-	TUniquePtr<UMaterial> DebugCutMaterial;
-	TUniquePtr<UStaticMesh> DebugResultMesh;
-
-	struct FPhotoCutState
-	{
-		std::shared_ptr<const FMeshCutSolid> PreviousSolid;
-		TUniquePtr<UStaticMesh> PreviousMesh;
-		UStaticMeshComponent* PreviousComponent = nullptr;
-		FBodyInstance SourceCollision;
-		FBodyInstance BoxCollision;
-		bool bSourceUsedDefaultCollision = false;
-		bool bBoxUsedDefaultCollision = false;
-		bool bSourceVisible = false;
-	};
-	TArray<TUniquePtr<FPhotoCutState>> PhotoCutHistory;
-	std::shared_ptr<const FMeshCutSolid> PhotoCutSolid;
-	TUniquePtr<UStaticMesh> PhotoResultMesh;
-	UStaticMeshComponent* PhotoResultComponent = nullptr;
-	bool bPlacedPhotoPiece = false;
-
-	UBoxComponent* Box = nullptr;
-	UStaticMeshComponent* Mesh = nullptr;
 };
 
 UCLASS()

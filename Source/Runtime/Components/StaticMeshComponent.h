@@ -2,6 +2,7 @@
 
 #include "MeshComponent.h"
 #include "Physics/BodyInstance.h"
+#include "UObject/WeakObjectPtr.h"
 #include "StaticMeshComponent.generated.h"
 
 UCLASS()
@@ -16,6 +17,7 @@ public:
 	virtual void TickComponent(float DeltaTime);
 	virtual void PostEditChangeProperty(const FProperty& Property) override;
 	virtual UBodySetup* GetBodySetup() const override;
+	virtual FBox CalcLocalBounds() const override;
 
 	virtual const FStaticMeshData* GetMeshData() const override { return StaticMesh ? &StaticMesh->GetMeshData() : nullptr; }
 
@@ -24,6 +26,7 @@ public:
 	bool TrySetStaticMeshWithCollision(UStaticMesh* InStaticMesh, const FName& CollisionProfile);
 	bool PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FName& CollisionProfile);
 	bool PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FBodyInstance& Settings);
+	bool PrepareConvexCollision(TArray<TArray<FVector>> Hulls, const FBodyInstance& Settings);
 	UStaticMesh* GetStaticMesh() const { return StaticMesh; }
 	virtual UStaticMesh* GetRenderMesh() const override { return StaticMesh; }
 
@@ -39,8 +42,15 @@ public:
 	bool UsesTriangleMeshCollision() const { return bUseTriangleMeshCollision; }
 	void SetUseTriangleMeshCollision(bool bInUse);
 
+protected:
+	virtual FTransform GetPhysicsBodyTransform() const override;
+	virtual bool BakesScaleIntoBodySetup() const override { return !ConvexCollisionHulls.IsEmpty(); }
+
 private:
 	void RefreshMeshRenderState();
+	void UpdateConvexBodySetup(UBodySetup& Setup) const;
+	bool PrepareDetachedCollision(UStaticMesh* TargetMesh, const FName* ProfileName,
+		const FBodyInstance* Settings, TArray<TArray<FVector>>* Hulls, bool bAllowNoCollision);
 	UPROPERTY(EditAnywhere)
 	UStaticMesh* StaticMesh = nullptr;
 	UPROPERTY(EditAnywhere)
@@ -49,4 +59,6 @@ private:
 	bool bUseTriangleMeshCollision = false;
 	// 조명 Icon Debug arrow용
 	bool bEditorIcon = false;
+	TArray<TArray<FVector>> ConvexCollisionHulls;
+	mutable TWeakObjectPtr<UBodySetup> ConvexBodySetup;
 };
