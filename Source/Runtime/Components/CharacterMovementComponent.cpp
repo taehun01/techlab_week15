@@ -608,6 +608,43 @@ void UCharacterMovementComponent::SafeMoveWithSlide(const FVector& Delta, const 
 		return;
 	}
 
+	if (bHorizontalMove && IsMovingOnGround() && MaxStepHeight > KINDA_SMALL_NUMBER && !IsWalkable(Hit))
+	{
+		// 수직 계단 턱(<= MaxStepHeight)에 막히면 UE StepUp 패턴(상승 -> 전진 -> 하강 착지)으로 자연스럽게 오른다
+		const FVector OrigLoc = UpdatedComponent->GetWorldLocation();
+		FHitResult UpHit(1.0f);
+		MoveUpdatedComponent(FVector(0.0f, 0.0f, MaxStepHeight), NewRotation, true, &UpHit);
+		const float StepUpDist = UpdatedComponent->GetWorldLocation().Z - OrigLoc.Z;
+		if (StepUpDist > 1.0f)
+		{
+			FVector ForwardDelta = Delta * RemainingTime;
+			const float HorizLen = std::sqrt(ForwardDelta.X * ForwardDelta.X + ForwardDelta.Y * ForwardDelta.Y);
+			const FVector HorizDir = FVector(Delta.X, Delta.Y, 0.0f).GetSafeNormal();
+			if (HorizLen < 1.5f && HorizDir.SizeSquared() > SMALL_NUMBER)
+			{
+				ForwardDelta = HorizDir * 1.5f;
+			}
+
+			FHitResult FwdHit(1.0f);
+			MoveUpdatedComponent(ForwardDelta, NewRotation, true, &FwdHit);
+
+			FHitResult DownHit(1.0f);
+			MoveUpdatedComponent(FVector(0.0f, 0.0f, -(StepUpDist + 2.0f)), NewRotation, true, &DownHit);
+
+			const FVector NewLoc = UpdatedComponent->GetWorldLocation();
+			const float HeightGain = NewLoc.Z - OrigLoc.Z;
+			const float Progress = (NewLoc.X - OrigLoc.X) * HorizDir.X + (NewLoc.Y - OrigLoc.Y) * HorizDir.Y;
+			if (DownHit.bBlockingHit && IsWalkable(DownHit) &&
+			    HeightGain > 0.1f && HeightGain <= MaxStepHeight + 1.0f && Progress > 0.05f)
+			{
+				return;
+			}
+		}
+
+		// 오를 수 없는 벽이면 원래 위치로 복구하고 일반 벽 슬라이드로 진행한다
+		Super::MoveUpdatedComponent(OrigLoc - UpdatedComponent->GetWorldLocation(), NewRotation, false, nullptr);
+	}
+
 	if (bHorizontalMove)
 	{
 		// 급경사의 3D 노멀로 투영하면 수평 입력에도 위쪽 이동이 생길 수 있으므로 노멀의 Z 제거
