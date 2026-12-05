@@ -30,6 +30,7 @@ class UStaticMeshComponent;
 class UTextBlock;
 class UTexture2D;
 class UUserWidget;
+class UPauseMenuWidget;
 class APhotoPuzzlePlatform;
 class APortalActor;
 struct FLuaScriptInstance;
@@ -345,6 +346,8 @@ public:
 	AActor* GetHeldActor() const { return HeldActor.Get(); }
 
 private:
+	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
+	void SetPauseMenuOpen(bool bOpen);
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void FinishPhotoCapture();
 	void CreateHeldPhotoCard();
@@ -429,6 +432,7 @@ private:
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
+	UPauseMenuWidget* PauseMenu = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;

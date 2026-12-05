@@ -4,6 +4,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoGimmicks.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
+#include "Gameplay/MainMenu/MainMenu.h"
 
 #include "Asset/AssetManager.h"
 #include "Camera/CameraComponent.h"
@@ -1685,6 +1686,8 @@ void APhotoPuzzlePlayerController::EndPlay()
 	PhotoPolicy.reset();
 	if (PhotoHUD)
 		PhotoHUD->Destroy();
+	if (PauseMenu)
+		PauseMenu->Destroy();
 	HeldActor.Reset();
 	AligningPerspective.Reset();
 	PerspectiveInputCooldown = 0.0f;
@@ -4017,7 +4020,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 
 void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
-	if (IsPortalTransitionActive())
+	if (IsPortalTransitionActive() || PauseMenu) // 메뉴를 닫았을 때 시점이 튀지 않게 쌓지 않는다
 		return;
 	Super::InputAxis(Axis, Delta);
 	if ((Axis == EGameInputAxis::MouseX || Axis == EGameInputAxis::MouseY) && std::abs(Delta) > 0.01f)
@@ -4030,8 +4033,59 @@ void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 	}
 }
 
+void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
+{
+	if (bOpen == (PauseMenu != nullptr))
+		return;
+	FWorldContext* Context = GEngine ? GEngine->GetWorldContextFromWorld(GetWorld()) : nullptr;
+	FGameViewportClient* Viewport = Context ? Context->GameViewport.get() : nullptr;
+
+	if (bOpen)
+	{
+		PauseMenu = NewObject<UPauseMenuWidget>();
+		PauseMenu->SetOwningWorld(GetWorld());
+		PauseMenu->OnResume = [this]() { SetPauseMenuOpen(false); };
+		PauseMenu->OnDestroyed = [this]() { PauseMenu = nullptr; };
+		PauseMenu->AddToViewport(200); // 사진 HUD·자막 위
+		if (!PauseMenu)
+			return;
+		if (!PauseMenu->IsInViewport())
+		{
+			PauseMenu->Destroy();
+			return;
+		}
+		GetWorld()->SetPaused(true);
+		SetShowMouseCursor(true);
+		if (Viewport)
+			Viewport->SetMouseCaptureMode(EMouseCaptureMode::NoCapture); // PIE에서 커서를 풀어 메뉴를 누를 수 있게
+		return;
+	}
+
+	PauseMenu->Destroy(); // OnDestroyed가 PauseMenu를 비운다
+	GetWorld()->SetPaused(false);
+	ClearInputState(); // 메뉴가 떠 있는 동안 누르고 뗀 키가 남지 않게
+	SetShowMouseCursor(false);
+	if (Viewport)
+		Viewport->SetMouseCaptureMode(EMouseCaptureMode::CapturePermanently); // 게임 빌드에서는 무시된다
+}
+
 void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition)
 {
+	if (Key == static_cast<int32>(EKeyCode::Escape))
+	{
+		if (bDown && !IsKeyDown(Key))
+		{
+			if (!PauseMenu)
+				SetPauseMenuOpen(true);
+			else if (!PauseMenu->CloseSubPanel())
+				SetPauseMenuOpen(false);
+		}
+		Super::InputKey(Key, bDown, ViewportPosition);
+		return;
+	}
+	if (PauseMenu) // 메뉴 클릭은 UI가 먼저 가져간다. 나머지 게임 입력은 막는다
+		return;
+
 	const bool bPressed = bDown && !IsKeyDown(Key);
 	const bool bReleased = !bDown && IsKeyDown(Key);
 	Super::InputKey(Key, bDown, ViewportPosition);

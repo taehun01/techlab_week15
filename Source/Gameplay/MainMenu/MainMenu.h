@@ -9,15 +9,17 @@
 
 class UFont;
 class UTexture2D;
+class UWorld;
 
-// 메인화면 오른쪽의 둥근 아이콘 버튼. 원·아이콘·라벨을 직접 그리고, 호버하면 분홍으로 바뀐다.
+// 메뉴 항목 버튼. 기본은 메인화면의 둥근 아이콘 버튼이고, bPlain이면 원 없이 흰 아이콘과 라벨만 그린다(일시 정지 메뉴).
+// 호버하면 분홍으로 바뀐다.
 UCLASS()
 class UMainMenuButton : public UButton
 {
 	GENERATED_BODY()
 
 public:
-	void Setup(const FString& InLabel, const FString& IconPath);
+	void Setup(const FString& InLabel, const FString& IconPath, bool bInPlain = false);
 
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
 	virtual void OnMouseEnter() override { bMenuHovered = true; Super::OnMouseEnter(); }
@@ -28,11 +30,43 @@ private:
 	UTexture2D* Icon = nullptr;
 	UTexture2D* Circle = nullptr;
 	UFont* Font = nullptr;
+	bool bPlain = false;
 	bool bMenuHovered = false;
 };
 
+// 해상도·전체화면·소리를 바꾸는 설정 패널. 메인화면과 일시 정지 메뉴가 같이 쓴다.
+// 패널 상자와 글자는 Paint에서 그리고, ◀ ▶ 버튼과 돌아가기 버튼은 자식 위젯이다. 크기는 GetPanelSize().
+UCLASS()
+class USettingsPanel : public UCanvasPanel
+{
+	GENERATED_BODY()
+
+public:
+	void Init(UWorld* InWorld);
+	static FVector2 GetPanelSize();
+
+	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+
+	// 돌아가기 버튼을 누르면 불린다. 패널을 숨기는 일은 부른 쪽이 한다.
+	std::function<void()> OnClosed;
+
+private:
+	enum class ESetting : uint8 { Resolution, Fullscreen, Volume, Count };
+
+	void AddSettingArrows(ESetting Setting);
+	void ChangeSetting(ESetting Setting, int32 Direction);
+	// 창 크기·전체화면을 지금 창에 적용한다. 에디터 PIE에서는 에디터 창이라 적용하지 않는다.
+	void ApplyWindowSettings() const;
+	bool IsPlayInEditor() const;
+	FString GetSettingValueText(ESetting Setting) const;
+
+	UWorld* World = nullptr;
+	FGameUserSettings UserSettings;
+	UFont* Font = nullptr;
+};
+
 // 메인화면. 왼쪽 뷰파인더 창(정적 스크린샷 + 모서리 브래킷)과 제목은 Paint에서 직접 그리고,
-// 오른쪽 메뉴 버튼과 패널의 돌아가기 버튼만 위젯 트리로 만든다.
+// 오른쪽 메뉴 버튼과 패널만 위젯 트리로 만든다.
 UCLASS()
 class UMainMenuWidget : public UUserWidget
 {
@@ -47,27 +81,46 @@ protected:
 private:
 	enum class EPanel : uint8 { None, Settings, Credits };
 
-	enum class ESetting : uint8 { Resolution, Fullscreen, Volume, Count };
-
 	UMainMenuButton* AddMenuButton(UCanvasPanel* Canvas, const FString& Label, const FString& IconPath, float Y);
-	// 설정 패널 한 줄의 ◀ ▶ 버튼
-	void AddSettingArrows(UCanvasPanel* Canvas, ESetting Setting);
-	void ChangeSetting(ESetting Setting, int32 Direction);
-	// 창 크기·전체화면을 지금 창에 적용한다. 에디터 PIE에서는 에디터 창이라 적용하지 않는다.
-	void ApplyWindowSettings() const;
-	bool IsPlayInEditor() const;
-	FString GetSettingValueText(ESetting Setting) const;
 	void ShowPanel(EPanel InPanel);
-	void PaintPanel(FUIDrawList& DrawList, float Opacity) const;
+	void PaintCredits(FUIDrawList& DrawList, float Opacity) const;
 
 	EPanel Panel = EPanel::None;
-	FGameUserSettings UserSettings;
-	TArray<UButton*> SettingArrows;
 	TArray<UMainMenuButton*> MenuButtons;
-	UMainMenuButton* BackButton = nullptr;
+	UMainMenuButton* BackButton = nullptr; // 크레딧 패널의 돌아가기
+	USettingsPanel* SettingsPanel = nullptr;
 	UTexture2D* WindowTexture = nullptr;
 	UTexture2D* ShotTexture = nullptr;
 	UFont* Font = nullptr;
+};
+
+// 스테이지에서 ESC로 여는 일시 정지 메뉴. 가운데 세로 필름 띠 위에 챕터 제목과 항목을 놓는다.
+// 월드 정지와 커서 처리는 띄우는 컨트롤러가 한다.
+UCLASS()
+class UPauseMenuWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	// 설정 패널이 열려 있으면 닫고 true. 아니면 false (부른 쪽이 메뉴를 닫는다).
+	bool CloseSubPanel();
+
+	// 계속하기 버튼을 누르면 불린다.
+	std::function<void()> OnResume;
+
+protected:
+	virtual void NativeConstruct() override;
+
+private:
+	void ShowSettings(bool bShow);
+
+	FString Title;
+	TArray<UMainMenuButton*> Items;
+	USettingsPanel* SettingsPanel = nullptr;
+	UFont* Font = nullptr;
+	UTexture2D* SprocketTexture = nullptr; // 둥근 필름 구멍 마스크
+	UTexture2D* LensTexture = nullptr;     // 가운데 렌즈 원 마스크
 };
 
 // 메인화면 컨트롤러. 커서를 보이고 메뉴 위젯을 띄운다.
