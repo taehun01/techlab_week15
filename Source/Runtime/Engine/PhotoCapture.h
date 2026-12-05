@@ -31,6 +31,7 @@ public:
 
 	// UI를 그리기 직전에 부른다. View는 FinalColor를 그린 카메라다.
 	void ExecutePending(FTexture2D* FinalColor, const FSceneView& View);
+	void ExecutePending(FTexture2D* FinalColor, const FSceneView& View, bool bGrayscale);
 
 	// 지금까지 파일로 저장을 끝낸 장 수 (저장은 다른 스레드에서 끝난다)
 	static uint32 GetSavedCount() { return SavedCount.load(); }

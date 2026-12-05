@@ -237,6 +237,7 @@ APhotoPuzzleBattery::APhotoPuzzleBattery()
 	Box->BoxExtent = FVector(22.0f, 22.0f, 26.0f);
 	Box->SetMobility(EComponentMobility::Movable);
 	Box->SetCollisionProfileName(FName("PhysicsActor"));
+	Box->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	Box->SetSimulatePhysics(true);
 	Box->SetEnableGravity(true);
 
@@ -293,6 +294,35 @@ APhotoPuzzleBattery::APhotoPuzzleBattery()
 	Interactable->DisplayName = "Battery";
 	Interactable->ActionLabel = "Pick up";
 	Interactable->HoldOffset = FVector(68.0f, 24.0f, -18.0f);
+}
+
+void APhotoPuzzleBattery::BeginPlay()
+{
+	// Older scenes store a collision profile that still blocks the player capsule.
+	Box->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	Super::BeginPlay();
+}
+
+void APhotoPuzzleBattery::SetGrayscale()
+{
+	if (bGrayscale)
+		return;
+
+	bGrayscale = true;
+	for (UStaticMeshComponent* Mesh : {BodyMesh, AccentBandMesh, TerminalMesh, TerminalMesh2})
+	{
+		if (!Mesh)
+			continue;
+		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+		{
+			if (const UMaterial* Material = Mesh->GetMaterial(Slot))
+			{
+				UMaterial* Filtered = UMaterial::CreateInstance(Material);
+				Filtered->RenderStyle = EMaterialRenderStyle::Grayscale;
+				Mesh->SetMaterial(Slot, Filtered);
+			}
+		}
+	}
 }
 
 APhotoPickupActor::APhotoPickupActor()
@@ -373,7 +403,8 @@ void APhotoPickupActor::BeginPlay()
 {
 	Super::BeginPlay();
 	bPickedUp = false;
-	ResetPreCapturedPhoto();
+	if (bCaptureFromScene)
+		ResetPreCapturedPhoto();
 	PendingCaptureFrames = (bCaptureFromScene && PhotoAssetPath.empty()) ? 2 : 0;
 	RefreshPhotoVisual();
 }

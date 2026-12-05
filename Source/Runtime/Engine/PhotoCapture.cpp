@@ -159,6 +159,11 @@ void FPhotoCapture::Request(float FrameHeightFraction, float FrameAspect, FOnPho
 
 void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& View)
 {
+	ExecutePending(FinalColor, View, false);
+}
+
+void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& View, bool bGrayscale)
+{
 	if (!bPending) return;
 	bPending = false;
 	FOnPhotoReady OnReady = std::move(OnPhotoReady);
@@ -172,6 +177,18 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& Vie
 	// The preview uses RGBA. WIC needs BGRA for the original file capture.
 	if (!ReadbackTextureRegion(FinalColor, Frame, Pixels, !OnReady, true))
 		return Fail();
+
+	if (bGrayscale)
+	{
+		for (size_t Index = 0; Index < Pixels.size(); Index += 4)
+		{
+			const uint8 Red = Pixels[Index + (OnReady ? 0 : 2)];
+			const uint8 Green = Pixels[Index + 1];
+			const uint8 Blue = Pixels[Index + (OnReady ? 2 : 0)];
+			const uint8 Gray = (54u * Red + 183u * Green + 19u * Blue + 128u) / 256u;
+			Pixels[Index] = Pixels[Index + 1] = Pixels[Index + 2] = Gray;
+		}
+	}
 
 	if (OnReady)
 	{
