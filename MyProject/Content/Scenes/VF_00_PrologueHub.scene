@@ -2544,9 +2544,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -2648,9 +2648,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -3184,9 +3184,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -3288,9 +3288,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -3835,9 +3835,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -4256,9 +4256,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -7840,9 +7840,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -7915,9 +7915,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -10024,7 +10024,7 @@
               "Properties": {
                 "Transform": {
                   "Location": {
-                    "X": -1270,
+                    "X": -1420,
                     "Y": -1686,
                     "Z": 420
                   },
@@ -10034,7 +10034,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 5,
+                    "X": 2,
                     "Y": 0.28,
                     "Z": 2.8
                   }
@@ -10397,9 +10397,9 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": -1190,
-                    "Y": -1664,
-                    "Z": 556
+                    "X": -1420,
+                    "Y": -1669,
+                    "Z": 554
                   },
                   "Rotation": {
                     "Pitch": 0,
@@ -10407,9 +10407,9 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 1.05,
-                    "Y": 1.1,
-                    "Z": 1.3
+                    "X": 0.69,
+                    "Y": 0.83,
+                    "Z": 1.2
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -10472,9 +10472,9 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": -1340,
-                    "Y": -1664,
-                    "Z": 556
+                    "X": -1063,
+                    "Y": -1670,
+                    "Z": 366
                   },
                   "Rotation": {
                     "Pitch": 0,
@@ -10482,9 +10482,9 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 1.05,
-                    "Y": 0.95,
-                    "Z": 1.15
+                    "X": 0.38,
+                    "Y": 0.55,
+                    "Z": 0.57
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -10632,9 +10632,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -10671,8 +10671,8 @@
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": -1105,
-                    "Y": -1430,
+                    "X": -1140,
+                    "Y": -1530,
                     "Z": 280
                   },
                   "Rotation": {
@@ -10681,9 +10681,9 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 0.85,
-                    "Y": 0.85,
-                    "Z": 0.88
+                    "X": 0.72,
+                    "Y": 0.72,
+                    "Z": 0.68
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -10707,9 +10707,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -10811,9 +10811,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -10918,6 +10918,2667 @@
                       "X": 0.16,
                       "Y": 0.46,
                       "Z": 0.16,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "CornerTer_GardenJamb",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1080,
+                    "Y": -1686,
+                    "Z": 323
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.2,
+                    "Y": 0.28,
+                    "Z": 0.86
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.97,
+                      "Y": 0.97,
+                      "Z": 0.95,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_Floor",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1170,
+                    "Y": -1958,
+                    "Z": 260
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 7.2,
+                    "Y": 5.24,
+                    "Z": 0.4
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.88,
+                      "Y": 0.9,
+                      "Z": 0.85,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_Foundation",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1170,
+                    "Y": -1958,
+                    "Z": 198
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 7.2,
+                    "Y": 5.24,
+                    "Z": 0.84
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.74,
+                      "Y": 0.8,
+                      "Z": 0.76,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_OuterParapet",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1170,
+                    "Y": -2207,
+                    "Z": 330
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 7.2,
+                    "Y": 0.26,
+                    "Z": 1
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.97,
+                      "Y": 0.97,
+                      "Z": 0.95,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_LeftParapet",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1517,
+                    "Y": -1955,
+                    "Z": 330
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.26,
+                    "Y": 4.78,
+                    "Z": 1
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.97,
+                      "Y": 0.97,
+                      "Z": 0.95,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_RightParapet",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -823,
+                    "Y": -1955,
+                    "Z": 330
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.26,
+                    "Y": 4.78,
+                    "Z": 1
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.97,
+                      "Y": 0.97,
+                      "Z": 0.95,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_ReturnParapet",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -911,
+                    "Y": -1709,
+                    "Z": 330
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 2.02,
+                    "Y": 0.26,
+                    "Z": 1
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.97,
+                      "Y": 0.97,
+                      "Z": 0.95,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_WallJoin",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1520,
+                    "Y": -1699,
+                    "Z": 330
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.2,
+                    "Y": 0.34,
+                    "Z": 1
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.97,
+                      "Y": 0.97,
+                      "Z": 0.95,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_PlanterRim",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1065,
+                    "Y": -1932,
+                    "Z": 301
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -12,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.8,
+                    "Y": 1.18,
+                    "Z": 0.42
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.85,
+                      "Y": 0.83,
+                      "Z": 0.72,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_PlanterSoil",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1065,
+                    "Y": -1932,
+                    "Z": 323
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -12,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.64,
+                    "Y": 1.02,
+                    "Z": 0.04
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.17,
+                      "Z": 0.11,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_BackBed",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1050,
+                    "Y": -2159,
+                    "Z": 299
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 3.02,
+                    "Y": 0.76,
+                    "Z": 0.38
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.77,
+                      "Y": 0.8,
+                      "Z": 0.7,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ExitGarden_BackSoil",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -1050,
+                    "Y": -2159,
+                    "Z": 319
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 2.85,
+                    "Y": 0.62,
+                    "Z": 0.04
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.17,
+                      "Z": 0.11,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_Canopy",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/Fab_OakTree_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1040,
+                    "Y": -2150,
+                    "Z": 321
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -30,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.4,
+                    "Y": 1.4,
+                    "Z": 1.4
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.72,
+                      "Y": 0.88,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/T_Oak02_D.png",
+                      "PhotoPuzzle/Fab/T_Oak01_N.png"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.72,
+                      "Y": 0.88,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/T_Oak02_D.png",
+                      "PhotoPuzzle/Fab/T_Oak01_N.png"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.72,
+                      "Y": 0.88,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/T_Oak02_D.png",
+                      "PhotoPuzzle/Fab/T_Oak01_N.png"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_IslandShrub",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_DomeHedge_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1024,
+                    "Y": -1932,
+                    "Z": 325
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 123,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.63,
+                    "Y": 0.74,
+                    "Z": 0.58
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.98,
+                      "Y": 1,
+                      "Z": 0.9,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.16,
+                      "Y": 0.46,
+                      "Z": 0.16,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_BackShrub",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_DomeHedge_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1160,
+                    "Y": -2147,
+                    "Z": 321
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 183,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.62,
+                    "Y": 0.48,
+                    "Z": 0.55
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.98,
+                      "Y": 1,
+                      "Z": 0.9,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.16,
+                      "Y": 0.46,
+                      "Z": 0.16,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_FrontShrub",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_DomeHedge_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -918,
+                    "Y": -2137,
+                    "Z": 321
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 78,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.53,
+                    "Y": 0.47,
+                    "Z": 0.49
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.98,
+                      "Y": 1,
+                      "Z": 0.9,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.16,
+                      "Y": 0.46,
+                      "Z": 0.16,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_FrontGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1110,
+                    "Y": -1885,
+                    "Z": 325
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -48,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.82,
+                    "Y": 0.58,
+                    "Z": 0.71
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_IslandGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1060,
+                    "Y": -1966,
+                    "Z": 325
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 14,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.8,
+                    "Y": 0.82,
+                    "Z": 0.75
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.92,
+                      "Y": 1,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_OuterGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -935,
+                    "Y": -2153,
+                    "Z": 321
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 122,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.61,
+                    "Y": 0.64,
+                    "Z": 0.54
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.92,
+                      "Y": 1,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_EntryGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1341,
+                    "Y": -1769,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -43,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.72,
+                    "Y": 0.52,
+                    "Z": 0.75
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_BenchGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1468,
+                    "Y": -2060,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 84,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.74,
+                    "Y": 0.55,
+                    "Z": 0.72
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.92,
+                      "Y": 1,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_WallGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -930,
+                    "Y": -1748,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 28,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.85,
+                    "Y": 0.47,
+                    "Z": 0.7
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_WestGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1470,
+                    "Y": -1910,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 82,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.03,
+                    "Y": 0.66,
+                    "Z": 0.63
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_EastGrass",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -865,
+                    "Y": -1990,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -44,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.76,
+                    "Y": 0.44,
+                    "Z": 0.58
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.03,
+                      "Y": 0.03,
+                      "Z": 0.03
+                    },
+                    "Shininess": 10,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_GrassBlade.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.92,
+                      "Y": 1,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_BenchShrub",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/VF_DomeHedge_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1470,
+                    "Y": -2090,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 42,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.48,
+                    "Y": 0.46,
+                    "Z": 0.47
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.98,
+                      "Y": 1,
+                      "Z": 0.9,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.04,
+                      "Y": 0.04,
+                      "Z": 0.04
+                    },
+                    "Shininess": 12,
+                    "Textures": [
+                      "PhotoPuzzle/Fab/Tex_LeafBroad.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.16,
+                      "Y": 0.46,
+                      "Z": 0.16,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_IslandFlowers",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1112,
+                    "Y": -1949,
+                    "Z": 325
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -43,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.34,
+                    "Y": 0.34,
+                    "Z": 0.34
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.52,
+                      "Y": 0.33,
+                      "Z": 0.75,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_IslandBlooms",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1012,
+                    "Y": -1905,
+                    "Z": 325
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 129,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.31,
+                    "Y": 0.31,
+                    "Z": 0.31
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.89,
+                      "Y": 0.53,
+                      "Z": 0.18,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_BackFlowers",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -986,
+                    "Y": -2146,
+                    "Z": 321
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 39,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.32,
+                    "Y": 0.32,
+                    "Z": 0.32
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.82,
+                      "Y": 0.63,
+                      "Z": 0.26,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_BackBlooms",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1140,
+                    "Y": -2160,
+                    "Z": 321
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -60,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.31,
+                    "Y": 0.31,
+                    "Z": 0.31
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.62,
+                      "Y": 0.38,
+                      "Z": 0.78,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_BenchFlowers",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1481,
+                    "Y": -2019,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 71,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.27,
+                    "Y": 0.27,
+                    "Z": 0.27
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.65,
+                      "Y": 0.37,
+                      "Z": 0.77,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "ExitGarden_Bench",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_TerraceBench_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -1372,
+                    "Y": -2144,
+                    "Z": 280
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.82,
+                    "Y": 0.82,
+                    "Z": 0.82
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll",
+                  "CollisionEnabled": "QueryAndPhysics",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.63,
+                      "Y": 0.47,
+                      "Z": 0.33,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "PhotoPuzzle/Wood_DeckPlanks.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.3,
+                      "Y": 0.38,
+                      "Z": 0.29,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.05,
+                      "Y": 0.05,
+                      "Z": 0.05
+                    },
+                    "Shininess": 14,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "BlendMode": "Opaque",
+                    "RenderStyle": "Default",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "SamplerState": "LinearWrap",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.28,
+                      "Y": 0.22,
+                      "Z": 0.15,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -14468,9 +17129,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -14572,9 +17233,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -17010,23 +19671,23 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Stool_Static.fbx.bin",
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_OutdoorChair_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": -128,
-                    "Y": -118,
+                    "X": -164,
+                    "Y": -122,
                     "Z": 0
                   },
                   "Rotation": {
                     "Pitch": 0,
-                    "Yaw": 20,
+                    "Yaw": 28,
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 0.84,
-                    "Y": 0.84,
-                    "Z": 0.54
+                    "X": 0.74,
+                    "Y": 0.74,
+                    "Z": 0.74
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -17050,9 +19711,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.4,
-                      "Y": 0.25,
-                      "Z": 0.16,
+                      "X": 0.63,
+                      "Y": 0.47,
+                      "Z": 0.33,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -17062,7 +19723,7 @@
                     },
                     "Shininess": 14,
                     "Textures": [
-                      "WhiteTexture",
+                      "PhotoPuzzle/Wood_DeckPlanks.png",
                       "FlatNormalTexture"
                     ]
                   }
@@ -17079,9 +19740,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.56,
-                      "Y": 0.34,
-                      "Z": 0.2,
+                      "X": 0.3,
+                      "Y": 0.38,
+                      "Z": 0.29,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -17114,23 +19775,23 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Stool_Static.fbx.bin",
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_OutdoorChair_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": -56,
-                    "Y": -62,
+                    "X": -44,
+                    "Y": -57,
                     "Z": 0
                   },
                   "Rotation": {
                     "Pitch": 0,
-                    "Yaw": -45,
+                    "Yaw": -108,
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 0.84,
-                    "Y": 0.84,
-                    "Z": 0.54
+                    "X": 0.74,
+                    "Y": 0.74,
+                    "Z": 0.74
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -17154,9 +19815,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.4,
-                      "Y": 0.25,
-                      "Z": 0.16,
+                      "X": 0.63,
+                      "Y": 0.47,
+                      "Z": 0.33,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -17166,7 +19827,7 @@
                     },
                     "Shininess": 14,
                     "Textures": [
-                      "WhiteTexture",
+                      "PhotoPuzzle/Wood_DeckPlanks.png",
                       "FlatNormalTexture"
                     ]
                   }
@@ -17183,9 +19844,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.56,
-                      "Y": 0.34,
-                      "Z": 0.2,
+                      "X": 0.3,
+                      "Y": 0.38,
+                      "Z": 0.29,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -17218,23 +19879,23 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Stool_Static.fbx.bin",
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_OutdoorChair_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
-                    "X": -24,
-                    "Y": -178,
+                    "X": -37,
+                    "Y": -186,
                     "Z": 0
                   },
                   "Rotation": {
                     "Pitch": 0,
-                    "Yaw": 75,
+                    "Yaw": 145,
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 0.84,
-                    "Y": 0.84,
-                    "Z": 0.54
+                    "X": 0.74,
+                    "Y": 0.74,
+                    "Z": 0.74
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -17258,9 +19919,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.4,
-                      "Y": 0.25,
-                      "Z": 0.16,
+                      "X": 0.63,
+                      "Y": 0.47,
+                      "Z": 0.33,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -17270,7 +19931,7 @@
                     },
                     "Shininess": 14,
                     "Textures": [
-                      "WhiteTexture",
+                      "PhotoPuzzle/Wood_DeckPlanks.png",
                       "FlatNormalTexture"
                     ]
                   }
@@ -17287,9 +19948,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.56,
-                      "Y": 0.34,
-                      "Z": 0.2,
+                      "X": 0.3,
+                      "Y": 0.38,
+                      "Z": 0.29,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -22589,9 +25250,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -22664,9 +25325,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -22814,9 +25475,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -22964,9 +25625,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23039,9 +25700,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23143,9 +25804,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23218,9 +25879,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23293,9 +25954,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23397,9 +26058,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23501,9 +26162,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23651,9 +26312,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23726,9 +26387,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -23830,9 +26491,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24038,9 +26699,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24142,9 +26803,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24246,9 +26907,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24321,9 +26982,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24425,9 +27086,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24500,9 +27161,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24575,9 +27236,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24650,9 +27311,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24754,9 +27415,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24858,9 +27519,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -24933,9 +27594,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25037,9 +27698,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25141,9 +27802,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25216,9 +27877,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25320,9 +27981,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25424,9 +28085,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25499,9 +28160,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25603,9 +28264,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25707,9 +28368,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25811,9 +28472,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -25915,9 +28576,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26094,9 +28755,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26198,9 +28859,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26273,9 +28934,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26348,9 +29009,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26423,9 +29084,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26498,9 +29159,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26602,9 +29263,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26706,9 +29367,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26810,9 +29471,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26885,9 +29546,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -26960,9 +29621,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27064,9 +29725,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27214,9 +29875,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27289,9 +29950,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27393,9 +30054,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27468,9 +30129,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27647,9 +30308,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27826,9 +30487,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27901,9 +30562,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -27976,9 +30637,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28080,9 +30741,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28184,9 +30845,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28288,9 +30949,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28467,9 +31128,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28571,9 +31232,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28750,9 +31411,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28854,9 +31515,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -28929,9 +31590,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29004,9 +31665,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29108,9 +31769,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29183,9 +31844,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29258,9 +31919,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29362,9 +32023,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29437,9 +32098,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29645,9 +32306,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29749,9 +32410,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -29824,9 +32485,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30003,9 +32664,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30107,9 +32768,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30211,9 +32872,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30315,9 +32976,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30419,9 +33080,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30598,9 +33259,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30702,9 +33363,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30777,9 +33438,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30881,9 +33542,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -30985,9 +33646,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31089,9 +33750,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31239,9 +33900,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31314,9 +33975,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31418,9 +34079,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31493,9 +34154,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31597,9 +34258,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31701,9 +34362,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31776,9 +34437,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31851,9 +34512,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -31926,9 +34587,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32001,9 +34662,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32105,9 +34766,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32180,9 +34841,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32359,9 +35020,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32434,9 +35095,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32509,9 +35170,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32613,9 +35274,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32688,9 +35349,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32792,9 +35453,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32867,9 +35528,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -32971,9 +35632,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33075,9 +35736,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33179,9 +35840,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33254,9 +35915,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33329,9 +35990,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33433,9 +36094,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33537,9 +36198,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33612,9 +36273,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33716,9 +36377,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33791,9 +36452,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33866,9 +36527,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -33970,9 +36631,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34045,9 +36706,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34224,9 +36885,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34328,9 +36989,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34611,9 +37272,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34715,9 +37376,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34790,9 +37451,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34865,9 +37526,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -34969,9 +37630,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35044,9 +37705,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35148,9 +37809,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35223,9 +37884,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35298,9 +37959,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35373,9 +38034,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35477,9 +38138,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35581,9 +38242,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35656,9 +38317,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35760,9 +38421,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -35835,9 +38496,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39086,9 +41747,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39190,9 +41851,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39398,9 +42059,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39473,9 +42134,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39577,9 +42238,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39681,9 +42342,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39785,9 +42446,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39860,9 +42521,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -39935,9 +42596,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40010,9 +42671,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40085,9 +42746,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40189,9 +42850,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40264,9 +42925,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40368,9 +43029,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40472,9 +43133,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40547,9 +43208,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40622,9 +43283,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40772,9 +43433,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40876,9 +43537,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -40980,9 +43641,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -41055,9 +43716,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -41130,9 +43791,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -41205,9 +43866,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -41280,9 +43941,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -41771,9 +44432,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -43343,9 +46004,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44163,7 +46824,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Stool_Static.fbx.bin",
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_OutdoorChair_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -44173,13 +46834,13 @@
                   },
                   "Rotation": {
                     "Pitch": 0,
-                    "Yaw": 35,
+                    "Yaw": -22,
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 0.84,
-                    "Y": 0.84,
-                    "Z": 0.54
+                    "X": 0.74,
+                    "Y": 0.74,
+                    "Z": 0.74
                   }
                 },
                 "bUseDefaultCollision": false,
@@ -44203,9 +46864,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.4,
-                      "Y": 0.25,
-                      "Z": 0.16,
+                      "X": 0.63,
+                      "Y": 0.47,
+                      "Z": 0.33,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44215,7 +46876,7 @@
                     },
                     "Shininess": 14,
                     "Textures": [
-                      "WhiteTexture",
+                      "PhotoPuzzle/Wood_DeckPlanks.png",
                       "FlatNormalTexture"
                     ]
                   }
@@ -44232,9 +46893,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.56,
-                      "Y": 0.34,
-                      "Z": 0.2,
+                      "X": 0.3,
+                      "Y": 0.38,
+                      "Z": 0.29,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44307,9 +46968,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44411,9 +47072,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44486,9 +47147,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44590,9 +47251,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44694,9 +47355,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44798,9 +47459,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44873,9 +47534,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -44948,9 +47609,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1.04,
-                      "Y": 1.02,
-                      "Z": 0.86,
+                      "X": 0.7176,
+                      "Y": 0.8058000000000001,
+                      "Z": 0.5676,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -45052,9 +47713,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -45260,9 +47921,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -45364,9 +48025,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 0.92,
-                      "Y": 1,
-                      "Z": 0.88,
+                      "X": 0.6348,
+                      "Y": 0.79,
+                      "Z": 0.5808,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -45514,9 +48175,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -47429,9 +50090,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -47533,9 +50194,9 @@
                     "SamplerState": "LinearWrap",
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
-                      "X": 1,
-                      "Y": 1,
-                      "Z": 1,
+                      "X": 0.69,
+                      "Y": 0.79,
+                      "Z": 0.66,
                       "W": 1
                     },
                     "SpecularColor": {
@@ -49747,7 +52408,7 @@
                   "B": 0.96,
                   "A": 1
                 },
-                "StartDistance": 3400,
+                "StartDistance": 4100,
                 "FogMaxOpacity": 0.62,
                 "FogCutoffDistance": 0,
                 "Transform": {
@@ -49783,7 +52444,7 @@
               "DefaultSubobjectName": "UDirectionalLightComponent",
               "Parent": "",
               "Properties": {
-                "Intensity": 1.85,
+                "Intensity": 1.71,
                 "LightColor": 4293851903,
                 "ShadowResolutionScale": 2,
                 "ShadowSharpen": 0.25,
@@ -49821,7 +52482,7 @@
               "DefaultSubobjectName": "USkyLightComponent",
               "Parent": "",
               "Properties": {
-                "Intensity": 0.3,
+                "Intensity": 0.23,
                 "LightColor": 4293449384,
                 "Transform": {
                   "Location": {
