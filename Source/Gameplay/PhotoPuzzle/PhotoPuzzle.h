@@ -34,7 +34,7 @@ class UUserWidget;
 class UPauseMenuWidget;
 class APhotoPuzzlePlatform;
 class APortalActor;
-struct FLuaScriptInstance;
+class UPhotoCuttableComponent;
 struct FPhotoFrame;
 struct FSceneView;
 struct FMeshCutSolid;
@@ -129,7 +129,7 @@ struct FRewindPhotoEvent
 	EPhotoRewindAction Action = EPhotoRewindAction::None;
 	TUniquePtr<FRewindSample> BeforeAction;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
-	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
+	TArray<TWeakObjectPtr<UPhotoCuttableComponent>> CutTargets;
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
 	TWeakObjectPtr<APerspectivePhotoActor> MaterializedPerspective; // 원근 정렬로 실체화된 퍼즐 액터. 되감기 때 조각으로 복원한다
@@ -365,10 +365,10 @@ private:
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
-	bool FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets, FString* OutFailedAsset = nullptr,
+	bool FindCutTargets(TArray<UPhotoCuttableComponent*>& OutTargets, FString* OutFailedAsset = nullptr,
 		FString* OutFailureReason = nullptr) const;
 	bool FindCutTargetsForVolume(const FFrustumPlanes& Volume, const APerspectivePhotoActor* ExcludedOwner,
-		TArray<APhotoPuzzlePlatform*>& OutTargets, FString* OutFailedAsset = nullptr,
+		TArray<UPhotoCuttableComponent*>& OutTargets, FString* OutFailedAsset = nullptr,
 		FString* OutFailureReason = nullptr) const;
 	void UpdatePerspectivePuzzles(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void MaterializePerspectivePhoto(APerspectivePhotoActor& Puzzle);
@@ -376,7 +376,6 @@ private:
 
 	struct FPendingCapture;
 	TUniquePtr<FPendingCapture> PendingCapture;
-	TUniquePtr<FLuaScriptInstance> PhotoPolicy;
 	FFrustumPlanes VolumeInPhoto{};
 	FMatrix PhotoToClip;
 	FStaticMeshData PhotoBackdropMesh;
@@ -391,7 +390,7 @@ private:
 	void CaptureInteractables(TArray<FRewindInteractableState>& OutStates) const;
 	void SetAllInteractablesRewindSuspended(bool bSuspended);
 	void PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
-		TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets = {},
+		TArray<TWeakObjectPtr<UPhotoCuttableComponent>> CutTargets = {},
 		APhotoPickupActor* PickedUpPhoto = nullptr,
 		APerspectivePhotoActor* MaterializedPerspective = nullptr,
 		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None,
@@ -468,13 +467,13 @@ private:
 	float RewindFadeStrength = 0.0f;
 	struct FRewindBridgePart
 	{
-		TWeakObjectPtr<UBoxComponent> Box;
+		TWeakObjectPtr<UPrimitiveComponent> Component;
 		FVector Location;
 		FRotator Rotation;
 		ECollisionEnabled Collision;
 	};
 	TArray<FRewindBridgePart> RewindBridgeParts;
-	TWeakObjectPtr<UBoxComponent> RewindBridgeTrigger;
+	TWeakObjectPtr<UPrimitiveComponent> RewindBridgeTrigger;
 	FVector RewindBridgeCenter;
 	float RewindBridgeCollapseTime = -1.0f;
 	double RewindFadeStartedAt = 0.0;

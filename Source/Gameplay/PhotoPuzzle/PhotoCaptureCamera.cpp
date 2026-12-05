@@ -2,6 +2,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCamera.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
+#include "Gameplay/PhotoPuzzle/PhotoCuttableComponent.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
@@ -67,7 +68,7 @@ struct FScopedRenderTargetBackup
 	UINT ViewportCount = D3D11_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE;
 };
 
-struct FScopedHidePlatforms
+struct FScopedHideActors
 {
 	struct FBackup
 	{
@@ -76,14 +77,14 @@ struct FScopedHidePlatforms
 		bool bHiddenInGame = false;
 	};
 
-	FScopedHidePlatforms(UWorld* InWorld, const TArray<APhotoPuzzlePlatform*>& Platforms)
+	FScopedHideActors(UWorld* InWorld, const TArray<AActor*>& Actors)
 		: World(InWorld)
 	{
-		for (APhotoPuzzlePlatform* Platform : Platforms)
+		for (AActor* Actor : Actors)
 		{
-			if (!Platform || (World && World->IsPendingDestroy(Platform)))
+			if (!Actor || (World && World->IsPendingDestroy(Actor)))
 				continue;
-			for (UActorComponent* Comp : Platform->GetComponents())
+			for (UActorComponent* Comp : Actor->GetComponents())
 			{
 				auto* Primitive = Cast<UPrimitiveComponent>(Comp);
 				if (!Primitive)
@@ -97,7 +98,7 @@ struct FScopedHidePlatforms
 			World->GetScene().UpdateAllTransforms();
 	}
 
-	~FScopedHidePlatforms()
+	~FScopedHideActors()
 	{
 		for (const FBackup& Entry : Backups)
 		{
@@ -379,50 +380,51 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 
 	// 1. 비파괴 조각 추출: 원본 씬의 어떤 액터도 수정하지 않고 교집합 조각만 추출한다.
 	TArray<FPhotoPuzzlePiece> Pieces;
-	TArray<APhotoPuzzlePlatform*> ForegroundPlatforms;
+	TArray<AActor*> ForegroundActors;
 	for (ULevel* Level : CurrentWorld->GetLevels())
 	{
 		for (AActor* Actor : Level->GetActors())
 		{
 			if (!Actor || CurrentWorld->IsPendingDestroy(Actor))
 				continue;
-			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
-			if (!Platform)
+			const UPhotoCuttableComponent* Cuttable = PhotoCuttable::Find(Actor);
+			if (!Cuttable || !Cuttable->CanBeCapturedAsPiece() || Cuttable->IsCompletelyRemoved())
 				continue;
 
-			const UStaticMeshComponent& Mesh = Platform->GetMesh();
-			const UBoxComponent& Box = Platform->GetBox();
-			UStaticMesh* Source = Mesh.GetStaticMesh();
+			const UStaticMeshComponent* Mesh = Cuttable->GetMesh();
+			UStaticMesh* Source = Mesh ? Mesh->GetStaticMesh() : nullptr;
 			if (!Source)
 				continue;
 
 			PhotoCaptureCameraMath::FPhotoCaptureCandidate Candidate;
 			Candidate.SourceMesh = &Source->GetMeshData();
-			Candidate.ExistingSolid = Platform->GetPhotoCutSolid();
+			Candidate.ExistingSolid = Cuttable->GetPhotoCutSolid();
 			if (!Candidate.ExistingSolid)
 				Candidate.InitialSolidResult = &Source->GetOrCreateInitialCutSolid();
-			Candidate.LocalBounds = Mesh.CalcLocalBounds();
-			Candidate.MeshToWorld = Mesh.GetWorldMatrix();
-			Candidate.BoxToWorld = FTransform(Box.GetWorldRotation(), Box.GetWorldLocation(), Box.GetWorldScale3D());
-			Candidate.MeshInBox = Mesh.GetTransform();
-			Candidate.BoxExtent = Box.BoxExtent;
+			const FBox LocalBounds = Mesh->CalcLocalBounds();
+			Candidate.LocalBounds = LocalBounds;
+			Candidate.MeshToWorld = Mesh->GetWorldMatrix();
+			Candidate.BoxToWorld = FTransform(Mesh->GetWorldRotation(), Mesh->GetWorldLocation(), Mesh->GetWorldScale3D());
+			Candidate.MeshInBox = FTransform::Identity;
+			Candidate.BoxExtent = (LocalBounds.Max.X >= LocalBounds.Min.X &&
+				LocalBounds.Max.Y >= LocalBounds.Min.Y &&
+				LocalBounds.Max.Z >= LocalBounds.Min.Z)
+				? (LocalBounds.Max - LocalBounds.Min) * 0.5f
+				: FVector(50.0f, 50.0f, 50.0f);
 
-			const UPrimitiveComponent& BodyComponent = Box.GetBodyInstance().IsValidBodyInstance() ||
-				!Mesh.GetBodyInstance().IsValidBodyInstance()
-				? static_cast<const UPrimitiveComponent&>(Box)
-				: static_cast<const UPrimitiveComponent&>(Mesh);
-			Candidate.Mobility = BodyComponent.GetMobility();
-			const FBodyInstance& Body = BodyComponent.GetBodyInstance();
+			Candidate.Mobility = Mesh->GetMobility();
+			const FBodyInstance& Body = Mesh->GetBodyInstance();
 			Candidate.Body = &Body;
 			Candidate.bBodyValid = Body.IsValidBodyInstance();
 			Candidate.bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
-			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
-				Candidate.Materials.Add(Mesh.GetMaterial(Slot));
+			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+				Candidate.Materials.Add(Mesh->GetMaterial(Slot));
 
-			Candidate.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
-			Candidate.bCanCapture = PhotoProtection::CanCapture(Platform);
-			Candidate.bShownInGame = Mesh.IsShown(true);
-			Candidate.bHasDebugCut = Platform->HasDebugPhotoCut();
+			Candidate.bPhotoCaptureTarget = Cuttable->bCanBeCaptured;
+			Candidate.bEnforceCaptureTargetFlag = false;
+			Candidate.bCanCapture = true;
+			Candidate.bShownInGame = Mesh->IsShown(true);
+			Candidate.bHasDebugCut = Cuttable->HasDebugPhotoCut();
 
 			FPhotoPuzzlePiece Piece;
 			FString ExtractError;
@@ -433,7 +435,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 			if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted)
 			{
 				Pieces.Add(std::move(Piece));
-				ForegroundPlatforms.Add(Platform);
+				ForegroundActors.Add(Actor);
 			}
 		}
 	}
@@ -449,7 +451,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	{
 		bool bBackdropRendered = false;
 		{
-			FScopedHidePlatforms HideForeground(CurrentWorld, ForegroundPlatforms);
+			FScopedHideActors HideForeground(CurrentWorld, ForegroundActors);
 			bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath);
 		}
 		if (!bBackdropRendered)

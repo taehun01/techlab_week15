@@ -1675,9 +1675,225 @@ int main()
 				delete DebugMesh;
 			}
 
+			// 11f. End-to-end capture -> deferred spawn -> cut -> rewind without PhotoPuzzlePolicy.lua
+			{
+				UStaticMesh* SrcMesh = NewObject<UStaticMesh>();
+				SrcMesh->MeshData = MakeClosedCube(100.0f);
+				SrcMesh->GetBodySetup()->FitBox(SrcMesh->MeshData, false);
+
+				const FTransform SrcTransform(FQuat::Identity(), FVector(0.0f, 5000.0f, 100.0f));
+				auto* SrcActor = World->SpawnActor<AStaticMeshActor>(NAME_None, &SrcTransform);
+				UStaticMeshComponent* SrcComp = SrcActor ? SrcActor->GetStaticMeshComponent() : nullptr;
+				auto* SrcCuttable = SrcActor
+					? Cast<UPhotoCuttableComponent>(SrcActor->AddComponent(UPhotoCuttableComponent::StaticClass(), NAME_None, true))
+					: nullptr;
+				bPassed &= Check(SrcActor != nullptr && SrcComp != nullptr && SrcCuttable != nullptr &&
+					SrcComp->TrySetStaticMeshWithCollision(SrcMesh, FName("BlockAll")),
+					"Source cuttable actor setup for 11f must succeed");
+
+				if (SrcActor && SrcComp && SrcCuttable)
+				{
+					SrcCuttable->bCanBeCaptured = true;
+					const FTransform CaptureAnchor(FQuat::Identity(), FVector(0.0f, 5000.0f, 100.0f));
+					const FMatrix WorldToCaptureAnchor = CaptureAnchor.GetLocalMatrix().Inverse();
+					const FFrustumPlanes CaptureVol = MakeBoxVolume(
+						FVector(0.0f, 4940.0f, 40.0f), FVector(60.0f, 5060.0f, 160.0f));
+
+					PhotoCaptureCameraMath::FPhotoCaptureCandidate Candidate;
+					Candidate.SourceMesh = &SrcMesh->GetMeshData();
+					Candidate.ExistingSolid = SrcCuttable->GetPhotoCutSolid();
+					Candidate.InitialSolidResult = &SrcMesh->GetOrCreateInitialCutSolid();
+					Candidate.LocalBounds = SrcComp->CalcLocalBounds();
+					Candidate.MeshToWorld = SrcComp->GetWorldMatrix();
+					Candidate.BoxToWorld = FTransform(SrcComp->GetWorldRotation(), SrcComp->GetWorldLocation(), SrcComp->GetWorldScale3D());
+					Candidate.MeshInBox = FTransform::Identity;
+					Candidate.Mobility = SrcComp->GetMobility();
+					Candidate.Body = &SrcComp->GetBodyInstance();
+					Candidate.bBodyValid = SrcComp->GetBodyInstance().IsValidBodyInstance();
+					Candidate.bSimulatePhysics = false;
+					Candidate.bPhotoCaptureTarget = SrcCuttable->bCanBeCaptured;
+					Candidate.bEnforceCaptureTargetFlag = false;
+					Candidate.bCanCapture = true;
+					Candidate.bShownInGame = true;
+					Candidate.bHasDebugCut = false;
+
+					FPhotoPuzzlePiece Piece;
+					FString ExtractErr;
+					const auto ExtractStatus = PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+						Candidate, CaptureAnchor, WorldToCaptureAnchor, CaptureVol, Piece, &ExtractErr);
+					bPassed &= Check(ExtractStatus == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted &&
+						Piece.bPhotoCaptureTarget,
+						"ExtractPieceNonDestructive from UPhotoCuttableComponent must extract half-cube piece");
+
+					if (ExtractStatus == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted)
+					{
+						const FTransform PlacedAnchor(FQuat::Identity(), FVector(500.0f, 5000.0f, 100.0f));
+						const FTransform PieceWorldPose(
+							PlacedAnchor.Rotation * Piece.BoxInPhoto.Rotation,
+							PlacedAnchor.Location + PlacedAnchor.Rotation.RotateVector(Piece.BoxInPhoto.Location),
+							Piece.BoxInPhoto.Scale);
+
+						TUniquePtr<AActor> DeferredPlaced = World->CreateDeferredActor(
+							AStaticMeshActor::StaticClass(), NAME_None, &PieceWorldPose);
+						auto* PlacedActor = Cast<AStaticMeshActor>(DeferredPlaced.get());
+						auto* PlacedCuttable = PlacedActor
+							? Cast<UPhotoCuttableComponent>(PlacedActor->AddComponent(UPhotoCuttableComponent::StaticClass(), NAME_None, false))
+							: nullptr;
+						TUniquePtr<UStaticMesh> PlacedMesh = PhotoCuttable::CreatePhotoMesh(
+							PlacedActor, Piece.CapturedMesh, Piece.Materials, Piece.CutMaterialSlot);
+						bPassed &= Check(PlacedActor != nullptr && PlacedCuttable != nullptr && PlacedMesh != nullptr,
+							"Deferred placed photo piece actor and UPhotoCuttableComponent creation must succeed");
+
+						if (PlacedActor && PlacedCuttable && PlacedMesh)
+						{
+							PlacedCuttable->SetPhotoPieceCaptureMetadata(Piece);
+							PlacedCuttable->bCanBeCaptured = false;
+							bPassed &= Check(PlacedCuttable->IsPlacedPhotoPiece() &&
+								PlacedCuttable->CanBeCapturedAsPiece() &&
+								PhotoCuttable::ResolveCaptureAction(PlacedActor) == PhotoCuttable::ECaptureAction::ExtractPiece,
+								"Placed photo piece must remain capturable via bPlacedPhotoPiece without Lua policy");
+
+							UStaticMeshComponent* Staged = PlacedCuttable->StagePhotoMesh(
+								*PlacedMesh, FTransform::Identity, Piece.PhysicsSettings.get(), nullptr);
+							bPassed &= Check(Staged != nullptr && Staged->GetBodyInstance().AddToScene(),
+								"Staging and registering static placed photo piece must succeed");
+							if (Staged)
+							{
+								PlacedCuttable->CommitPhotoMesh(Staged, std::move(PlacedMesh), Piece.CapturedSolid, false, false);
+								World->FinishSpawningActor(std::move(DeferredPlaced));
+
+								auto TracePlaced = [&](float X) -> bool
+								{
+									FHitResult Hit;
+									return World->LineTraceSingleByChannel(
+										Hit, FVector(X, 5000.0f, 220.0f), FVector(X, 5000.0f, 0.0f), ECC_Visibility);
+								};
+								bPassed &= Check(TracePlaced(525.0f) && !TracePlaced(475.0f),
+									"Placed photo piece must hit at X=525 and miss outside piece at X=475");
+
+								// Re-capture placed piece without Lua policy
+								UStaticMeshComponent* PlacedComp = PlacedCuttable->GetMesh();
+								PhotoCaptureCameraMath::FPhotoCaptureCandidate ReCap;
+								ReCap.SourceMesh = &PlacedComp->GetStaticMesh()->GetMeshData();
+								ReCap.ExistingSolid = PlacedCuttable->GetPhotoCutSolid();
+								ReCap.LocalBounds = PlacedComp->CalcLocalBounds();
+								ReCap.MeshToWorld = PlacedComp->GetWorldMatrix();
+								ReCap.BoxToWorld = FTransform(PlacedComp->GetWorldRotation(), PlacedComp->GetWorldLocation(), PlacedComp->GetWorldScale3D());
+								ReCap.MeshInBox = FTransform::Identity;
+								ReCap.Mobility = PlacedComp->GetMobility();
+								ReCap.Body = &PlacedComp->GetBodyInstance();
+								ReCap.bBodyValid = PlacedComp->GetBodyInstance().IsValidBodyInstance();
+								ReCap.bEnforceCaptureTargetFlag = false;
+								ReCap.bCanCapture = true;
+								ReCap.bShownInGame = true;
+								FPhotoPuzzlePiece RePiece;
+								const FFrustumPlanes ReVol = MakeBoxVolume(
+									FVector(510.0f, 4940.0f, 40.0f), FVector(560.0f, 5060.0f, 160.0f));
+								bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+									ReCap, PlacedAnchor, PlacedAnchor.GetLocalMatrix().Inverse(), ReVol, RePiece) ==
+									PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted,
+									"Re-extracting placed photo piece must succeed");
+
+								// Cut and rewind the placed piece
+								bPassed &= ApplyCutToActor(*PlacedActor, *PlacedCuttable, *PlacedComp, ReVol,
+									EMeshSubtractResult::Subtracted, false,
+									"Cutting placed photo piece must succeed");
+								bPassed &= Check(!TracePlaced(525.0f),
+									"After cutting placed photo piece at X=[510,560], ray at X=525 must miss");
+
+								PlacedCuttable->UndoPhotoCut();
+								bPassed &= Check(TracePlaced(525.0f),
+									"After UndoPhotoCut on placed photo piece, ray at X=525 must hit again");
+							}
+							World->DestroyActor(PlacedActor);
+						}
+					}
+				}
+				if (SrcActor)
+					World->DestroyActor(SrcActor);
+				delete SrcMesh;
+
+				// Verify PhotoPuzzlePolicy.lua has been removed from the repo
+				fs::path SearchDir = fs::current_path();
+				while (!SearchDir.empty() && !fs::exists(SearchDir / "MyProject" / "Content"))
+				{
+					fs::path Parent = SearchDir.parent_path();
+					if (Parent == SearchDir)
+						break;
+					SearchDir = std::move(Parent);
+				}
+				if (fs::exists(SearchDir / "MyProject" / "Content"))
+				{
+					bPassed &= Check(!fs::exists(SearchDir / "MyProject" / "Content" / "Scripts" / "PhotoPuzzlePolicy.lua"),
+						"PhotoPuzzlePolicy.lua must be deleted from MyProject/Content/Scripts");
+				}
+			}
+
 			World->DestroyWorld();
 		}
 		delete World;
+
+		// 11g. PIE EndPlay regression: UPhotoCuttableComponent::EndPlay destroys sibling result/history components
+		// while AActor::EndPlay iterates over its component snapshot.
+		UWorld* PieWorld = UWorld::CreateWorld(EWorldType::PIE, false, FName("PhotoCuttableEndPlayWorld"), &PhysicsSystem);
+		bPassed &= Check(PieWorld != nullptr && PieWorld->GetPhysicsScene() != nullptr,
+			"PIE UWorld::CreateWorld must succeed for EndPlay regression test");
+		if (PieWorld && PieWorld->GetPhysicsScene())
+		{
+			UStaticMesh* PieCube = NewObject<UStaticMesh>();
+			PieCube->MeshData = MakeClosedCube(100.0f);
+			PieCube->GetBodySetup()->FitBox(PieCube->MeshData, false);
+
+			const FTransform ActorPose(FQuat::Identity(), FVector(0.0f, 6000.0f, 100.0f));
+			auto* PieActor = PieWorld->SpawnActor<AStaticMeshActor>(NAME_None, &ActorPose);
+			UStaticMeshComponent* PieMeshComp = PieActor ? PieActor->GetStaticMeshComponent() : nullptr;
+			auto* PieCuttable = PieActor
+				? Cast<UPhotoCuttableComponent>(PieActor->AddComponent(UPhotoCuttableComponent::StaticClass(), NAME_None, true))
+				: nullptr;
+			if (PieMeshComp)
+			{
+				PieMeshComp->SetStaticMesh(PieCube);
+				PieMeshComp->SetCollisionProfileName(FName("BlockAll"));
+			}
+			PieWorld->BeginPlay();
+			PieWorld->Tick(1.0f / 60.0f);
+			bPassed &= Check(PieActor != nullptr && PieMeshComp != nullptr && PieCuttable != nullptr &&
+				PieMeshComp->IsPhysicsStateCreated(),
+				"PIE EndPlay regression actor setup must succeed");
+
+			if (PieActor && PieMeshComp && PieCuttable)
+			{
+				auto CutPie = [&](const FFrustumPlanes& Vol, const char* Label) -> bool
+				{
+					FPhotoCutSubtractionResult Sub;
+					if (!PieCuttable->SubtractPhotoVolume(Vol, Sub) || Sub.Status != EMeshSubtractResult::Subtracted)
+						return Check(false, Label);
+					TUniquePtr<UStaticMesh> Rem = PhotoCuttable::CreatePhotoMesh(
+						PieActor, std::move(Sub.RemainingMesh), TArray<UMaterial*>{}, Sub.CutMaterialSlot);
+					if (!Rem)
+						return Check(false, Label);
+					UStaticMeshComponent* Staged = PieCuttable->StagePhotoMesh(*Rem, PieMeshComp->GetTransform(), nullptr, nullptr);
+					if (!Staged || !Staged->GetBodyInstance().AddToScene())
+					{
+						PieCuttable->CancelStagedPhotoMesh(Staged);
+						return Check(false, Label);
+					}
+					PieCuttable->CommitPhotoMesh(Staged, std::move(Rem), std::move(Sub.RemainingSolid), true, Sub.bUsedSurfaceCut);
+					return true;
+				};
+
+				bPassed &= CutPie(MakeBoxVolume(FVector(25.0f, 5940.0f, 40.0f), FVector(60.0f, 6060.0f, 160.0f)),
+					"First PIE cut before EndPlay regression must succeed");
+				bPassed &= CutPie(MakeBoxVolume(FVector(0.0f, 5940.0f, 40.0f), FVector(25.0f, 6060.0f, 160.0f)),
+					"Second PIE cut before EndPlay regression must succeed");
+			}
+
+			// Must not crash with use-after-free when AActor::EndPlay iterates past destroyed sibling components
+			PieWorld->DestroyWorld();
+			delete PieCube;
+		}
+		delete PieWorld;
+
 		PhysicsSystem.Shutdown();
 	}
 
