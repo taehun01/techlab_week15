@@ -1,0 +1,234 @@
+{
+  "Version": 5,
+  "World": {
+    "Properties": {},
+    "PersistentLevel": {
+      "Properties": {},
+      "Actors": [
+        {
+          "Class": "AWorldSettings",
+          "Name": "WorldSettings",
+          "Properties": {
+            "DefaultGameMode": "APhotoPuzzleGameMode"
+          },
+          "Components": []
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "Floor",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 450, "Y": 0, "Z": -35 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 22, "Y": 20, "Z": 0.7 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "LWall_InstanceA",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 350, "Y": -350, "Z": 0 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Engine/Models/ConcaveTest/LWall.obj"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "LWall_InstanceB",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 350, "Y": 0, "Z": 0 },
+                  "Rotation": { "Pitch": 0, "Yaw": 90, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Engine/Models/ConcaveTest/LWall.obj"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ThroughPipe_Static",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 350, "Y": 350, "Z": 0 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Engine/Models/ConcaveTest/ThroughPipe.obj"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ImportedTV_Static",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": 700, "Y": -200, "Z": 0 },
+                  "Rotation": { "Pitch": 0, "Yaw": 180, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_TVModern_Static.fbx.bin",
+                "Transform": {
+                  "Location": { "X": 0, "Y": 0, "Z": 0 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 2, "Y": 2, "Z": 2 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "ImportedBooks_Movable",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "BodyInstance": {
+                  "bOverrideMass": true,
+                  "MassInKgOverride": 5.0,
+                  "bSimulatePhysics": true,
+                  "bEnableGravity": true
+                },
+                "Transform": {
+                  "Location": { "X": 700, "Y": 200, "Z": 60 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 0.6, "Y": 0.6, "Z": 0.6 }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "Mobility": "Movable",
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_Books_Static.fbx.bin",
+                "Transform": {
+                  "Location": { "X": 0, "Y": 0, "Z": -30 },
+                  "Rotation": { "Pitch": 0, "Yaw": 30, "Roll": 0 },
+                  "Scale": { "X": 3, "Y": 3, "Z": 3 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APlayerStart",
+          "Name": "PlayerStart",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UCapsuleComponent",
+              "Name": "CapsuleComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": { "X": -350, "Y": 0, "Z": 102 },
+                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
+                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ADirectionalLightActor",
+          "Name": "Sun",
+          "Properties": {},
+          "Components": []
+        },
+        {
+          "Class": "AAmbientLightActor",
+          "Name": "AmbientLight",
+          "Properties": {},
+          "Components": []
+        }
+      ]
+    }
+  }
+}
