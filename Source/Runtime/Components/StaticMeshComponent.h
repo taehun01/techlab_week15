@@ -49,6 +49,8 @@ protected:
 private:
 	void RefreshMeshRenderState();
 	void UpdateConvexBodySetup(UBodySetup& Setup) const;
+	bool PrepareDetachedCollision(UStaticMesh* TargetMesh, const FName* ProfileName,
+		const FBodyInstance* Settings, TArray<TArray<FVector>>* Hulls, bool bAllowNoCollision);
 	UPROPERTY(EditAnywhere)
 	UStaticMesh* StaticMesh = nullptr;
 	UPROPERTY(EditAnywhere)

@@ -666,28 +666,36 @@ int main()
 			World->SetPreviewPhysicsEnabled(true);
 			FPhysScene* Scene = World->GetPhysicsScene();
 
+			auto CreateDeferredMovableActor = [&](const FTransform& Transform, UStaticMeshComponent*& OutComp) -> TUniquePtr<AActor>
+			{
+				TUniquePtr<AActor> Actor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &Transform);
+				auto* MeshActor = Cast<AStaticMeshActor>(Actor.get());
+				OutComp = MeshActor ? MeshActor->GetStaticMeshComponent() : nullptr;
+				if (OutComp)
+					OutComp->SetMobility(EComponentMobility::Movable);
+				return Actor;
+			};
+
+			FBodyInstance DynamicSettings;
+			DynamicSettings.SetCollisionProfileName(FName("PhysicsActor"));
+			DynamicSettings.bSimulatePhysics = true;
+			DynamicSettings.bEnableGravity = true;
+			DynamicSettings.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+
 			// 10a. Multi-hull detached prepare, atomic scene registration, simulation, and rollback
 			{
-				const FTransform SpawnTransform(FQuat::Identity(), FVector(0.0f, 0.0f, 200.0f), FVector(1.0f, 1.0f, 1.0f));
-				TUniquePtr<AActor> DeferredActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &SpawnTransform);
-				auto* MeshActor = Cast<AStaticMeshActor>(DeferredActor.get());
-				UStaticMeshComponent* Comp = MeshActor ? MeshActor->GetStaticMeshComponent() : nullptr;
+				UStaticMeshComponent* Comp = nullptr;
+				TUniquePtr<AActor> DeferredActor = CreateDeferredMovableActor(
+					FTransform(FQuat::Identity(), FVector(0.0f, 0.0f, 200.0f), FVector(1.0f, 1.0f, 1.0f)), Comp);
 				bPassed &= Check(Comp != nullptr, "Deferred AStaticMeshActor must have UStaticMeshComponent");
 
 				if (Comp)
 				{
-					Comp->SetMobility(EComponentMobility::Movable);
-					FBodyInstance Settings;
-					Settings.SetCollisionProfileName(FName("PhysicsActor"));
-					Settings.bSimulatePhysics = true;
-					Settings.bEnableGravity = true;
-					Settings.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
-
 					TArray<TArray<FVector>> Hulls;
 					Hulls.Add(MakeBoxHull(FVector(-30.0f, -10.0f, -10.0f), FVector(-10.0f, 10.0f, 10.0f)));
 					Hulls.Add(MakeBoxHull(FVector(10.0f, -10.0f, -10.0f), FVector(30.0f, 10.0f, 10.0f)));
 
-					bPassed &= Check(Comp->PrepareConvexCollision(std::move(Hulls), Settings),
+					bPassed &= Check(Comp->PrepareConvexCollision(std::move(Hulls), DynamicSettings),
 						"PrepareConvexCollision with 2 valid hulls on unregistered Movable component must succeed");
 					bPassed &= Check(!Comp->IsRegistered() && Comp->GetBodyInstance().IsValidBodyInstance() &&
 						!Comp->GetBodyInstance().IsInScene() && !Scene->IsRegisteredBody(&Comp->GetBodyInstance()),
@@ -730,26 +738,24 @@ int main()
 					// Atomic rollback: destroying deferred actor before or after AddToScene cleans up scene state
 					const size_t BodiesBefore = Scene->GetBodies().size();
 					{
-						const FTransform RollbackTransform(FQuat::Identity(), FVector(300.0f, 0.0f, 200.0f));
-						TUniquePtr<AActor> UnaddedActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &RollbackTransform);
-						auto* UnaddedComp = Cast<AStaticMeshActor>(UnaddedActor.get())->GetStaticMeshComponent();
-						UnaddedComp->SetMobility(EComponentMobility::Movable);
+						UStaticMeshComponent* UnaddedComp = nullptr;
+						TUniquePtr<AActor> UnaddedActor = CreateDeferredMovableActor(
+							FTransform(FQuat::Identity(), FVector(300.0f, 0.0f, 200.0f)), UnaddedComp);
 						TArray<TArray<FVector>> SingleHull;
 						SingleHull.Add(MakeBoxHull(FVector(-10.0f, -10.0f, -10.0f), FVector(10.0f, 10.0f, 10.0f)));
-						bPassed &= Check(UnaddedComp->PrepareConvexCollision(std::move(SingleHull), Settings),
+						bPassed &= Check(UnaddedComp->PrepareConvexCollision(std::move(SingleHull), DynamicSettings),
 							"Rollback actor 1 PrepareConvexCollision must succeed");
 					}
 					bPassed &= Check(Scene->GetBodies().size() == BodiesBefore,
 						"Destroying unadded deferred actor must leave FPhysScene body count unchanged");
 
 					{
-						const FTransform RollbackTransform(FQuat::Identity(), FVector(400.0f, 0.0f, 200.0f));
-						TUniquePtr<AActor> AddedActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &RollbackTransform);
-						auto* AddedComp = Cast<AStaticMeshActor>(AddedActor.get())->GetStaticMeshComponent();
-						AddedComp->SetMobility(EComponentMobility::Movable);
+						UStaticMeshComponent* AddedComp = nullptr;
+						TUniquePtr<AActor> AddedActor = CreateDeferredMovableActor(
+							FTransform(FQuat::Identity(), FVector(400.0f, 0.0f, 200.0f)), AddedComp);
 						TArray<TArray<FVector>> SingleHull;
 						SingleHull.Add(MakeBoxHull(FVector(-10.0f, -10.0f, -10.0f), FVector(10.0f, 10.0f, 10.0f)));
-						bPassed &= Check(AddedComp->PrepareConvexCollision(std::move(SingleHull), Settings) &&
+						bPassed &= Check(AddedComp->PrepareConvexCollision(std::move(SingleHull), DynamicSettings) &&
 							AddedComp->GetBodyInstance().AddToScene() &&
 							Scene->GetBodies().size() == BodiesBefore + 1,
 							"Rollback actor 2 AddToScene must register body in FPhysScene");
@@ -768,16 +774,13 @@ int main()
 
 			// 10b. Local bounds, world bounds, and PhysX body setup with non-uniform & negative scale
 			{
-				const FTransform ScaledTransform(FQuat::Identity(), FVector(0.0f, 500.0f, 100.0f), FVector(2.0f, 3.0f, 0.5f));
-				TUniquePtr<AActor> ScaledActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &ScaledTransform);
-				auto* Comp = Cast<AStaticMeshActor>(ScaledActor.get())->GetStaticMeshComponent();
-				Comp->SetMobility(EComponentMobility::Movable);
+				UStaticMeshComponent* Comp = nullptr;
+				TUniquePtr<AActor> ScaledActor = CreateDeferredMovableActor(
+					FTransform(FQuat::Identity(), FVector(0.0f, 500.0f, 100.0f), FVector(2.0f, 3.0f, 0.5f)), Comp);
 
 				FBodyInstance Settings;
-				Settings.SetCollisionProfileName(FName("PhysicsActor"));
-				Settings.bSimulatePhysics = true;
+				Settings.CopyBodyInstancePropertiesFrom(DynamicSettings);
 				Settings.bEnableGravity = false;
-				Settings.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
 
 				const TArray<FVector> Hull1 = MakeBoxHull(FVector(-10.0f, -10.0f, -20.0f), FVector(0.0f, 10.0f, 20.0f));
 				const TArray<FVector> Hull2 = MakeBoxHull(FVector(10.0f, -5.0f, -10.0f), FVector(20.0f, 15.0f, 10.0f));
@@ -820,10 +823,9 @@ int main()
 					"Scaled convex body scene queries must hit inside scaled hull and miss gap/outside");
 
 				// Negative / mirrored scale
-				const FTransform MirroredTransform(FQuat::Identity(), FVector(0.0f, 1000.0f, 100.0f), FVector(-2.0f, 1.5f, 1.0f));
-				TUniquePtr<AActor> MirroredActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &MirroredTransform);
-				auto* MirroredComp = Cast<AStaticMeshActor>(MirroredActor.get())->GetStaticMeshComponent();
-				MirroredComp->SetMobility(EComponentMobility::Movable);
+				UStaticMeshComponent* MirroredComp = nullptr;
+				TUniquePtr<AActor> MirroredActor = CreateDeferredMovableActor(
+					FTransform(FQuat::Identity(), FVector(0.0f, 1000.0f, 100.0f), FVector(-2.0f, 1.5f, 1.0f)), MirroredComp);
 				TArray<TArray<FVector>> MirroredHulls;
 				MirroredHulls.Add(MakeBoxHull(FVector(10.0f, -10.0f, -10.0f), FVector(20.0f, 10.0f, 10.0f)));
 				bPassed &= Check(MirroredComp->PrepareConvexCollision(std::move(MirroredHulls), Settings) &&
@@ -838,9 +840,9 @@ int main()
 					"Mirrored negative-scale convex body must hit mirrored side and miss unmirrored side");
 
 				// NoCollision settings
-				const FTransform NoCollTransform(FQuat::Identity(), FVector(0.0f, 1500.0f, 100.0f), FVector(2.0f, 1.0f, 3.0f));
-				TUniquePtr<AActor> NoCollActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &NoCollTransform);
-				auto* NoCollComp = Cast<AStaticMeshActor>(NoCollActor.get())->GetStaticMeshComponent();
+				UStaticMeshComponent* NoCollComp = nullptr;
+				TUniquePtr<AActor> NoCollActor = CreateDeferredMovableActor(
+					FTransform(FQuat::Identity(), FVector(0.0f, 1500.0f, 100.0f), FVector(2.0f, 1.0f, 3.0f)), NoCollComp);
 				FBodyInstance NoCollSettings;
 				NoCollSettings.CollisionEnabled = ECollisionEnabled::NoCollision;
 				TArray<TArray<FVector>> NoCollHulls;
