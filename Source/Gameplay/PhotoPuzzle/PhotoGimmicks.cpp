@@ -3,6 +3,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
+#include "GameFramework/Actor/PortalActor.h"
 
 #include "Asset/AssetManager.h"
 #include "Components/BoxComponent.h"
@@ -258,6 +259,8 @@ void APhotoPowerPad::NotifyTargets(bool bNewPowered)
 
 			if (auto* Exit = Cast<APhotoPuzzleExit>(Actor))
 				Exit->SetPowerSourceState(SourceId, bNewPowered);
+			else if (auto* Portal = Cast<APortalActor>(Actor))
+				Portal->SetPowerSourceState(SourceId, bNewPowered);
 			else if (auto* Door = Cast<APhotoPowerDoor>(Actor))
 				Door->SetPowerSourceState(SourceId, bNewPowered);
 			else if (auto* TV = Cast<APhotoTVActor>(Actor))

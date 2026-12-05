@@ -20,24 +20,48 @@ class APortalActor : public AActor
 public:
 	APortalActor();
 	~APortalActor() override;
+	void PostConstruct() override;
+	void BeginPlay() override;
 	void EndPlay() override;
 	using Super::Serialize;
 	void Serialize(FStructuredArchive::FRecord Record) override;
 	static bool TryTeleportPlayer(APlayerController& Controller);
+	static APortalActor* FindNearbyPortal(APlayerController& Controller);
+	static bool ConsumeArrivedByPortal();
 
 	const UStaticMeshComponent* GetPhotoCutSource() const;
 	UStaticMeshComponent* StagePhotoCut(UStaticMesh& Mesh);
 	void CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh);
 	void UndoPhotoCut();
 	void DiscardOldestPhotoCut();
-	bool IsOperational() const { return !bPhotoCut; }
+	bool IsPowered() const;
+	void SetPowerSourceState(const FString& SourceName, bool bPowered);
+	int32 GetActivePowerCount() const { return ActivePowerSources.Num(); }
+	void ApplyFrameStyle();
+	bool IsOperational() const { return !bPhotoCut && IsPowered(); }
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCutTarget = false;
 
+	UPROPERTY(EditAnywhere)
+	bool bPhotoCaptureTarget = false;
+
 	// 같은 레벨에서 출구 창의 중심과 전방을 지정하는 카메라 액터 이름.
 	UPROPERTY(EditAnywhere)
 	FName DestinationCameraName;
+
+	// 비어 있지 않으면 원형 창 확장이 끝난 직후 해당 맵으로 레벨 전환한다.
+	UPROPERTY(EditAnywhere)
+	FString NextMapPath;
+
+	UPROPERTY(EditAnywhere)
+	bool bRequiresPower = false;
+
+	UPROPERTY(EditAnywhere)
+	int32 RequiredPowerSources = 1;
+
+	UPROPERTY(EditAnywhere)
+	bool bGrayscaleFrame = false;
 
 private:
 	friend class FSceneRenderer;
@@ -66,5 +90,6 @@ private:
 	FVector LocalCameraOffset = FVector::ZeroVector;
 	float TransitionElapsed = 0.0f;
 	bool bUsesControlRotation = false;
+	TArray<FString> ActivePowerSources;
 };
 

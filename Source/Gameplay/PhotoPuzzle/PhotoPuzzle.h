@@ -51,7 +51,8 @@ enum class ECapturedActorKind : uint8
 	StaticMesh,
 	Battery,
 	PowerPad,
-	TV
+	TV,
+	Portal
 };
 
 struct FPhotoCapturedActor
@@ -66,6 +67,10 @@ struct FPhotoCapturedActor
 	bool bUseModernTV = false;
 	bool bRequiresPower = true;
 	TArray<FString> PoweredTargetNames;
+	FName DestinationCameraName;
+	FString NextMapPath;
+	int32 RequiredPowerSources = 1;
+	bool bGrayscaleFrame = false;
 };
 
 struct FHeldPhotoSlot

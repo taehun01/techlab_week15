@@ -608,6 +608,23 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
 			}
+			else if (auto* Portal = Cast<APortalActor>(Actor))
+			{
+				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent())
+					continue;
+				if (!IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::Portal;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.DestinationCameraName = Portal->DestinationCameraName;
+				Cap.NextMapPath = Portal->NextMapPath;
+				Cap.bRequiresPower = Portal->bRequiresPower;
+				Cap.RequiredPowerSources = Portal->RequiredPowerSources;
+				Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
+				Cap.bPhotoCaptureTarget = true;
+				OutActors.Add(std::move(Cap));
+			}
 		}
 	}
 }
@@ -670,6 +687,22 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 			NewTV->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
 		}
 		return NewTV;
+	}
+	if (Cap.Kind == ECapturedActorKind::Portal)
+	{
+		auto* NewPortal = World.SpawnActor<APortalActor>();
+		if (NewPortal && NewPortal->GetRootComponent())
+		{
+			NewPortal->DestinationCameraName = Cap.DestinationCameraName;
+			NewPortal->NextMapPath = Cap.NextMapPath;
+			NewPortal->bRequiresPower = Cap.bRequiresPower;
+			NewPortal->RequiredPowerSources = Cap.RequiredPowerSources;
+			NewPortal->bGrayscaleFrame = Cap.bGrayscaleFrame;
+			NewPortal->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
+			NewPortal->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
+			NewPortal->ApplyFrameStyle();
+		}
+		return NewPortal;
 	}
 	return nullptr;
 }
@@ -1465,9 +1498,10 @@ void APhotoPuzzlePlayerController::BeginPlay()
 
 	ApplyStageSettings();
 	// 텔레포터로 넘어온 게 아니면 새 게임이라 도움말을 처음부터 다시 보여 준다
-	if (!GArrivedByTeleporter)
+	const bool bArrivedByTeleport = GArrivedByTeleporter || APortalActor::ConsumeArrivedByPortal();
+	if (!bArrivedByTeleport)
 		GLearnedKeyHints = 0;
-	TeleportArrivalDelay = GArrivedByTeleporter ? 1.0f : -1.0f;
+	TeleportArrivalDelay = bArrivedByTeleport ? 1.0f : -1.0f;
 	GArrivedByTeleporter = false;
 	StageElapsed = 0.0f;
 	VerifyShotFrameDelay = 6;
@@ -3792,6 +3826,16 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 			Prompt += CameraHint + "     Hold R  Rewind";
 		PhotoPrompt->SetText(Prompt);
 	}
+	else if (APortalActor* NearbyPortal = APortalActor::FindNearbyPortal(*this))
+	{
+		FString Prompt = StatusPrefix;
+		if (NearbyPortal->IsPowered())
+			Prompt += "[E] Teleport";
+		else
+			Prompt += "Teleporter Locked (Power " + std::to_string(NearbyPortal->GetActivePowerCount()) + "/" +
+				std::to_string(std::max(1, NearbyPortal->RequiredPowerSources)) + ")";
+		PhotoPrompt->SetText(Prompt);
+	}
 	else if (HeldState == EHeldObjectState::Item && HeldActor.IsValid())
 	{
 		const UInteractableComponent* HeldInteractable = PhotoInteraction::Find(HeldActor.Get());
@@ -4591,9 +4635,6 @@ void APhotoPuzzleExit::TriggerExit()
 		TransitionGoalLoc.Z = TransitionStartLoc.Z;
 		const FVector LookDir = (ExitT.Location + FVector(0.0f, 0.0f, 45.0f) - (TransitionGoalLoc + FVector(0.0f, 0.0f, 65.0f))).GetSafeNormal();
 		TransitionGoalRot.LookDirection(LookDir);
-
-		if (APlayerCameraManager* PCM = PC->GetCameraManager())
-			PCM->StartCameraFade(0.0f, 1.0f, std::max(0.4f, TransitionDuration * 0.65f), FLinearColor(0.86f, 0.96f, 1.0f, 1.0f), true);
 		return;
 	}
 
