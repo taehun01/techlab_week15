@@ -1,0 +1,2897 @@
+{
+  "Version": 5,
+  "World": {
+    "Properties": {},
+    "PersistentLevel": {
+      "Properties": {},
+      "Actors": [
+        {
+          "Class": "AWorldSettings",
+          "Name": "WorldSettings",
+          "Properties": {
+            "DefaultGameMode": "APhotoPuzzleGameMode"
+          },
+          "Components": []
+        },
+        {
+          "Class": "APlayerStart",
+          "Name": "PlayerStart",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UCapsuleComponent",
+              "Name": "CapsuleComponent",
+              "DefaultSubobjectName": "CapsuleComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -220,
+                    "Y": 0,
+                    "Z": 102
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_Z1Floor",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": -35
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 8,
+                    "Y": 6.5,
+                    "Z": 0.7
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 1,
+                      "Y": 1,
+                      "Z": 1,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_Concrete.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_Z1BackWall",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -385,
+                    "Y": 0,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.3,
+                    "Y": 6.5,
+                    "Z": 0.9
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.62,
+                      "Y": 0.32,
+                      "Z": 0.24,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z1Gramo",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Gramophone/Gramophone_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -240,
+                    "Y": -220,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 25,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z1DeckChair",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_DeckChair_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -220,
+                    "Y": 210,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -25,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.1,
+                    "Y": 1.1,
+                    "Z": 1.1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z1Palm",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -310,
+                    "Y": 260,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 15,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.9,
+                    "Y": 0.9,
+                    "Z": 0.9
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.42,
+                      "Y": 0.27,
+                      "Z": 0.17,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.2,
+                      "Y": 0.58,
+                      "Z": 0.18,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z1Grass",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": -140,
+                    "Y": -260,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 40,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 0.9
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.28,
+                      "Y": 0.68,
+                      "Z": 0.18,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_PerspBridgeDeck",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 725,
+                    "Y": 0,
+                    "Z": -15
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 7.2,
+                    "Y": 2.4,
+                    "Z": 0.3
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.76,
+                      "Y": 0.78,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_Concrete.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_PerspPillarL",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 680,
+                    "Y": -115,
+                    "Z": 110
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.45,
+                    "Y": 0.45,
+                    "Z": 2.2
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.93,
+                      "Y": 0.93,
+                      "Z": 0.91,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_PerspPillarR",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 680,
+                    "Y": 115,
+                    "Z": 110
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.45,
+                    "Y": 0.45,
+                    "Z": 2.2
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.93,
+                      "Y": 0.93,
+                      "Z": 0.91,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_PerspArchTop",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 680,
+                    "Y": 0,
+                    "Z": 235
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.55,
+                    "Y": 2.8,
+                    "Z": 0.45
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.62,
+                      "Y": 0.32,
+                      "Z": 0.24,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APerspectivePhotoActor",
+          "Name": "S2_PerspectiveBridge",
+          "Properties": {
+            "bAutoCaptureScene": true,
+            "CaptureWidth": 1024,
+            "ImagePath": "",
+            "FrameDistance": 220,
+            "FrameWidth": 240,
+            "FrameHeight": 200,
+            "FrameBorder": 14,
+            "BoardThickness": 5,
+            "PostFloorLocalZ": -165,
+            "bKeepFrameOnMaterialize": true,
+            "PositionTolerance": 65,
+            "HeightTolerance": 40,
+            "AngleToleranceDeg": 14,
+            "SnapLerpSpeed": 8,
+            "AlignHoldDuration": 0.65,
+            "bCutWorldInFrustum": false,
+            "Fragments": [
+              {
+                "UMin": 0,
+                "VMin": 0,
+                "UMax": 0.45,
+                "VMax": 1,
+                "Depth": 150,
+                "bGeneratePost": true
+              },
+              {
+                "UMin": 0.45,
+                "VMin": 0,
+                "UMax": 1,
+                "VMax": 0.52,
+                "Depth": 215,
+                "bGeneratePost": false
+              },
+              {
+                "UMin": 0.45,
+                "VMin": 0.52,
+                "UMax": 1,
+                "VMax": 1,
+                "Depth": 280,
+                "bGeneratePost": true
+              }
+            ],
+            "TargetActorNames": [
+              "S2_PerspBridgeDeck",
+              "S2_PerspPillarL",
+              "S2_PerspPillarR",
+              "S2_PerspArchTop"
+            ]
+          },
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "ViewpointRoot",
+              "DefaultSubobjectName": "ViewpointRoot",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 120,
+                    "Y": 0,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_Z2Floor",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 1425,
+                    "Y": 0,
+                    "Z": -35
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 7.5,
+                    "Y": 6.5,
+                    "Z": 0.7
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 1,
+                      "Y": 1,
+                      "Z": 1,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_Concrete.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z2BridgeDecor",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_BridgeStone_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 1425,
+                    "Y": -310,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z2BushL",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 1180,
+                    "Y": -265,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 20,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.8,
+                    "Y": 0.8,
+                    "Z": 0.8
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.16,
+                      "Y": 0.48,
+                      "Z": 0.15,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z2RoundTbl",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_RoundTable_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 1300,
+                    "Y": 215,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.65,
+                    "Y": 0.65,
+                    "Z": 0.95
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z2Rug",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_RugRect_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 1450,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.1,
+                    "Y": 1.1,
+                    "Z": 1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.58,
+                      "Y": 0.14,
+                      "Z": 0.22,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.8,
+                      "Y": 0.6,
+                      "Z": 0.24,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Photo1Table",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 1600,
+                    "Y": -115,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 180,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.9,
+                    "Y": 0.8,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPickupActor",
+          "Name": "S2_Photo_RotateWall",
+          "Properties": {
+            "PhotoTitle": "Building Facade Photo (Rotate 90 deg)",
+            "ImagePath": "",
+            "bUseStarterBridgePhoto": false,
+            "bCaptureFromScene": true,
+            "CaptureLocation": {
+              "X": 0,
+              "Y": -12000,
+              "Z": 165
+            },
+            "CaptureRotation": {
+              "Pitch": 0,
+              "Yaw": 0,
+              "Roll": 0
+            },
+            "CaptureFOV": 60,
+            "CaptureMaxDepth": 1500
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PhotoPickupBox",
+              "DefaultSubobjectName": "PhotoPickupBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 1600,
+                    "Y": -115,
+                    "Z": 76
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_Z3Floor",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2675,
+                    "Y": 0,
+                    "Z": -35
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 7.5,
+                    "Y": 6.5,
+                    "Z": 0.7
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 1,
+                      "Y": 1,
+                      "Z": 1,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_Concrete.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z3ArchWall",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 2675,
+                    "Y": 325,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z3Palm",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 2500,
+                    "Y": -270,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 40,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.9,
+                    "Y": 0.9,
+                    "Z": 0.9
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.2,
+                      "Y": 0.58,
+                      "Z": 0.18,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.42,
+                      "Y": 0.27,
+                      "Z": 0.17,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z3Flower",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_FlowerYellow_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 2600,
+                    "Y": -250,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 15,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.3,
+                    "Y": 1.3,
+                    "Z": 1.3
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.58,
+                      "Z": 0.16,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                },
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.98,
+                      "Y": 0.72,
+                      "Z": 0.2,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Photo2Table",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 2870,
+                    "Y": -110,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 180,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.85,
+                    "Y": 0.75,
+                    "Z": 0.85
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPickupActor",
+          "Name": "S2_Photo_SketchBridge",
+          "Properties": {
+            "PhotoTitle": "Pencil Sketch Drawing",
+            "ImagePath": "",
+            "bUseStarterBridgePhoto": false,
+            "bCaptureFromScene": true,
+            "CaptureLocation": {
+              "X": 0,
+              "Y": -16000,
+              "Z": 165
+            },
+            "CaptureRotation": {
+              "Pitch": 0,
+              "Yaw": 0,
+              "Roll": 0
+            },
+            "CaptureFOV": 60,
+            "CaptureMaxDepth": 1500
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PhotoPickupBox",
+              "DefaultSubobjectName": "PhotoPickupBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2870,
+                    "Y": -110,
+                    "Z": 76
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 90,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_Z4Floor",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3950,
+                    "Y": 0,
+                    "Z": -35
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 8,
+                    "Y": 6.5,
+                    "Z": 0.7
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.62,
+                      "Y": 0.32,
+                      "Z": 0.24,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_Concrete.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2_Z4BackWall",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 4335,
+                    "Y": 0,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.3,
+                    "Y": 6.5,
+                    "Z": 0.9
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.62,
+                      "Y": 0.32,
+                      "Z": 0.24,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z4Bush1",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushLarge_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 4160,
+                    "Y": -240,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 15,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.8,
+                    "Y": 0.8,
+                    "Z": 0.8
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.16,
+                      "Y": 0.48,
+                      "Z": 0.15,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_Z4Plant1",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/Stage1Props/Prop_PottedPlant_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 3750,
+                    "Y": 235,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 25,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.2,
+                    "Y": 1.2,
+                    "Z": 1.2
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzleExit",
+          "Name": "Stage2Teleporter",
+          "Properties": {
+            "bUseTeleporterMesh": true,
+            "bRequireInteractToExit": true,
+            "ClearMessage": "Stage 2 Complete - Rotation \u0026 Illusion Cleared!"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "ExitBox",
+              "DefaultSubobjectName": "ExitBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 4140,
+                    "Y": 0,
+                    "Z": 120
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 180,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "S2_SkyTower",
+          "Properties": {},
+          "RootComponentName": "UStaticMeshComponent",
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                "Mobility": "Static",
+                "Transform": {
+                  "Location": {
+                    "X": 12000,
+                    "Y": -3800,
+                    "Z": -3000
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 10,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 0.5
+                  }
+                },
+                "bUseDefaultCollision": false,
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision",
+                  "CollisionEnabled": "NoCollision",
+                  "bSimulatePhysics": false,
+                  "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St1_FacadeWall",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 790,
+                    "Y": -11815,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 15.4,
+                    "Y": 0.4,
+                    "Z": 3.7
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.56,
+                      "Y": 0.56,
+                      "Z": 0.56,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_Concrete.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St1_CorniceTop",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 790,
+                    "Y": -11840,
+                    "Z": 345
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 15.4,
+                    "Y": 0.3,
+                    "Z": 0.35
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.86,
+                      "Y": 0.86,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St1_CorniceBot",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 790,
+                    "Y": -11840,
+                    "Z": -15
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 15.4,
+                    "Y": 0.3,
+                    "Z": 0.35
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.24,
+                      "Z": 0.24,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St1_WindowFrame1",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 360,
+                    "Y": -11840,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.35,
+                    "Y": 0.2,
+                    "Z": 3.2
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.86,
+                      "Y": 0.86,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St1_WindowFrame2",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 700,
+                    "Y": -11840,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.35,
+                    "Y": 0.2,
+                    "Z": 3.2
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.86,
+                      "Y": 0.86,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St1_WindowFrame3",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 1040,
+                    "Y": -11840,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.35,
+                    "Y": 0.2,
+                    "Z": 3.2
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.86,
+                      "Y": 0.86,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St1_WindowFrame4",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 1340,
+                    "Y": -11840,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.35,
+                    "Y": 0.2,
+                    "Z": 3.2
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Grayscale",
+                    "bDrawOutline": false,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.86,
+                      "Y": 0.86,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St2_SketchDeck",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 790,
+                    "Y": -16000,
+                    "Z": -15
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 15.4,
+                    "Y": 3.4,
+                    "Z": 0.3
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.95,
+                      "Y": 0.93,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_Concrete.png",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St2_SketchRailL",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 790,
+                    "Y": -16160,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 15.4,
+                    "Y": 0.22,
+                    "Z": 0.9
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.32,
+                      "Y": 0.34,
+                      "Z": 0.38,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St2_SketchRailR",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 790,
+                    "Y": -15840,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 15.4,
+                    "Y": 0.22,
+                    "Z": 0.9
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.32,
+                      "Y": 0.34,
+                      "Z": 0.38,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St2_SketchArchL",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 540,
+                    "Y": -16140,
+                    "Z": 150
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.55,
+                    "Z": 3
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.95,
+                      "Y": 0.93,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St2_SketchArchR",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 540,
+                    "Y": -15860,
+                    "Z": 150
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.55,
+                    "Z": 3
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.95,
+                      "Y": 0.93,
+                      "Z": 0.86,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPuzzlePlatform",
+          "Name": "S2St2_SketchLintel",
+          "Properties": {
+            "bPhotoCaptureTarget": true
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PlatformBox",
+              "DefaultSubobjectName": "PlatformBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 540,
+                    "Y": -16000,
+                    "Z": 270
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 3.3,
+                    "Z": 0.6
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "PlatformMesh",
+              "DefaultSubobjectName": "PlatformMesh",
+              "Parent": "PlatformBox",
+              "Properties": {
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.32,
+                      "Y": 0.34,
+                      "Z": 0.38,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "ASkySphereActor",
+          "Name": "SkySphere",
+          "Properties": {},
+          "Components": []
+        },
+        {
+          "Class": "ADirectionalLightActor",
+          "Name": "Sun",
+          "Properties": {},
+          "RootComponentName": "UDirectionalLightComponent",
+          "Components": [
+            {
+              "Class": "UDirectionalLightComponent",
+              "Name": "UDirectionalLightComponent",
+              "DefaultSubobjectName": "UDirectionalLightComponent",
+              "Parent": "",
+              "Properties": {
+                "Intensity": 1.35,
+                "Transform": {
+                  "Location": {
+                    "X": 1800,
+                    "Y": -800,
+                    "Z": 1200
+                  },
+                  "Rotation": {
+                    "Pitch": -40,
+                    "Yaw": 30,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AAmbientLightActor",
+          "Name": "AmbientLight",
+          "Properties": {},
+          "RootComponentName": "USkyLightComponent",
+          "Components": [
+            {
+              "Class": "UAmbientLightComponent",
+              "Name": "USkyLightComponent",
+              "DefaultSubobjectName": "USkyLightComponent",
+              "Parent": "",
+              "Properties": {
+                "Intensity": 0.36,
+                "Transform": {
+                  "Location": {
+                    "X": 1800,
+                    "Y": 0,
+                    "Z": 800
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

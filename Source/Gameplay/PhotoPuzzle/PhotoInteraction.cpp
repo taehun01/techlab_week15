@@ -351,7 +351,26 @@ void APhotoPickupActor::BeginPlay()
 {
 	Super::BeginPlay();
 	bPickedUp = false;
+	ResetPreCapturedPhoto();
+	PendingCaptureFrames = (bCaptureFromScene && PhotoAssetPath.empty()) ? 2 : 0;
 	RefreshPhotoVisual();
+}
+
+void APhotoPickupActor::EndPlay()
+{
+	PendingCaptureFrames = 0;
+	ResetPreCapturedPhoto();
+	if (PictureMaterial)
+	{
+		PictureMaterial->SetBaseColorTexture(nullptr);
+		PictureMaterial->bInverseToneMap = false;
+	}
+	Super::EndPlay();
+}
+
+UTexture2D* APhotoPickupActor::GetPhotoTexture() const
+{
+	return CapturedSceneTexture ? CapturedSceneTexture.get() : LoadedTexture;
 }
 
 void APhotoPickupActor::RefreshPhotoVisual()
@@ -377,6 +396,11 @@ void APhotoPickupActor::RefreshPhotoVisual()
 		{
 			ResolvedThumbnailPath = PhotoAsset::DeriveThumbnailPath(PhotoAssetPath);
 		}
+	}
+	else if (CapturedSceneTexture && CapturedSceneTexture->GetHeight() > 0)
+	{
+		PhotoAspect = static_cast<float>(CapturedSceneTexture->GetWidth()) /
+			static_cast<float>(CapturedSceneTexture->GetHeight());
 	}
 
 	const float ClampedAspect = std::clamp(PhotoAspect, 0.6f, 2.2f);
@@ -413,7 +437,10 @@ void APhotoPickupActor::RefreshPhotoVisual()
 	}
 	if (PictureMaterial)
 	{
-		PictureMaterial->SetBaseColorTexture(LoadedTexture);
+		UTexture2D* ActiveTex = CapturedSceneTexture ? CapturedSceneTexture.get() : LoadedTexture;
+		PictureMaterial->SetBaseColorTexture(ActiveTex);
+		PictureMaterial->bInverseToneMap = (CapturedSceneTexture != nullptr);
+		PictureMaterial->SyncLegacyStates();
 		PictureMesh->SetMaterial(0, PictureMaterial);
 	}
 }

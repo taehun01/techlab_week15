@@ -120,8 +120,10 @@ private:
 	UInteractableComponent* Interactable = nullptr;
 };
 
+struct FPreCapturedPhoto;
+
 // 월드에 놓인 픽업 사진 액터 (#10, #52)
-//   바닥·탁자 위에 놓인 폴라로이드 사진. [E]로 주우면 연결된 .kphoto 사진 에셋을 손에 들게 된다.
+//   바닥·탁자 위에 놓인 폴라로이드 사진. [E]로 주우면 연결된 .kphoto 사진 에셋이나 씬 캡처 결과를 손에 들게 된다.
 UCLASS()
 class APhotoPickupActor : public AActor
 {
@@ -129,6 +131,7 @@ class APhotoPickupActor : public AActor
 
 public:
 	APhotoPickupActor();
+	~APhotoPickupActor() override;
 
 	void PostConstruct() override;
 	void PostDuplicate(bool bDuplicateForPIE) override;
@@ -137,6 +140,7 @@ public:
 	using Super::Serialize;
 	void Serialize(FStructuredArchive::FRecord Record) override;
 	void BeginPlay() override;
+	void EndPlay() override;
 
 	UPROPERTY(EditAnywhere)
 	FString PhotoTitle = "Photo";
@@ -144,15 +148,38 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString PhotoAssetPath;
 
+	// true면 BeginPlay 후 씬 내 CaptureLocation/CaptureRotation에서 오프스크린 카메라로 실제 3D 장면을 찍어
+	// 사진 텍스처와 프러스텀 클리핑 조각을 자동 생성한다 (실제 게임 내 촬영과 1:1 원근 일치)
+	UPROPERTY(EditAnywhere)
+	bool bCaptureFromScene = false;
+
+	UPROPERTY(EditAnywhere)
+	FVector CaptureLocation = FVector(0.0f, 0.0f, 0.0f);
+
+	UPROPERTY(EditAnywhere)
+	FRotator CaptureRotation = FRotator(0.0f, 0.0f, 0.0f);
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 20, ClampMax = 120, Delta = 1))
+	float CaptureFOV = 60.0f;
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 200, ClampMax = 10000, Delta = 50))
+	float CaptureMaxDepth = 2000.0f;
+
+	bool CaptureFromWorld();
+	void TickPendingCapture();
+	bool HasCapturedPhotoData() const { return PreCaptured != nullptr; }
+	const FPreCapturedPhoto* GetPreCapturedPhoto() const { return PreCaptured.get(); }
+
 	void RefreshPhotoVisual();
 	void SetPickedUp(bool bInPickedUp);
 	bool IsPickedUp() const { return bPickedUp; }
-	UTexture2D* GetPhotoTexture() const { return LoadedTexture; }
+	UTexture2D* GetPhotoTexture() const;
 	float GetPhotoAspect() const { return PhotoAspect; }
 	const FString& GetResolvedThumbnailPath() const { return ResolvedThumbnailPath; }
 	UInteractableComponent* GetInteractable() const { return Interactable; }
 
 private:
+	void ResetPreCapturedPhoto();
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* FrameMesh = nullptr;
 	UStaticMeshComponent* PictureMesh = nullptr;
@@ -162,6 +189,9 @@ private:
 	FString ResolvedThumbnailPath;
 	float PhotoAspect = 1.5f;
 	bool bVisualDirty = true;
+	TSharedPtr<UTexture2D> CapturedSceneTexture;
+	TSharedPtr<FPreCapturedPhoto> PreCaptured;
+	int32 PendingCaptureFrames = 0;
 	bool bPickedUp = false;
 };
 
