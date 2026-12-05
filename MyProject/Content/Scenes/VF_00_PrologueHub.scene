@@ -7126,6 +7126,51 @@
                     "RootComponentName": "UStaticMeshComponent"
                 },
                 {
+                    "Class": "APhotoPuzzlePlatform",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
+                            "Parent": "",
+                            "Properties": {
+                                "Transform": {
+                                    "Location": {
+                                        "X": -1485,
+                                        "Y": 435,
+                                        "Z": 551
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 0.47,
+                                        "Y": 0.47,
+                                        "Z": 1.46
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "bCastShadow": false,
+                                "bVisible": false
+                            }
+                        }
+                    ],
+                    "Name": "Spawn_PlanterROak_TrunkCol",
+                    "Properties": {
+                        "bPhotoCaptureTarget": false
+                    },
+                    "RootComponentName": "PlatformBox"
+                },
+                {
                     "Class": "AStaticMeshActor",
                     "Components": [
                         {
@@ -29384,6 +29429,51 @@
                     "RootComponentName": "UStaticMeshComponent"
                 },
                 {
+                    "Class": "APhotoPuzzlePlatform",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
+                            "Parent": "",
+                            "Properties": {
+                                "Transform": {
+                                    "Location": {
+                                        "X": -1040,
+                                        "Y": -2150,
+                                        "Z": 368.5
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 0.31,
+                                        "Y": 0.31,
+                                        "Z": 0.95
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "bCastShadow": false,
+                                "bVisible": false
+                            }
+                        }
+                    ],
+                    "Name": "ExitGarden_Canopy_TrunkCol",
+                    "Properties": {
+                        "bPhotoCaptureTarget": false
+                    },
+                    "RootComponentName": "PlatformBox"
+                },
+                {
                     "Class": "AStaticMeshActor",
                     "Components": [
                         {
@@ -40191,6 +40281,51 @@
                     "RootComponentName": "UStaticMeshComponent"
                 },
                 {
+                    "Class": "APhotoPuzzlePlatform",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
+                            "Parent": "",
+                            "Properties": {
+                                "Transform": {
+                                    "Location": {
+                                        "X": -480,
+                                        "Y": 490,
+                                        "Z": -326.5
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 0.61,
+                                        "Y": 0.61,
+                                        "Z": 1.87
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "bCastShadow": false,
+                                "bVisible": false
+                            }
+                        }
+                    ],
+                    "Name": "Pit_OakSE_TrunkCol",
+                    "Properties": {
+                        "bPhotoCaptureTarget": false
+                    },
+                    "RootComponentName": "PlatformBox"
+                },
+                {
                     "Class": "AStaticMeshActor",
                     "Components": [
                         {
@@ -40387,6 +40522,51 @@
                         "bPhotoCaptureTarget": false
                     },
                     "RootComponentName": "UStaticMeshComponent"
+                },
+                {
+                    "Class": "APhotoPuzzlePlatform",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
+                            "Parent": "",
+                            "Properties": {
+                                "Transform": {
+                                    "Location": {
+                                        "X": 495,
+                                        "Y": 495,
+                                        "Z": -331.5
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 0.57,
+                                        "Y": 0.57,
+                                        "Z": 1.77
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "bCastShadow": false,
+                                "bVisible": false
+                            }
+                        }
+                    ],
+                    "Name": "Pit_OakNE_TrunkCol",
+                    "Properties": {
+                        "bPhotoCaptureTarget": false
+                    },
+                    "RootComponentName": "PlatformBox"
                 },
                 {
                     "Class": "AStaticMeshActor",
@@ -40587,202 +40767,49 @@
                     "RootComponentName": "UStaticMeshComponent"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "APhotoPuzzlePlatform",
                     "Components": [
                         {
-                            "Class": "UStaticMeshComponent",
-                            "DefaultSubobjectName": "UStaticMeshComponent",
-                            "Name": "UStaticMeshComponent",
-                            "OverrideMaterials": [
-                                {
-                                    "Base": "DefaultMaterial",
-                                    "Instance": {
-                                        "BaseColor": {
-                                            "W": 1.0,
-                                            "X": 0.8999999761581421,
-                                            "Y": 1.0,
-                                            "Z": 0.8600000143051147
-                                        },
-                                        "BlendMode": "Opaque",
-                                        "DrawOutline": false,
-                                        "FlipNormalY": false,
-                                        "MaterialDomain": "Surface",
-                                        "OpacityMaskClipValue": 0.3330000042915344,
-                                        "Properties": {},
-                                        "RenderStyle": "Default",
-                                        "SamplerState": "LinearWrap",
-                                        "ShadingModel": "DefaultLit",
-                                        "Shininess": 12.0,
-                                        "SpecularColor": {
-                                            "X": 0.03999999910593033,
-                                            "Y": 0.03999999910593033,
-                                            "Z": 0.03999999910593033
-                                        },
-                                        "Textures": [
-                                            "PhotoPuzzle/Fab/T_Oak02_D.png",
-                                            "PhotoPuzzle/Fab/T_Oak01_N.png"
-                                        ],
-                                        "TwoSided": false,
-                                        "UVScrollSpeed": [
-                                            0.0,
-                                            0.0
-                                        ]
-                                    }
-                                },
-                                {
-                                    "Base": "DefaultMaterial",
-                                    "Instance": {
-                                        "BaseColor": {
-                                            "W": 1.0,
-                                            "X": 0.8999999761581421,
-                                            "Y": 1.0,
-                                            "Z": 0.8600000143051147
-                                        },
-                                        "BlendMode": "Opaque",
-                                        "DrawOutline": false,
-                                        "FlipNormalY": false,
-                                        "MaterialDomain": "Surface",
-                                        "OpacityMaskClipValue": 0.3330000042915344,
-                                        "Properties": {},
-                                        "RenderStyle": "Default",
-                                        "SamplerState": "LinearWrap",
-                                        "ShadingModel": "DefaultLit",
-                                        "Shininess": 12.0,
-                                        "SpecularColor": {
-                                            "X": 0.03999999910593033,
-                                            "Y": 0.03999999910593033,
-                                            "Z": 0.03999999910593033
-                                        },
-                                        "Textures": [
-                                            "PhotoPuzzle/Fab/T_Oak02_D.png",
-                                            "PhotoPuzzle/Fab/T_Oak01_N.png"
-                                        ],
-                                        "TwoSided": false,
-                                        "UVScrollSpeed": [
-                                            0.0,
-                                            0.0
-                                        ]
-                                    }
-                                },
-                                {
-                                    "Base": "DefaultMaterial",
-                                    "Instance": {
-                                        "BaseColor": {
-                                            "W": 1.0,
-                                            "X": 0.8999999761581421,
-                                            "Y": 1.0,
-                                            "Z": 0.8600000143051147
-                                        },
-                                        "BlendMode": "Opaque",
-                                        "DrawOutline": false,
-                                        "FlipNormalY": false,
-                                        "MaterialDomain": "Surface",
-                                        "OpacityMaskClipValue": 0.3330000042915344,
-                                        "Properties": {},
-                                        "RenderStyle": "Default",
-                                        "SamplerState": "LinearWrap",
-                                        "ShadingModel": "DefaultLit",
-                                        "Shininess": 12.0,
-                                        "SpecularColor": {
-                                            "X": 0.03999999910593033,
-                                            "Y": 0.03999999910593033,
-                                            "Z": 0.03999999910593033
-                                        },
-                                        "Textures": [
-                                            "PhotoPuzzle/Fab/T_Oak02_D.png",
-                                            "PhotoPuzzle/Fab/T_Oak01_N.png"
-                                        ],
-                                        "TwoSided": false,
-                                        "UVScrollSpeed": [
-                                            0.0,
-                                            0.0
-                                        ]
-                                    }
-                                }
-                            ],
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
                             "Parent": "",
                             "Properties": {
-                                "BodyInstance": {
-                                    "AngularDamping": 0.0,
-                                    "COMNudge": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionProfileName": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "ECR_Ignore",
-                                        "Destructible": "ECR_Ignore",
-                                        "GameTraceChannel1": "ECR_Ignore",
-                                        "GameTraceChannel2": "ECR_Ignore",
-                                        "GameTraceChannel3": "ECR_Ignore",
-                                        "GameTraceChannel4": "ECR_Ignore",
-                                        "Pawn": "ECR_Ignore",
-                                        "PhysicsBody": "ECR_Ignore",
-                                        "Vehicle": "ECR_Ignore",
-                                        "Visibility": "ECR_Ignore",
-                                        "WorldDynamic": "ECR_Ignore",
-                                        "WorldStatic": "ECR_Ignore"
-                                    },
-                                    "InertiaTensorScale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 1.0,
-                                    "ObjectType": "ECC_WorldStatic",
-                                    "PhysMaterialOverride": {},
-                                    "PositionSolverIterationCount": 8,
-                                    "VelocitySolverIterationCount": 1,
-                                    "bEnableGravity": false,
-                                    "bNotifyRigidBodyCollision": false,
-                                    "bOverrideMass": true,
-                                    "bSimulatePhysics": false
-                                },
-                                "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/FabPrologue/Fab_OakTree_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
-                                        "X": -500.0,
-                                        "Y": -495.0,
-                                        "Z": -420.0
+                                        "X": 505,
+                                        "Y": -500,
+                                        "Z": -335
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": -15.000001907348633
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
                                     },
                                     "Scale": {
-                                        "X": 2.3499999046325684,
-                                        "Y": 2.3499999046325684,
-                                        "Z": 2.3499999046325684
+                                        "X": 0.55,
+                                        "Y": 0.55,
+                                        "Z": 1.7
                                     }
-                                },
-                                "bAutoActivate": true,
-                                "bBlockComponent": false,
-                                "bCanEverAffectNavigation": true,
-                                "bCastShadow": true,
-                                "bGenerateOverlapEvents": true,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": true,
-                                "bReceivesDecals": true,
-                                "bUseDefaultCollision": false,
-                                "bUseTriangleMeshCollision": false,
-                                "bVisible": true
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "bCastShadow": false,
+                                "bVisible": false
                             }
                         }
                     ],
-                    "Name": "Pit_OakSW",
-                    "ParentActor": "",
-                    "ParentComponent": "",
+                    "Name": "Pit_OakNW_TrunkCol",
                     "Properties": {
-                        "ScriptPath": "",
-                        "bActorEnableCollision": true,
                         "bPhotoCaptureTarget": false
                     },
-                    "RootComponentName": "UStaticMeshComponent"
+                    "RootComponentName": "PlatformBox"
                 },
                 {
                     "Class": "AStaticMeshActor",
@@ -99819,6 +99846,51 @@
                         "bPhotoCaptureTarget": false
                     },
                     "RootComponentName": "UStaticMeshComponent"
+                },
+                {
+                    "Class": "APhotoPuzzlePlatform",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
+                            "Parent": "",
+                            "Properties": {
+                                "Transform": {
+                                    "Location": {
+                                        "X": 310,
+                                        "Y": -1410,
+                                        "Z": 334.5
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 0.56,
+                                        "Y": 0.56,
+                                        "Z": 1.73
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "bCastShadow": false,
+                                "bVisible": false
+                            }
+                        }
+                    ],
+                    "Name": "WGar_Oak_TrunkCol",
+                    "Properties": {
+                        "bPhotoCaptureTarget": false
+                    },
+                    "RootComponentName": "PlatformBox"
                 },
                 {
                     "Class": "AStaticMeshActor",
