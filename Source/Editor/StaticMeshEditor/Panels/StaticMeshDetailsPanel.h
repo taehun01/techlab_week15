@@ -10,4 +10,9 @@ public:
 
 protected:
 	void DrawContent() override;
+
+private:
+	FString LastCutSolidMeshPath;
+	FString CutSolidActionMessage;
+	bool bCutSolidActionError = false;
 };

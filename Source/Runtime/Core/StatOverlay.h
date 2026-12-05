@@ -16,6 +16,7 @@ enum class EStatFlags : uint32
 	Particle = 1 << 6,
 	Physics = 1 << 7,
 	Landscape = 1 << 8,
+	Slicing = 1 << 9,
 };
 DEFINE_ENUM_OPERATORS(EStatFlags)
 

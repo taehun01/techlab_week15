@@ -1,6 +1,7 @@
 ﻿#include "EnginePCH.h"
 #include "StatOverlay.h"
 #include "Core/Console/ConsoleManager.h"
+#include "Core/SlicingStats.h"
 
 #include "EngineStatics.h"
 
@@ -71,7 +72,7 @@ bool FStatOverlay::ExecCommand(const FString& CommandLine, FString& OutMessage)
 
 	if (Tokens.Num() < 2)
 	{
-		OutMessage = "Usage: stat <fps|memory|profile|light|decal|skinning|particle|physics|landscape|all|none>";
+		OutMessage = "Usage: stat <fps|memory|profile|light|decal|skinning|particle|physics|landscape|slicing|all|none>";
 		return true;
 	}
 
@@ -110,10 +111,12 @@ bool FStatOverlay::ExecCommand(const FString& CommandLine, FString& OutMessage)
 		Target = EStatFlags::Physics;
 	else if (EqualsIgnoreCase(Arg, "landscape"))
 		Target = EStatFlags::Landscape;
+	else if (EqualsIgnoreCase(Arg, "slicing"))
+		Target = EStatFlags::Slicing;
 
 	if (Target == EStatFlags::None)
 	{
-		OutMessage = std::format("stat: unknown stat '{}'. Available: fps, memory, profile, light, decal, skinning, particle, physics, landscape, all, none", Arg);
+		OutMessage = std::format("stat: unknown stat '{}'. Available: fps, memory, profile, light, decal, skinning, particle, physics, landscape, slicing, all, none", Arg);
 		return true;
 	}
 
@@ -152,11 +155,128 @@ uint64 FStatOverlay::GetProcessWorkingSetBytes()
 namespace
 {
 	FAutoConsoleCommand GStatCommand(
-	    "STAT", "STAT <fps|memory|profile|light|decal|skinning|particle|physics|landscape|all|none>", "Toggle stat overlays",
+	    "STAT", "STAT <fps|memory|profile|light|decal|skinning|particle|physics|landscape|slicing|all|none>", "Toggle stat overlays",
 	    [](const TArray<FString>&, const FString& Line)
 	    {
 			FString Message;
 			FStatOverlay::ExecCommand(Line, Message);   // 해석은 엔진 쪽에 맡긴다
 			FLog::Log(ELogVerbosity::Info, "{}", Message);
 			return true; });
+}
+
+namespace
+{
+	uint64 GSlicingCurrentFrameId = 0;
+	uint64 GSlicingNextEventId = 1;
+	FSlicingEventRecord GLastSlicingEvent;
+	FSlicingEventRecord GPendingCaptureSlicingEvent;
+	bool GbHasPendingCaptureSlicingEvent = false;
+
+	void UpdateFrameCompletion(FSlicingFrameRecord& Frame, uint64 CompletedFrameId, double ActualFrameMs)
+	{
+		if (!Frame.bValid || Frame.bFrameCompleted || Frame.FrameId != CompletedFrameId)
+			return;
+		Frame.FrameMs = ActualFrameMs;
+		Frame.bFrameCompleted = true;
+		Frame.bBudgetExceeded = ActualFrameMs > FSlicingEventRecord::FrameBudgetMs;
+	}
+}
+
+void FSlicingStats::BeginFrame()
+{
+	++GSlicingCurrentFrameId;
+}
+
+void FSlicingStats::EndFrame(double ActualFrameMs)
+{
+	UpdateFrameCompletion(GLastSlicingEvent.CaptureCallbackFrame, GSlicingCurrentFrameId, ActualFrameMs);
+	UpdateFrameCompletion(GLastSlicingEvent.ApplyFrame, GSlicingCurrentFrameId, ActualFrameMs);
+	if (GbHasPendingCaptureSlicingEvent)
+		UpdateFrameCompletion(GPendingCaptureSlicingEvent.CaptureCallbackFrame, GSlicingCurrentFrameId, ActualFrameMs);
+}
+
+uint64 FSlicingStats::GetCurrentFrameId()
+{
+	return GSlicingCurrentFrameId;
+}
+
+uint64 FSlicingStats::AllocateEventId()
+{
+	return GSlicingNextEventId++;
+}
+
+void FSlicingStats::RecordEvent(FSlicingEventRecord Event)
+{
+	Event.TotalDecomposeMs = 0.0;
+	Event.TotalCellCutMs = 0.0;
+	Event.TotalBoundaryBuildMs = 0.0;
+	Event.TotalBufferPrepMs = Event.SpawnedBufferPrepMs;
+	Event.TotalPhysicsCookRegMs = Event.SpawnedPhysicsCookRegMs;
+	for (const FSlicingTargetRecord& Target : Event.Targets)
+	{
+		Event.TotalDecomposeMs += Target.DecomposeMs;
+		Event.TotalCellCutMs += Target.CellCutMs;
+		Event.TotalBoundaryBuildMs += Target.BoundaryBuildMs;
+		Event.TotalBufferPrepMs += Target.BufferPrepMs;
+		Event.TotalPhysicsCookRegMs += Target.PhysicsCookRegMs;
+	}
+	GLastSlicingEvent = std::move(Event);
+}
+
+void FSlicingStats::SetPendingCaptureEvent(FSlicingEventRecord Event)
+{
+	GPendingCaptureSlicingEvent = std::move(Event);
+	GbHasPendingCaptureSlicingEvent = true;
+}
+
+bool FSlicingStats::ConsumePendingCaptureEvent(FSlicingEventRecord& OutEvent)
+{
+	if (!GbHasPendingCaptureSlicingEvent)
+		return false;
+	OutEvent = std::move(GPendingCaptureSlicingEvent);
+	GPendingCaptureSlicingEvent = {};
+	GbHasPendingCaptureSlicingEvent = false;
+	return true;
+}
+
+const FSlicingEventRecord& FSlicingStats::GetLastEvent()
+{
+	return GLastSlicingEvent;
+}
+
+void FSlicingStats::Reset()
+{
+	GSlicingCurrentFrameId = 0;
+	GSlicingNextEventId = 1;
+	GLastSlicingEvent = {};
+	GPendingCaptureSlicingEvent = {};
+	GbHasPendingCaptureSlicingEvent = false;
+}
+
+const char* FSlicingStats::EventKindToString(ESlicingEventKind Kind)
+{
+	switch (Kind)
+	{
+	case ESlicingEventKind::Capture:
+		return "Capture";
+	case ESlicingEventKind::Placement:
+		return "Placement";
+	default:
+		return "None";
+	}
+}
+
+const char* FSlicingStats::TargetModeToString(ESlicingTargetMode Mode)
+{
+	switch (Mode)
+	{
+	case ESlicingTargetMode::FirstDecompose:
+		return "FirstDecompose";
+	case ESlicingTargetMode::InitialCacheReuse:
+		return "CacheReuse";
+	case ESlicingTargetMode::RemnantRecut:
+		return "RemnantRecut";
+	default:
+		return "Unknown";
+	}
 }

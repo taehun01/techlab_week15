@@ -28,6 +28,8 @@ $includes = @(
     "$repoRoot\Build\Generated\Gameplay",
     "$repoRoot\Source\ThirdParty\json",
     "$repoRoot\Source\ThirdParty\stb",
+    "$repoRoot\Source\ThirdParty\lua\src",
+    "$repoRoot\Source\ThirdParty\sol2\include",
     "$repoRoot\Source\ThirdParty\PhysX\include",
     "$repoRoot\Source\ThirdParty\NvCloth\include",
     "$repoRoot\Source\ThirdParty\FBX\include"
@@ -51,6 +53,7 @@ $compile = 'cl /nologo /EHsc /MDd /Z7 /std:c++20 /utf-8 /DWIN32_LEAN_AND_MEAN /D
 $compile += ' ' + (($includes | ForEach-Object { '/I "' + $_ + '"' }) -join ' ')
 $compile += ' "' + $PSScriptRoot + '\PhotoCaptureCameraTests.cpp"'
 $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoCaptureCameraMath.cpp"'
+$compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoBackdropCapture.cpp"'
 $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoAsset.cpp"'
 $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoProtection.cpp"'
 $compile += ' /link ' + (($libDirs | ForEach-Object { '/LIBPATH:"' + $_ + '"' }) -join ' ')

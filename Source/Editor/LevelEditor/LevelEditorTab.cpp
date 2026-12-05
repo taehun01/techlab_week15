@@ -110,6 +110,11 @@ void FLevelEditorTab::DrawMenuBar()
 		{
 			OnOpenNavigationSettings.Broadcast();
 		}
+		const bool bCanBakeCutSolids = CanBakeSceneCutSolids && CanBakeSceneCutSolids();
+		if (ImGui::MenuItem("Bake Scene Cut Solids", nullptr, false, bCanBakeCutSolids))
+		{
+			OnBakeSceneCutSolids.Broadcast();
+		}
 		ImGui::Separator();
 		const bool bCanPackage = !IsPackaging || !IsPackaging();
 		if (ImGui::MenuItem("Package Game (Release)", nullptr, false, bCanPackage))

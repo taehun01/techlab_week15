@@ -1,6 +1,8 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
 #include "Gameplay/PhotoPuzzle/PerspectivePhoto.h"
+#include "Gameplay/PhotoPuzzle/PhotoBackdropCapture.h"
+#include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoGimmicks.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
@@ -16,6 +18,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/SlicingStats.h"
 #include "Core/Windows/WindowsPlatformTime.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -42,6 +45,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <sstream>
 
@@ -326,12 +330,11 @@ UMaterial* MakePhotoMaterial(const FVector4& Color, EMaterialBlendMode BlendMode
 	return Material;
 }
 
-bool CanCutPortal(const APortalActor& Portal, const FLuaScriptInstance& Policy, bool bCapture)
+bool CanCutPortal(const APortalActor& Portal, const FLuaScriptInstance& Policy)
 {
 	return Portal.bPhotoCutTarget &&
-		(bCapture ? PhotoProtection::CanCapture(&Portal) : PhotoProtection::CanOverwrite(&Portal)) &&
-		Policy.QueryBool("CanCut", Portal.GetName(), true) &&
-		(!bCapture || Policy.QueryBool("CanCapture", Portal.GetName(), true, false));
+		PhotoProtection::CanOverwrite(&Portal) &&
+		Policy.QueryBool("CanCut", Portal.GetName(), true);
 }
 
 EMeshSubtractResult CutPortalSurface(const UStaticMeshComponent& Source, const FFrustumPlanes& Volume, FStaticMeshData& Result)
@@ -349,6 +352,76 @@ EMeshSubtractResult CutPortalSurface(const UStaticMeshComponent& Source, const F
 		Local.Planes, CaptureClipTolerance, Result);
 }
 
+FString GetStaticMeshLabel(const UStaticMesh* Mesh)
+{
+	if (!Mesh)
+		return "None";
+	if (!Mesh->GetPath().empty())
+		return Mesh->GetPath();
+	if (!Mesh->SourceObjPath.empty())
+		return Mesh->SourceObjPath;
+	return Mesh->GetName();
+}
+
+FString GetPlatformAssetLabel(const APhotoPuzzlePlatform& Platform)
+{
+	return std::format("{} ({})", Platform.GetName(), GetStaticMeshLabel(Platform.GetMesh().GetStaticMesh()));
+}
+
+FString GetSolidInitFailureReason(const FMeshCutSolidInitResult& Init)
+{
+	if (!Init.ErrorMessage.empty())
+		return Init.ErrorMessage;
+	switch (Init.Error)
+	{
+	case EMeshCutSolidInitError::InvalidMeshData:
+		return "Invalid mesh data";
+	case EMeshCutSolidInitError::NonFiniteVertex:
+		return "Mesh contains non-finite vertices";
+	case EMeshCutSolidInitError::DegenerateTriangle:
+		return "Mesh contains degenerate triangles";
+	case EMeshCutSolidInitError::OpenOrNonManifold:
+		return "Mesh is open or non-manifold";
+	case EMeshCutSolidInitError::NonPositiveVolume:
+		return "Mesh has non-positive volume";
+	case EMeshCutSolidInitError::DecompositionFailed:
+		return "Convex cell decomposition failed";
+	default:
+		return "Unsupported geometry";
+	}
+}
+
+const FMeshCutSolid* ResolveCurrentCutSolid(const UStaticMesh& Source, const FMeshCutSolid* ExistingSolid,
+	EMeshSubtractResult* OutErrorStatus = nullptr, FString* OutFailureReason = nullptr,
+	ESlicingTargetMode* OutMode = nullptr, double* OutDecomposeMs = nullptr)
+{
+	if (OutDecomposeMs)
+		*OutDecomposeMs = 0.0;
+	if (ExistingSolid)
+	{
+		if (OutMode)
+			*OutMode = ESlicingTargetMode::RemnantRecut;
+		return ExistingSolid;
+	}
+	const bool bHadCache = Source.HasInitialCutSolidCache();
+	const uint64 StartCycles = FPlatformTime::GetCycles64();
+	const FMeshCutSolidInitResult& Init = Source.GetOrCreateInitialCutSolid();
+	const double ElapsedMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - StartCycles);
+	if (OutMode)
+		*OutMode = bHadCache ? ESlicingTargetMode::InitialCacheReuse : ESlicingTargetMode::FirstDecompose;
+	if (OutDecomposeMs)
+		*OutDecomposeMs = bHadCache ? 0.0 : ElapsedMs;
+	if (!Init.IsValid())
+	{
+		if (OutErrorStatus)
+			*OutErrorStatus = GetMeshCutSolidInitSubtractResult(Init.Error);
+		if (OutFailureReason)
+			*OutFailureReason = GetSolidInitFailureReason(Init);
+		return nullptr;
+	}
+	return Init.Solid.get();
+}
+
 struct FPreparedPhotoChange
 {
 	APhotoPuzzlePlatform* Target = nullptr;
@@ -360,55 +433,108 @@ struct FPreparedPhotoChange
 	std::shared_ptr<const FMeshCutSolid> Solid;
 	std::shared_ptr<const FBodyInstance> PhysicsSettings;
 	bool bUseBoxPhysics = false;
+	int32 StatTargetIndex = INDEX_NONE;
 };
 
 class FPhotoWorldChanges
 {
 public:
+	FString FailedAsset;
+	FString FailureReason;
+
 	~FPhotoWorldChanges()
 	{
 		for (FPreparedPhotoChange& Change : Changes)
 			if (Change.Replacement)
+			{
 				Change.Replacement->GetOwner()->DestroyComponent(Change.Replacement);
+				Change.Replacement = nullptr;
+			}
 	}
 
-	bool PrepareCut(APhotoPuzzlePlatform& Target, const FFrustumPlanes& WorldVolume)
+	bool SetFailure(const FString& Asset, const FString& Reason)
+	{
+		FailedAsset = Asset;
+		FailureReason = Reason;
+		return false;
+	}
+
+	bool PrepareCut(APhotoPuzzlePlatform& Target, const FFrustumPlanes& WorldVolume,
+		FSlicingEventRecord* StatsEvent = nullptr)
 	{
 		const UStaticMeshComponent& Source = Target.GetMesh();
+		const UStaticMesh* StaticMesh = Source.GetStaticMesh();
+		if (!StaticMesh)
+			return true;
+
+		EMeshSubtractResult InitStatus = EMeshSubtractResult::UnsupportedMesh;
+		FString InitReason;
+		ESlicingTargetMode Mode = ESlicingTargetMode::InitialCacheReuse;
+		double DecomposeMs = 0.0;
+		const FMeshCutSolid* CurrentSolid = ResolveCurrentCutSolid(*StaticMesh, Target.GetPhotoCutSolid(),
+			&InitStatus, &InitReason, &Mode, &DecomposeMs);
+		if (!CurrentSolid)
+			return SetFailure(GetPlatformAssetLabel(Target), InitReason);
+
 		const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
 		FStaticMeshData Result;
 		int32 CutSlot = INDEX_NONE;
 		std::shared_ptr<const FMeshCutSolid> Solid;
-		const auto Status = SubtractVolumeFromMeshCutSolid(Source.GetStaticMesh()->GetMeshData(),
-			Target.GetPhotoCutSolid(), Local.Planes, CaptureClipTolerance, Solid, Result, CutSlot);
-		if (Status == EMeshSubtractResult::Unchanged || Status == EMeshSubtractResult::UnsupportedMesh)
+		FMeshCutTiming CutTiming;
+		const auto Status = SubtractVolumeFromMeshCutSolid(*CurrentSolid, Local.Planes, CaptureClipTolerance, Solid,
+			Result, CutSlot, nullptr, &CutTiming);
+		if (Status == EMeshSubtractResult::Unchanged)
 			return true;
 		if (Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed)
-			return false;
+		{
+			return SetFailure(GetPlatformAssetLabel(Target),
+				Status == EMeshSubtractResult::UnsupportedMesh ? "Unsupported mesh geometry" : "Volume subtraction failed");
+		}
 
-		return PrepareCutResult(Target, std::move(Solid), std::move(Result), CutSlot);
+		int32 StatIndex = INDEX_NONE;
+		if (StatsEvent)
+		{
+			StatIndex = StatsEvent->Targets.Num();
+			FSlicingTargetRecord& Record = StatsEvent->Targets.Emplace_GetRef();
+			Record.TargetName = GetPlatformAssetLabel(Target);
+			Record.Mode = Mode;
+			Record.InputTriangles = StaticMesh->GetMeshData().Indices.Num() / 3;
+			Record.CellsBefore = GetMeshCutSolidCellCount(*CurrentSolid);
+			Record.CellsAfter = (Status == EMeshSubtractResult::Removed || !Solid) ? 0 : GetMeshCutSolidCellCount(*Solid);
+			Record.DecomposeMs = DecomposeMs;
+			Record.CellCutMs = CutTiming.CellCutMs;
+			Record.BoundaryBuildMs = CutTiming.BoundaryBuildMs;
+		}
+
+		return PrepareCutResult(Target, std::move(Solid), std::move(Result), CutSlot, StatsEvent, StatIndex);
 	}
 
 	bool PrepareCutResult(APhotoPuzzlePlatform& Target, std::shared_ptr<const FMeshCutSolid> Solid,
-		FStaticMeshData Result, int32 CutSlot)
+		FStaticMeshData Result, int32 CutSlot, FSlicingEventRecord* StatsEvent = nullptr,
+		int32 StatTargetIndex = INDEX_NONE)
 	{
 		const UStaticMeshComponent& Source = Target.GetMesh();
 		FPreparedPhotoChange& Cut = Changes.Emplace_GetRef();
 		Cut.Target = &Target;
 		Cut.Solid = std::move(Solid);
 		Cut.RelativeTransform = Source.GetTransform();
+		Cut.StatTargetIndex = StatTargetIndex;
 		if (Result.Indices.IsEmpty())
 			return true;
 
 		TArray<UMaterial*> Materials;
 		for (int32 Slot = 0; Slot < Source.GetNumMaterials(); ++Slot)
 			Materials.Add(Source.GetMaterial(Slot));
+		const uint64 PrepStart = FPlatformTime::GetCycles64();
 		Cut.Mesh = MakePhotoMesh(&Target, std::move(Result), Materials, CutSlot);
+		const double PrepMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - PrepStart);
+		if (StatsEvent && StatTargetIndex >= 0 && StatTargetIndex < StatsEvent->Targets.Num())
+			StatsEvent->Targets[StatTargetIndex].BufferPrepMs += PrepMs;
 		if (Cut.Mesh)
 			return true;
 		// 메시 없는 항목이 남으면 Apply가 통째로 지운 것(Removed)으로 처리하므로 빼낸다
 		Changes.Pop();
-		return false;
+		return SetFailure(GetPlatformAssetLabel(Target), "Failed to prepare render buffers");
 	}
 
 	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result)
@@ -422,7 +548,7 @@ public:
 				Materials.Add(Source.GetMaterial(Slot));
 			Mesh = MakePhotoMesh(&Portal, std::move(Result), Materials, INDEX_NONE);
 			if (!Mesh)
-				return false;
+				return SetFailure(Portal.GetName(), "Failed to prepare portal render buffers");
 		}
 		FPreparedPhotoChange& Cut = Changes.Emplace_GetRef();
 		Cut.Portal = &Portal;
@@ -430,45 +556,80 @@ public:
 		return true;
 	}
 
-	bool PreparePiece(UWorld& World, const FPhotoPuzzlePiece& Piece, const FTransform& Box)
+	bool PreparePiece(UWorld& World, const FPhotoPuzzlePiece& Piece, const FTransform& Box,
+		FSlicingEventRecord* StatsEvent = nullptr)
 	{
 		FPreparedPhotoChange& Change = Changes.Emplace_GetRef();
 		Change.NewActor = World.CreateDeferredActor(APhotoPuzzlePlatform::StaticClass(), NAME_None, &Box);
 		Change.Target = Cast<APhotoPuzzlePlatform>(Change.NewActor.get());
 		if (!Change.Target)
-			return false;
+			return SetFailure("PhotoPiece", "Failed to create deferred piece actor");
 		Change.Target->SetPhotoPieceCaptureMetadata(Piece);
 		Change.PhysicsSettings = Piece.PhysicsSettings;
 		Change.bUseBoxPhysics = Piece.Mobility == EComponentMobility::Movable && Piece.PhysicsSettings;
 		if (Change.bUseBoxPhysics && !Piece.CapturedSolid)
-			return false;
+			return SetFailure("PhotoPiece", "Movable photo piece is missing FMeshCutSolid");
 		Change.Solid = Piece.CapturedSolid;
 		Change.RelativeTransform = Piece.MeshInBox;
+		const uint64 PrepStart = FPlatformTime::GetCycles64();
 		Change.Mesh = MakePhotoMesh(Change.Target, Piece.CapturedMesh, Piece.Materials, Piece.CutMaterialSlot);
-		return Change.Mesh != nullptr;
+		const double PrepMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - PrepStart);
+		if (StatsEvent)
+			StatsEvent->SpawnedBufferPrepMs += PrepMs;
+		if (!Change.Mesh)
+			return SetFailure("PhotoPiece", "Failed to prepare piece render buffers");
+		return true;
 	}
 
 	bool Apply(UWorld& World, TArray<TWeakObjectPtr<APhotoPuzzlePlatform>>& CutTargets,
-		TArray<TWeakObjectPtr<AActor>>& Spawned, TArray<TWeakObjectPtr<APortalActor>>& CutPortals)
+		TArray<TWeakObjectPtr<AActor>>& Spawned, TArray<TWeakObjectPtr<APortalActor>>& CutPortals,
+		FSlicingEventRecord* StatsEvent = nullptr)
 	{
 		for (FPreparedPhotoChange& Change : Changes)
 			if (Change.Mesh)
 			{
+				const uint64 StageStart = FPlatformTime::GetCycles64();
 				Change.Replacement = Change.Portal ? Change.Portal->StagePhotoCut(*Change.Mesh)
 					: Change.Target->StagePhotoMesh(*Change.Mesh, Change.RelativeTransform,
 						Change.PhysicsSettings.get(), Change.bUseBoxPhysics ? Change.Solid.get() : nullptr);
+				const double StageMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - StageStart);
+				if (StatsEvent)
+				{
+					if (Change.StatTargetIndex >= 0 && Change.StatTargetIndex < StatsEvent->Targets.Num())
+						StatsEvent->Targets[Change.StatTargetIndex].PhysicsCookRegMs += StageMs;
+					else if (Change.NewActor)
+						StatsEvent->SpawnedPhysicsCookRegMs += StageMs;
+				}
 				if (!Change.Replacement)
-					return false;
+				{
+					const FString Asset = Change.Portal ? Change.Portal->GetName()
+						: (Change.Target ? GetPlatformAssetLabel(*Change.Target) : FString("PhotoPiece"));
+					return SetFailure(Asset, "Failed to stage mesh or cook physics collision");
+				}
 			}
 		for (FPreparedPhotoChange& Change : Changes)
 		{
 			if (!Change.Replacement)
 				continue;
+			const uint64 RegStart = FPlatformTime::GetCycles64();
 			FBodyInstance& Body = Change.bUseBoxPhysics
 				? Change.Target->GetBox().GetBodyInstance()
 				: Change.Replacement->GetBodyInstance();
-			if (Body.IsValidBodyInstance() && !Body.AddToScene())
-				return false;
+			const bool bAdded = !Body.IsValidBodyInstance() || Body.AddToScene();
+			const double RegMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - RegStart);
+			if (StatsEvent)
+			{
+				if (Change.StatTargetIndex >= 0 && Change.StatTargetIndex < StatsEvent->Targets.Num())
+					StatsEvent->Targets[Change.StatTargetIndex].PhysicsCookRegMs += RegMs;
+				else if (Change.NewActor)
+					StatsEvent->SpawnedPhysicsCookRegMs += RegMs;
+			}
+			if (!bAdded)
+			{
+				const FString Asset = Change.Portal ? Change.Portal->GetName()
+					: (Change.Target ? GetPlatformAssetLabel(*Change.Target) : FString("PhotoPiece"));
+				return SetFailure(Asset, "Failed to register physics body in scene");
+			}
 		}
 
 		for (FPreparedPhotoChange& Change : Changes)
@@ -487,7 +648,6 @@ public:
 			{
 				Spawned.Add(Change.Target);
 				World.FinishSpawningActor(std::move(Change.NewActor));
-
 			}
 			else
 				CutTargets.Add(Change.Target);
@@ -530,7 +690,8 @@ FTransform GetComponentWorldTransform(const USceneComponent& Comp)
 }
 
 void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
-	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors)
+	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
+	TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr)
 {
 	OutActors.Reset();
 	for (ULevel* Level : World.GetLevels())
@@ -566,6 +727,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				for (int32 Slot = 0; Slot < MeshComp->GetNumMaterials(); ++Slot)
 					Cap.Materials.Add(ApplyFilterStyleToMaterial(MeshComp->GetMaterial(Slot), FilterStyle));
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* Battery = Cast<APhotoPuzzleBattery>(Actor))
 			{
@@ -581,6 +744,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.bPhotoCaptureTarget = true;
 				Cap.bGrayscaleBattery = Battery->IsGrayscale() || FilterStyle == EMaterialRenderStyle::Grayscale;
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* Pickup = Cast<APhotoPickupActor>(Actor))
 			{
@@ -597,6 +762,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
 				Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* Pad = Cast<APhotoPowerPad>(Actor))
 			{
@@ -613,6 +780,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.BatteryDetectionHeight = Pad->DetectionHeight;
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* TV = Cast<APhotoTVActor>(Actor))
 			{
@@ -628,6 +797,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.SourcePowerTargetName = TV->GetName();
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* Portal = Cast<APortalActor>(Actor))
 			{
@@ -647,6 +818,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.bShowLockScreen = Portal->bShowLockScreen;
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 		}
 	}
@@ -816,8 +989,157 @@ bool RenderVerificationScreenshot(UWorld& World, const FVector& Loc, const FRota
 	return FPhotoCapture::SaveTextureToPNG(TempTargets.GetFrontSceneColor(), OutPng);
 }
 
+struct FNonDestructivePlatformExtractionResult
+{
+	bool bSucceeded = true;
+	FString Status;
+	FString FailedAsset;
+	FString FailureReason;
+};
+
+FNonDestructivePlatformExtractionResult ExtractCapturedPlatformsInVolume(
+	UWorld& World,
+	const FFrustumPlanes& Volume,
+	const FTransform& Anchor,
+	const FMatrix& WorldToAnchor,
+	EMaterialRenderStyle FilterStyle,
+	FLuaScriptInstance* PhotoPolicy,
+	TArray<FPhotoPuzzlePiece>& OutPieces,
+	TArray<TWeakObjectPtr<AActor>>& OutForegroundActors,
+	TArray<TWeakObjectPtr<AActor>>* OutBlockedActors = nullptr,
+	TArray<FSlicingTargetRecord>* OutStatTargets = nullptr)
+{
+	OutPieces.Reset();
+	OutForegroundActors.Reset();
+	if (OutBlockedActors)
+		OutBlockedActors->Reset();
+
+	for (ULevel* Level : World.GetLevels())
+	{
+		for (AActor* Actor : Level->GetActors())
+		{
+			if (!Actor || World.IsPendingDestroy(Actor))
+				continue;
+
+			// 촬영 면역 오브젝트가 촬영 볼륨 안에 있으면 셔터 완료 시 보호막 이펙트를 재생한다 (배경판 제외)
+			if (!PhotoProtection::CanCapture(Actor) && !Cast<APhotoPuzzleBackdrop>(Actor))
+			{
+				if (OutBlockedActors && VolumeMayIntersectActorMeshes(Volume, *Actor))
+					OutBlockedActors->Add(Actor);
+				continue;
+			}
+
+			// 순간이동기(APortalActor)는 촬영 시 자르거나 복제하지 않고 무시한다 (사진 배치 시에만 절삭)
+			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
+			if (!Platform)
+				continue;
+
+			const bool bCanCapturePlatform = PhotoPolicy
+				? PhotoPolicy->QueryBool("CanCapture", Platform->GetName(), Platform->bPhotoCaptureTarget,
+					Platform->IsPlacedPhotoPiece())
+				: Platform->bPhotoCaptureTarget;
+			if (!bCanCapturePlatform)
+				continue;
+
+			const UStaticMeshComponent& Mesh = Platform->GetMesh();
+			const UBoxComponent& Box = Platform->GetBox();
+			UStaticMesh* Source = Mesh.GetStaticMesh();
+			if (!Source || !Mesh.IsShown(true))
+				continue;
+
+			const FMatrix MeshToWorld = Mesh.GetWorldMatrix();
+			const float Determinant = MeshToWorld.Determinant();
+			if (Determinant == 0.0f || !std::isfinite(Determinant))
+				continue;
+			uint32 PlaneMask = FrustumAllPlanesMask;
+			if (ClassifyBoxInFrustum(Mesh.CalcLocalBounds().GetWorldAABB(MeshToWorld), Volume, PlaneMask) ==
+				EFrustumTest::Outside)
+				continue;
+
+			if (Platform->HasDebugPhotoCut())
+			{
+				if (Platform->IntersectsPhotoVolume(Volume))
+				{
+					return {false, "Capture blocked - target already cut", GetPlatformAssetLabel(*Platform),
+						"Target already has debug photo cut"};
+				}
+				continue;
+			}
+
+			EMeshSubtractResult InitStatus = EMeshSubtractResult::UnsupportedMesh;
+			FString InitReason;
+			ESlicingTargetMode TargetMode = ESlicingTargetMode::InitialCacheReuse;
+			double DecomposeMs = 0.0;
+			const FMeshCutSolid* CurrentSolid = ResolveCurrentCutSolid(*Source, Platform->GetPhotoCutSolid(),
+				&InitStatus, &InitReason, &TargetMode, &DecomposeMs);
+			if (!CurrentSolid)
+				return {false, "Capture failed - unsupported geometry", GetPlatformAssetLabel(*Platform), InitReason};
+
+			PhotoCaptureCameraMath::FPhotoCaptureCandidate Candidate;
+			Candidate.SourceMesh = &Source->GetMeshData();
+			Candidate.ExistingSolid = CurrentSolid;
+			Candidate.LocalBounds = Mesh.CalcLocalBounds();
+			Candidate.MeshToWorld = MeshToWorld;
+			Candidate.BoxToWorld = FTransform(Box.GetWorldRotation(), Box.GetWorldLocation(), Box.GetWorldScale3D());
+			Candidate.MeshInBox = Mesh.GetTransform();
+			Candidate.BoxExtent = Box.BoxExtent;
+			const UPrimitiveComponent& BodyComponent = Box.GetBodyInstance().IsValidBodyInstance() ||
+				!Mesh.GetBodyInstance().IsValidBodyInstance()
+				? static_cast<const UPrimitiveComponent&>(Box) : static_cast<const UPrimitiveComponent&>(Mesh);
+			Candidate.Mobility = BodyComponent.GetMobility();
+			const FBodyInstance& Body = BodyComponent.GetBodyInstance();
+			Candidate.Body = &Body;
+			Candidate.bBodyValid = Body.IsValidBodyInstance();
+			Candidate.bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
+			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
+				Candidate.Materials.Add(ApplyFilterStyleToMaterial(Mesh.GetMaterial(Slot), FilterStyle));
+			Candidate.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
+			Candidate.bEnforceCaptureTargetFlag = false;
+			Candidate.bCanCapture = true;
+			Candidate.bShownInGame = true;
+			Candidate.bHasDebugCut = false;
+
+			FPhotoPuzzlePiece Piece;
+			FString ExtractError;
+			PhotoCaptureCameraMath::FPhotoExtractMetrics ExtractMetrics;
+			const auto Status = PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				Candidate, Anchor, WorldToAnchor, Volume, Piece, &ExtractError, &ExtractMetrics);
+			if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Outside ||
+				Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Excluded)
+				continue;
+			if (Status != PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted)
+			{
+				return {false, "Capture failed - unsupported geometry", GetPlatformAssetLabel(*Platform),
+					ExtractError.empty() ? FString("Unsupported mesh geometry") : ExtractError};
+			}
+
+			if (OutStatTargets)
+			{
+				FSlicingTargetRecord& StatTarget = OutStatTargets->Emplace_GetRef();
+				StatTarget.TargetName = GetPlatformAssetLabel(*Platform);
+				StatTarget.Mode = TargetMode;
+				StatTarget.InputTriangles = Source->GetMeshData().Indices.Num() / 3;
+				StatTarget.CellsBefore = ExtractMetrics.CellsBefore;
+				StatTarget.CellsAfter = 0;
+				StatTarget.IntersectionCells = ExtractMetrics.IntersectionCells;
+				StatTarget.DecomposeMs = DecomposeMs;
+				StatTarget.CellCutMs = ExtractMetrics.CellCutMs;
+				StatTarget.BoundaryBuildMs = ExtractMetrics.BoundaryBuildMs;
+			}
+
+			OutPieces.Add(std::move(Piece));
+			OutForegroundActors.Add(Platform);
+		}
+	}
+
+	return {true};
+}
+
 bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRotator& CamRot,
-	float FOV, float MaxDepth, EMaterialRenderStyle FilterStyle, const FString& Title, FHeldPhotoSlot& OutSlot)
+	float FOV, float MaxDepth, EMaterialRenderStyle FilterStyle, const FString& Title, FHeldPhotoSlot& OutSlot,
+	FLuaScriptInstance* PhotoPolicy = nullptr,
+	TArray<TWeakObjectPtr<AActor>>* OutBlockedActors = nullptr,
+	FString* OutFailureStatus = nullptr)
 {
 	if (!GEngine)
 		return false;
@@ -845,7 +1167,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	SceneView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(RenderW), static_cast<float>(RenderH)};
 	SceneView.ViewLocation = POV.Location;
 	SceneView.ViewRotation = POV.Rotation;
-	SceneView.ViewForward = POV.Rotation.Quaternion().GetForwardVector();
+	SceneView.ViewForward = POV.Rotation.Quaternion().GetForwardVector().GetSafeNormal();
 	SceneView.ViewMatrix = POV.CalculateViewMatrix();
 	SceneView.ProjectionMatrix = POV.CalculateProjectionMatrix();
 	SceneView.ViewProjectionMatrix = SceneView.ViewMatrix * SceneView.ProjectionMatrix;
@@ -869,10 +1191,23 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	Volume.Planes[4] = {SceneView.ViewForward, -EyeDepth - SceneView.NearClip};
 	Volume.Planes[5] = {-SceneView.ViewForward, EyeDepth + FarDepth};
 
-	OutSlot = FHeldPhotoSlot{};
-	OutSlot.Title = Title;
+	FHeldPhotoSlot StagedSlot;
+	StagedSlot.Title = Title;
+	TArray<TWeakObjectPtr<AActor>> ForegroundActors;
+	const FNonDestructivePlatformExtractionResult ExtractResult = ExtractCapturedPlatformsInVolume(
+		World, Volume, Anchor, WorldToAnchor, FilterStyle, PhotoPolicy,
+		StagedSlot.Pieces, ForegroundActors, OutBlockedActors);
+	if (!ExtractResult.bSucceeded)
+	{
+		if (OutFailureStatus)
+			*OutFailureStatus = ExtractResult.Status;
+		KRS_LOG(Warning, "[PhotoPuzzle] Offscreen capture aborted - asset '{}' failed: {}",
+			ExtractResult.FailedAsset, ExtractResult.FailureReason);
+		return false;
+	}
+
 	// Prepare nested pickup images before rendering the photograph that contains them.
-	CollectCapturedActorsInVolume(World, Volume, Anchor, FilterStyle, OutSlot.CapturedActors);
+	CollectCapturedActorsInVolume(World, Volume, Anchor, FilterStyle, StagedSlot.CapturedActors, &ForegroundActors);
 	World.GetScene().UpdateAllTransforms();
 
 	FSceneRenderOptions Options{};
@@ -881,6 +1216,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	Options.ExposureCompensation = 0.0f;
 	Options.bGammaCorrection = true;
 	Options.DisplayGamma = 2.2f;
+	Options.bCacheShadows = false;
 	Options.ShowFlags.EyeAdaptation = false;
 	Options.ShowFlags.Vignette = false;
 	Options.ShowFlags.CameraOverlay = false;
@@ -890,102 +1226,34 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	Options.ShowFlags.Bounds = false;
 	Options.ShowFlags.PhysicsBodies = false;
 
-	FSceneViewTargets TempTargets;
-	FSceneRenderData TempRenderData;
-	if (!TempTargets.Resize(RenderW, RenderH))
-		return false;
+	const bool bGrayscale = FilterStyle == EMaterialRenderStyle::Grayscale;
+	{
+		FSceneViewTargets TempTargets;
+		FSceneRenderData TempRenderData;
+		if (!TempTargets.Resize(RenderW, RenderH))
+			return false;
 
-	FSceneRenderer SceneRenderer(&World, SceneView, TempRenderData);
-	SceneRenderer.InitViews(Renderer, Options);
-	if (!SceneRenderer.Render(Renderer, TempTargets, Options))
-		return false;
+		FSceneRenderer SceneRenderer(&World, SceneView, TempRenderData);
+		SceneRenderer.InitViews(Renderer, Options);
+		if (!SceneRenderer.Render(Renderer, TempTargets, Options))
+			return false;
+		UTexture2D* Texture = FPhotoCapture::CreateCroppedTexture(TempTargets.GetFrontSceneColor(), CaptureFrame, bGrayscale);
+		if (!Texture)
+			return false;
+		StagedSlot.Texture.reset(Texture);
+	}
 
-	FTexture2D* RenderedColor = TempTargets.GetFrontSceneColor();
-	if (!RenderedColor)
-		return false;
-
-	UTexture2D* CapturedTexRaw = nullptr;
-	FPhotoFrame CapturedFrame{};
-	FPhotoCapture Capturer;
-	Capturer.Request(FPhotoCameraState::FrameHeightOnScreen, FPhotoCameraState::FilmAspect,
-		[&](UTexture2D* Tex, const FSceneView&, const FPhotoFrame& Frame)
-		{
-			CapturedTexRaw = Tex;
-			CapturedFrame = Frame;
-		});
-	Capturer.ExecutePending(RenderedColor, SceneView, FilterStyle == EMaterialRenderStyle::Grayscale);
-	if (!CapturedTexRaw || CapturedFrame.Width == 0 || CapturedFrame.Height == 0)
-		return false;
-
-	TSharedPtr<UTexture2D> NewTexture(CapturedTexRaw);
-	for (ULevel* Level : World.GetLevels())
-		for (AActor* Actor : Level->GetActors())
-		{
-			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
-			if (!Platform || World.IsPendingDestroy(Platform) || !Platform->bPhotoCaptureTarget ||
-				!PhotoProtection::CanCapture(Platform) || Platform->HasDebugPhotoCut())
-				continue;
-
-			const UStaticMeshComponent& Mesh = Platform->GetMesh();
-			const UBoxComponent& PlatformBox = Platform->GetBox();
-			UStaticMesh* Source = Mesh.GetStaticMesh();
-			if (!Source || !Mesh.IsShown(true))
-				continue;
-
-			const FMatrix MeshToWorld = Mesh.GetWorldMatrix();
-			const float Determinant = MeshToWorld.Determinant();
-			if (Determinant == 0.0f || !std::isfinite(Determinant))
-				continue;
-			uint32 PlaneMask = FrustumAllPlanesMask;
-			if (ClassifyBoxInFrustum(Mesh.CalcLocalBounds().GetWorldAABB(MeshToWorld), Volume, PlaneMask) == EFrustumTest::Outside)
-				continue;
-
-			const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
-			std::shared_ptr<const FMeshCutSolid> UnusedRemainingSolid;
-			FStaticMeshData UnusedRemainingMesh;
-			int32 UnusedCutSlot = INDEX_NONE;
-			FMeshCutIntersection Intersection;
-			const auto Status = SubtractVolumeFromMeshCutSolid(Source->GetMeshData(), Platform->GetPhotoCutSolid(),
-				Local.Planes, CaptureClipTolerance, UnusedRemainingSolid, UnusedRemainingMesh,
-				UnusedCutSlot, &Intersection);
-			if (Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed)
-				continue;
-
-			FPhotoPuzzlePiece Piece;
-			Piece.CapturedMesh = std::move(Intersection.Mesh);
-			Piece.CapturedSolid = std::move(Intersection.Solid);
-			Piece.CutMaterialSlot = Intersection.CutMaterialSlot;
-			Piece.CapturedMeshInPhoto = MeshToWorld * WorldToAnchor;
-			const FTransform BoxToWorld(PlatformBox.GetWorldRotation(), PlatformBox.GetWorldLocation(), PlatformBox.GetWorldScale3D());
-			Piece.BoxInPhoto = BoxToWorld.GetRelativeTransform(Anchor);
-			Piece.MeshInBox = Mesh.GetTransform();
-			Piece.BoxExtent = PlatformBox.BoxExtent;
-			const UPrimitiveComponent& BodyComponent = PlatformBox.GetBodyInstance().IsValidBodyInstance() ||
-				!Mesh.GetBodyInstance().IsValidBodyInstance()
-				? static_cast<const UPrimitiveComponent&>(PlatformBox) : static_cast<const UPrimitiveComponent&>(Mesh);
-			Piece.Mobility = BodyComponent.GetMobility();
-			auto Settings = std::make_shared<FBodyInstance>();
-			const FBodyInstance& Body = BodyComponent.GetBodyInstance();
-			Settings->CopyBodyInstancePropertiesFrom(Body);
-			if (Body.IsValidBodyInstance() && Piece.Mobility == EComponentMobility::Movable)
-				Settings->bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
-			Piece.PhysicsSettings = std::move(Settings);
-			Piece.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
-			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
-				Piece.Materials.Add(ApplyFilterStyleToMaterial(Mesh.GetMaterial(Slot), FilterStyle));
-			OutSlot.Pieces.Add(std::move(Piece));
-		}
-
-	OutSlot.Texture = NewTexture;
-	OutSlot.BackdropTexture = NewTexture;
-	OutSlot.Volume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
-	OutSlot.PhotoToClip = AnchorMatrix * CroppedViewProjection;
+	StagedSlot.BackdropTexture = PhotoBackdropCapture::CaptureOffscreenBackdrop(
+		World, SceneView, CaptureFrame, ForegroundActors, StagedSlot.Texture, &Options, bGrayscale);
+	StagedSlot.Volume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
+	StagedSlot.PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(SceneView.ViewForward).GetSafeNormal();
 	const float BackdropDepth = std::max(FarDepth, SceneView.FarClip * 0.5f);
-	OutSlot.BackdropMesh = PhotoAsset::BuildBackdropMeshData(OutSlot.PhotoToClip, LocalForward, BackdropDepth);
-	OutSlot.Aspect = static_cast<float>(CapturedFrame.Width) / static_cast<float>(CapturedFrame.Height);
-	const float ThumbW = 300.0f * std::min(1.0f, OutSlot.Aspect);
-	OutSlot.ThumbnailSize = FVector2(ThumbW, ThumbW / OutSlot.Aspect);
+	StagedSlot.BackdropMesh = PhotoAsset::BuildBackdropMeshData(StagedSlot.PhotoToClip, LocalForward, BackdropDepth);
+	StagedSlot.Aspect = static_cast<float>(CaptureFrame.Width) / static_cast<float>(CaptureFrame.Height);
+	const float ThumbW = 300.0f * std::min(1.0f, StagedSlot.Aspect);
+	StagedSlot.ThumbnailSize = FVector2(ThumbW, ThumbW / StagedSlot.Aspect);
+	OutSlot = std::move(StagedSlot);
 	return true;
 }
 }
@@ -1049,30 +1317,13 @@ bool APhotoPickupActor::CaptureFromWorld()
 
 struct APhotoPuzzlePlayerController::FPendingCapture
 {
-	struct FTarget
-	{
-		TWeakObjectPtr<APhotoPuzzlePlatform> Platform;
-		TWeakObjectPtr<UStaticMesh> Source;
-		FMatrix MeshToWorld;
-		std::shared_ptr<const FMeshCutSolid> RemainingSolid;
-		FStaticMeshData RemainingMesh;
-		int32 CutMaterialSlot = INDEX_NONE;
-	};
-
-	struct FPortalTarget
-	{
-		TWeakObjectPtr<APortalActor> Portal;
-		TWeakObjectPtr<UStaticMesh> Source;
-		FMatrix MeshToWorld;
-		FStaticMeshData RemainingMesh;
-	};
-
 	TSharedPtr<UTexture2D> Texture;
 	TArray<FPhotoPuzzlePiece> Pieces;
 	TArray<FPhotoCapturedActor> CapturedActors;
-	TArray<FTarget> Targets;
-	TArray<FPortalTarget> PortalTargets;
+	TArray<TWeakObjectPtr<AActor>> ForegroundActors;
 	TArray<TWeakObjectPtr<AActor>> BlockedActors;
+	FSceneView CaptureView{};
+	FPhotoFrame CaptureFrame{};
 	FFrustumPlanes PhotoVolume;
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
@@ -1641,8 +1892,6 @@ void APhotoPuzzlePlayerController::EndPlay()
 		HeldPhotoPictureMaterial->SetBaseColorTexture(nullptr);
 	PendingCapture.reset();
 	bCapturePending = false;
-	bBackdropCapturePending = false;
-	++CaptureGeneration;
 	ClearPreviews();
 	PhotoPolicy.reset();
 	if (PhotoHUD)
@@ -2134,9 +2383,6 @@ void APhotoPuzzlePlayerController::UpdateHeldPhotoTransform(APhotoPuzzleCharacte
 
 void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath)
 {
-	++CaptureGeneration;
-	bBackdropCapturePending = false;
-
 	// .kphoto 에셋을 인벤토리 사진 한 장으로 만든다
 	FHeldPhotoSlot Slot;
 	Slot.Pieces = Asset.Pieces;
@@ -2316,14 +2562,19 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 				CaptureStatus = "Fixed camera has 0 shots left";
 				return;
 			}
+			UWorld* CurrentWorld = GetWorld();
+			if (!CurrentWorld)
+				return;
 			FVector LensLoc;
 			FRotator LensRot;
 			Stand->GetCaptureView(LensLoc, LensRot);
 			FHeldPhotoSlot Shot;
-			if (!CaptureOffscreenPhotoSlot(*GetWorld(), LensLoc, LensRot, Stand->CaptureFOV, Stand->CaptureMaxDepth,
-				ActiveCameraFilter, "Fixed Camera Photo", Shot))
+			TArray<TWeakObjectPtr<AActor>> BlockedActors;
+			FString CaptureErrorStatus;
+			if (!CaptureOffscreenPhotoSlot(*CurrentWorld, LensLoc, LensRot, Stand->CaptureFOV, Stand->CaptureMaxDepth,
+				ActiveCameraFilter, "Fixed Camera Photo", Shot, PhotoPolicy.get(), &BlockedActors, &CaptureErrorStatus))
 			{
-				CaptureStatus = "Fixed camera capture failed";
+				CaptureStatus = CaptureErrorStatus.empty() ? "Fixed camera capture failed" : CaptureErrorStatus;
 				return;
 			}
 			const int32 PrevShots = Stand->GetRemainingShots();
@@ -2333,6 +2584,9 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			AddPhotoToInventory(std::move(Shot), true);
 			if (PhotoFrame)
 				PhotoFrame->TriggerShutter();
+			for (const TWeakObjectPtr<AActor>& BlockedPtr : BlockedActors)
+				if (AActor* Blocked = BlockedPtr.Get(); Blocked && !CurrentWorld->IsPendingDestroy(Blocked))
+					PhotoProtection::TriggerBlockedEffect(Blocked);
 			CaptureStatus = "Fixed camera shot taken (" + std::to_string(Stand->GetRemainingShots()) + " left)";
 			KRS_LOG(Info, "[PhotoPuzzle] Fixed camera capture ({} pieces, {} actors, {} left)",
 				PhotoPieces.Num(), PhotoCapturedActors.Num(), Stand->GetRemainingShots());
@@ -2566,6 +2820,21 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 		return;
 	}
 
+	FSlicingEventRecord StatsEvent;
+	StatsEvent.EventId = FSlicingStats::AllocateEventId();
+	StatsEvent.Kind = ESlicingEventKind::Capture;
+	StatsEvent.EventStartSeconds = FPlatformTime::Seconds();
+	StatsEvent.CaptureCallbackFrame = {true, FSlicingStats::GetCurrentFrameId(), 0.0, false, false};
+	auto AbortCapture = [&](const FString& Status, const FString& Asset, const FString& Reason)
+	{
+		CaptureStatus = Status;
+		StatsEvent.bSucceeded = false;
+		StatsEvent.FailureSummary = std::format("{}: {}", Asset, Reason);
+		StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
+		KRS_LOG(Warning, "[PhotoPuzzle] Capture aborted - asset '{}' failed: {}", Asset, Reason);
+		FSlicingStats::RecordEvent(std::move(StatsEvent));
+	};
+
 	UWorld& World = *GetWorld();
 	auto Capture = std::make_unique<FPendingCapture>();
 	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation, PlacementAngleSnap);
@@ -2577,117 +2846,21 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	Volume.Planes[4] = {View.ViewForward, -EyeDepth - View.NearClip};
 	Volume.Planes[5] = {-View.ViewForward, EyeDepth + FarDepth};
 
-	for (ULevel* Level : World.GetLevels())
-		for (AActor* Actor : Level->GetActors())
-		{
-			if (!Actor || World.IsPendingDestroy(Actor))
-				continue;
+	const FNonDestructivePlatformExtractionResult ExtractResult = ExtractCapturedPlatformsInVolume(
+		World, Volume, Anchor, WorldToAnchor, ActiveCameraFilter, PhotoPolicy.get(),
+		Capture->Pieces, Capture->ForegroundActors, &Capture->BlockedActors, &StatsEvent.Targets);
+	if (!ExtractResult.bSucceeded)
+	{
+		AbortCapture(ExtractResult.Status, ExtractResult.FailedAsset, ExtractResult.FailureReason);
+		return;
+	}
 
-			// 촬영 면역 오브젝트가 촬영 볼륨 안에 있으면 셔터 완료 시 보호막 이펙트를 재생한다 (배경판 제외)
-			if (!PhotoProtection::CanCapture(Actor) && !Cast<APhotoPuzzleBackdrop>(Actor))
-			{
-				if (VolumeMayIntersectActorMeshes(Volume, *Actor))
-					Capture->BlockedActors.Add(Actor);
-				continue;
-			}
+	CollectCapturedActorsInVolume(World, Volume, Anchor, ActiveCameraFilter, Capture->CapturedActors, &Capture->ForegroundActors);
 
-			if (auto* Portal = Cast<APortalActor>(Actor))
-			{
-				const UStaticMeshComponent* Source = Portal->GetPhotoCutSource();
-				if (!Source || !CanCutPortal(*Portal, *PhotoPolicy, true))
-					continue;
-				FStaticMeshData Remaining;
-				const auto Status = CutPortalSurface(*Source, Volume, Remaining);
-				if (Status == EMeshSubtractResult::Unchanged)
-					continue;
-				if (Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed)
-				{
-					CaptureStatus = "Capture failed - portal geometry";
-					return;
-				}
-				Capture->PortalTargets.Add({Portal, Source->GetStaticMesh(), Source->GetWorldMatrix(), std::move(Remaining)});
-				continue;
-			}
-
-			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
-			if (!Platform ||
-				!PhotoPolicy->QueryBool("CanCapture", Platform->GetName(), Platform->bPhotoCaptureTarget,
-					Platform->IsPlacedPhotoPiece()))
-				continue;
-
-			const UStaticMeshComponent& Mesh = Platform->GetMesh();
-			const UBoxComponent& Box = Platform->GetBox();
-			UStaticMesh* Source = Mesh.GetStaticMesh();
-			if (!Source || !Mesh.IsShown(true))
-				continue;
-
-			const FMatrix MeshToWorld = Mesh.GetWorldMatrix();
-			const float Determinant = MeshToWorld.Determinant();
-			if (Determinant == 0.0f || !std::isfinite(Determinant))
-				continue;
-			uint32 PlaneMask = FrustumAllPlanesMask;
-			if (ClassifyBoxInFrustum(Mesh.CalcLocalBounds().GetWorldAABB(MeshToWorld), Volume, PlaneMask) == EFrustumTest::Outside)
-				continue;
-
-			if (Platform->HasDebugPhotoCut())
-			{
-				if (Platform->IntersectsPhotoVolume(Volume))
-				{
-					CaptureStatus = "Capture blocked - target already cut";
-					return;
-				}
-				continue;
-			}
-
-			const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
-
-			FPendingCapture::FTarget Target;
-			FMeshCutIntersection Intersection;
-			const auto Result = SubtractVolumeFromMeshCutSolid(Source->GetMeshData(), Platform->GetPhotoCutSolid(),
-				Local.Planes, CaptureClipTolerance, Target.RemainingSolid, Target.RemainingMesh,
-				Target.CutMaterialSlot, &Intersection);
-			if (Result == EMeshSubtractResult::Unchanged)
-				continue;
-			if (Result != EMeshSubtractResult::Subtracted && Result != EMeshSubtractResult::Removed)
-			{
-				CaptureStatus = "Capture failed - unsupported geometry";
-				return;
-			}
-
-			FPhotoPuzzlePiece Piece;
-			Piece.CapturedMesh = std::move(Intersection.Mesh);
-			Piece.CapturedSolid = std::move(Intersection.Solid);
-			Piece.CutMaterialSlot = Intersection.CutMaterialSlot;
-
-			Piece.CapturedMeshInPhoto = MeshToWorld * WorldToAnchor;
-			const FTransform BoxToWorld(Box.GetWorldRotation(), Box.GetWorldLocation(), Box.GetWorldScale3D());
-			Piece.BoxInPhoto = BoxToWorld.GetRelativeTransform(Anchor);
-			Piece.MeshInBox = Mesh.GetTransform();
-			Piece.BoxExtent = Box.BoxExtent;
-			const UPrimitiveComponent& BodyComponent = Box.GetBodyInstance().IsValidBodyInstance() ||
-				!Mesh.GetBodyInstance().IsValidBodyInstance()
-				? static_cast<const UPrimitiveComponent&>(Box) : static_cast<const UPrimitiveComponent&>(Mesh);
-			Piece.Mobility = BodyComponent.GetMobility();
-			auto Settings = std::make_shared<FBodyInstance>();
-			const FBodyInstance& Body = BodyComponent.GetBodyInstance();
-			Settings->CopyBodyInstancePropertiesFrom(Body);
-			if (Body.IsValidBodyInstance() && Piece.Mobility == EComponentMobility::Movable)
-				Settings->bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
-			Piece.PhysicsSettings = std::move(Settings);
-			Piece.bPhotoCaptureTarget = Platform->bPhotoCaptureTarget;
-			for (int32 Slot = 0; Slot < Mesh.GetNumMaterials(); ++Slot)
-				Piece.Materials.Add(ApplyFilterStyleToMaterial(Mesh.GetMaterial(Slot), ActiveCameraFilter));
-			Capture->Pieces.Add(std::move(Piece));
-			Target.Platform = TWeakObjectPtr<APhotoPuzzlePlatform>(Platform);
-			Target.Source = TWeakObjectPtr<UStaticMesh>(Source);
-			Target.MeshToWorld = MeshToWorld;
-			Capture->Targets.Add(std::move(Target));
-		}
-
-	CollectCapturedActorsInVolume(World, Volume, Anchor, ActiveCameraFilter, Capture->CapturedActors);
-
-	// The render callback snapshots the intact scene. Apply changes on the next world tick.
+	// The render callback snapshots the intact scene. Finalize capture on the next world tick.
 	Capture->Texture = std::move(NewTexture);
+	Capture->CaptureView = View;
+	Capture->CaptureFrame = Frame;
 	Capture->PhotoVolume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	Capture->PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(View.ViewForward).GetSafeNormal();
@@ -2696,6 +2869,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	Capture->BackdropMesh = PhotoAsset::BuildBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;
+	FSlicingStats::SetPendingCaptureEvent(std::move(StatsEvent));
 	PendingCapture = std::move(Capture);
 	bCapturePending = true;
 }
@@ -2704,47 +2878,30 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 {
 	auto Capture = std::move(PendingCapture);
 	bCapturePending = false;
-	UWorld& World = *GetWorld();
-	FPhotoWorldChanges Changes;
-	for (FPendingCapture::FTarget& Target : Capture->Targets)
+	FSlicingEventRecord StatsEvent;
+	if (!FSlicingStats::ConsumePendingCaptureEvent(StatsEvent))
 	{
-		APhotoPuzzlePlatform* Platform = Target.Platform.Get();
-		if (!Platform || !Target.Source.IsValid() || World.IsPendingDestroy(Platform) ||
-			!PhotoProtection::CanCapture(Platform) || Platform->GetMesh().GetStaticMesh() != Target.Source.Get() ||
-			!(Platform->GetMesh().GetWorldMatrix() == Target.MeshToWorld) ||
-			!Changes.PrepareCutResult(*Platform, std::move(Target.RemainingSolid), std::move(Target.RemainingMesh),
-				Target.CutMaterialSlot))
-		{
-			CaptureStatus = "Capture failed - original kept";
-			return;
-		}
+		StatsEvent.EventId = FSlicingStats::AllocateEventId();
+		StatsEvent.Kind = ESlicingEventKind::Capture;
+		StatsEvent.EventStartSeconds = FPlatformTime::Seconds();
 	}
-	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
-	TArray<TWeakObjectPtr<AActor>> Spawned;
-	for (auto& Target : Capture->PortalTargets)
+	StatsEvent.ApplyFrame = {true, FSlicingStats::GetCurrentFrameId(), 0.0, false, false};
+	StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
+	FSlicingStats::RecordEvent(std::move(StatsEvent));
 	{
-		APortalActor* Portal = Target.Portal.Get();
-		const UStaticMeshComponent* Source = Portal ? Portal->GetPhotoCutSource() : nullptr;
-		if (!Source || World.IsPendingDestroy(Portal) || !CanCutPortal(*Portal, *PhotoPolicy, true) ||
-			!Target.Source.IsValid() || Source->GetStaticMesh() != Target.Source.Get() || !Source->IsShown(true) ||
-			!(Source->GetWorldMatrix() == Target.MeshToWorld) ||
-			!Changes.PreparePortalCut(*Portal, std::move(Target.RemainingMesh)))
-		{
-			CaptureStatus = "Capture failed - original kept";
-			return;
-		}
-	}
-	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
-	auto BeforeAction = CaptureRewindMarker("Capture", Cast<APhotoPuzzleCharacter>(GetPawn()));
-	if (!Changes.Apply(World, CutTargets, Spawned, CutPortals))
-	{
-		CaptureStatus = "Capture failed - original kept";
-		return;
+		const FSlicingEventRecord& Logged = FSlicingStats::GetLastEvent();
+		KRS_LOG(Info, "[StatSlicing] Capture Event #{} ({} targets): Decomp={:.2f}ms Cut={:.2f}ms Bound={:.2f}ms Buf={:.2f}ms Phys={:.2f}ms Elapsed={:.2f}ms",
+			Logged.EventId, Logged.Targets.Num(), Logged.TotalDecomposeMs, Logged.TotalCellCutMs,
+			Logged.TotalBoundaryBuildMs, Logged.TotalBufferPrepMs, Logged.TotalPhysicsCookRegMs, Logged.EventElapsedMs);
 	}
 
-	const bool bCutPortal = !CutPortals.IsEmpty();
-	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr,
-		std::move(BeforeAction), EPhotoRewindAction::Capture, std::move(CutPortals));
+	UWorld& World = *GetWorld();
+	TSharedPtr<UTexture2D> PrimaryTexture = std::move(Capture->Texture);
+	TSharedPtr<UTexture2D> CleanBackdrop = PhotoBackdropCapture::CaptureOffscreenBackdrop(
+		World, Capture->CaptureView, Capture->CaptureFrame, Capture->ForegroundActors, PrimaryTexture);
+
+	auto BeforeAction = CaptureRewindMarker("Capture", Cast<APhotoPuzzleCharacter>(GetPawn()));
+	PushPhotoEvent({}, {}, nullptr, nullptr, std::move(BeforeAction), EPhotoRewindAction::Capture, {});
 	if (RemainingFilm > 0)
 		--RemainingFilm;
 
@@ -2761,14 +2918,13 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	NewSlot.Volume = Capture->PhotoVolume;
 	NewSlot.PhotoToClip = Capture->PhotoToClip;
 	NewSlot.BackdropMesh = std::move(Capture->BackdropMesh);
-	NewSlot.Texture = std::move(Capture->Texture);
-	NewSlot.BackdropTexture = NewSlot.Texture;
+	NewSlot.Texture = std::move(PrimaryTexture);
+	NewSlot.BackdropTexture = CleanBackdrop ? std::move(CleanBackdrop) : NewSlot.Texture;
 	NewSlot.Aspect = CapturedAspect;
 	NewSlot.ThumbnailSize = FVector2(ThumbW, ThumbH);
-	++CaptureGeneration;
 	AddPhotoToInventory(std::move(NewSlot), false);
-	CaptureStatus = bCutPortal ? "Photo captured - portal disabled" :
-		((PhotoPieces.IsEmpty() && PhotoCapturedActors.IsEmpty()) ? "Photo captured (no geometry)" : "Photo captured");
+	CaptureStatus = (PhotoPieces.IsEmpty() && PhotoCapturedActors.IsEmpty())
+		? "Photo captured (no geometry)" : "Photo captured";
 
 	// 셔터 연출: 촬영 영역에 셔터 커튼을 내렸다가 올린다.
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
@@ -2780,27 +2936,8 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 		if (AActor* Blocked = BlockedPtr.Get(); Blocked && !World.IsPendingDestroy(Blocked))
 			PhotoProtection::TriggerBlockedEffect(Blocked);
 
-	// 촬영 볼륨 안의 메시들이 방금 잘려 제거된 직후, 배경판 전용 텍스처를 1프레임 뒤 한 번 더 캡처한다.
-	// UI(셔터)는 3D 캡처 이후에 그려지므로 촬영된 오브젝트가 빠진 순수 배경만 깨끗하게 찍힌다.
-	if (Changes.Num() > 0 && PhotoModifier.IsValid())
-	{
-		bBackdropCapturePending = true;
-		const uint32 Gen = CaptureGeneration;
-		const int32 SlotIdx = ActivePhotoIndex;
-		const float Aspect = PhotoFrame ? PhotoFrame->FilmAspect : FPhotoCameraState::FilmAspect;
-		PhotoModifier->RequestPuzzleCapture(Aspect, [this, Gen, SlotIdx](UTexture2D* Texture, const FSceneView&, const FPhotoFrame&) {
-			bBackdropCapturePending = false;
-			TSharedPtr<UTexture2D> CleanBackdrop(Texture);
-			if (CleanBackdrop && Gen == CaptureGeneration)
-			{
-				BackdropTexture = CleanBackdrop;
-				if (SlotIdx >= 0 && SlotIdx < PhotoInventory.Num())
-					PhotoInventory[SlotIdx].BackdropTexture = std::move(CleanBackdrop);
-			}
-		});
-	}
-	KRS_LOG(Info, "[PhotoPuzzle] Captured {} pieces + {} actors and cut {} sources",
-		PhotoPieces.Num(), PhotoCapturedActors.Num(), Changes.Num());
+	KRS_LOG(Info, "[PhotoPuzzle] Captured {} pieces + {} actors (non-destructive)",
+		PhotoPieces.Num(), PhotoCapturedActors.Num());
 }
 
 void UPhotoPuzzleImage::SetMeshOverlay(const TArray<FPhotoPuzzlePiece>& Pieces, const FMatrix& PhotoToClip)
@@ -2896,13 +3033,15 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 				Preview->SetMaterial(Slot, Material);
 }
 
-void APhotoPuzzlePlayerController::FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const
+bool APhotoPuzzlePlayerController::FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets,
+	FString* OutFailedAsset, FString* OutFailureReason) const
 {
-	FindCutTargetsForVolume(PlacementVolume, nullptr, OutTargets);
+	return FindCutTargetsForVolume(PlacementVolume, nullptr, OutTargets, OutFailedAsset, OutFailureReason);
 }
 
-void APhotoPuzzlePlayerController::FindCutTargetsForVolume(const FFrustumPlanes& Volume,
-	const APerspectivePhotoActor* ExcludedOwner, TArray<APhotoPuzzlePlatform*>& OutTargets) const
+bool APhotoPuzzlePlayerController::FindCutTargetsForVolume(const FFrustumPlanes& Volume,
+	const APerspectivePhotoActor* ExcludedOwner, TArray<APhotoPuzzlePlatform*>& OutTargets,
+	FString* OutFailedAsset, FString* OutFailureReason) const
 {
 	for (ULevel* Level : GetWorld()->GetLevels())
 		for (AActor* Actor : Level->GetActors())
@@ -2910,12 +3049,27 @@ void APhotoPuzzlePlayerController::FindCutTargetsForVolume(const FFrustumPlanes&
 			auto* Platform = Cast<APhotoPuzzlePlatform>(Actor);
 			if (!Platform || GetWorld()->IsPendingDestroy(Platform) || !PhotoProtection::CanOverwrite(Platform) ||
 				Platform->HasDebugPhotoCut() || Platform->IsSimulatingPhysics() ||
-				(ExcludedOwner && ExcludedOwner->IsTargetActor(Platform)) ||
-				!Platform->IntersectsPhotoVolume(Volume))
+				(ExcludedOwner && ExcludedOwner->IsTargetActor(Platform)))
 				continue;
-			if (PhotoPolicy->QueryBool("CanCut", Platform->GetName(), true))
+			if (!PhotoPolicy->QueryBool("CanCut", Platform->GetName(), true))
+				continue;
+			bool bSolidInitFailed = false;
+			FString SolidError;
+			if (Platform->IntersectsPhotoVolume(Volume, &bSolidInitFailed, &SolidError))
+			{
 				OutTargets.Add(Platform);
+				continue;
+			}
+			if (bSolidInitFailed)
+			{
+				if (OutFailedAsset)
+					*OutFailedAsset = GetPlatformAssetLabel(*Platform);
+				if (OutFailureReason)
+					*OutFailureReason = SolidError;
+				return false;
+			}
 		}
+	return true;
 }
 
 void APhotoPuzzlePlayerController::UpdatePerspectivePuzzles(APhotoPuzzleCharacter& Character, float DeltaTime)
@@ -3091,19 +3245,31 @@ void APhotoPuzzlePlayerController::MaterializePerspectivePhoto(APerspectivePhoto
 	{
 		const FFrustumPlanes CutVolume = Puzzle.BuildWorldCutVolume();
 		TArray<APhotoPuzzlePlatform*> Targets;
-		FindCutTargetsForVolume(CutVolume, &Puzzle, Targets);
+		FString FailedAsset;
+		FString FailureReason;
+		if (!FindCutTargetsForVolume(CutVolume, &Puzzle, Targets, &FailedAsset, &FailureReason))
+		{
+			KRS_LOG(Warning, "[PerspectivePhoto] Frustum cut failed for {} (asset '{}': {})",
+				Puzzle.GetName(), FailedAsset, FailureReason);
+			return;
+		}
 
 		FPhotoWorldChanges Changes;
 		for (APhotoPuzzlePlatform* Target : Targets)
 		{
 			if (!Changes.PrepareCut(*Target, CutVolume))
-				KRS_LOG(Warning, "[PerspectivePhoto] Could not cut {} - left in place", Target->GetName());
+			{
+				KRS_LOG(Warning, "[PerspectivePhoto] Could not cut {} (asset '{}': {}) - aborted",
+					Puzzle.GetName(), Changes.FailedAsset, Changes.FailureReason);
+				return;
+			}
 		}
 
 		TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 		if (Changes.Num() > 0 && !Changes.Apply(World, CutTargets, Spawned, CutPortals))
 		{
-			KRS_LOG(Warning, "[PerspectivePhoto] Frustum cut failed for {}", Puzzle.GetName());
+			KRS_LOG(Warning, "[PerspectivePhoto] Frustum cut failed for {} (asset '{}': {})",
+				Puzzle.GetName(), Changes.FailedAsset, Changes.FailureReason);
 			return;
 		}
 
@@ -3128,17 +3294,30 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 {
 	// 찍은 사진과 처음 가진 다리 사진 모두 같은 경로로 놓는다:
 	// 사진 볼륨에 걸치는 발판의 볼륨 안쪽을 잘라내고, 그 자리에 사진 속 조각을 생성한다
+	FSlicingEventRecord StatsEvent;
+	StatsEvent.EventId = FSlicingStats::AllocateEventId();
+	StatsEvent.Kind = ESlicingEventKind::Placement;
+	StatsEvent.EventStartSeconds = FPlatformTime::Seconds();
+	StatsEvent.ApplyFrame = {true, FSlicingStats::GetCurrentFrameId(), 0.0, false, false};
+
 	UWorld& World = *GetWorld();
 	FPhotoWorldChanges Changes;
 	TArray<APhotoPuzzlePlatform*> Targets;
-	FindCutTargets(Targets);
-	bool bPrepared = true;
+	FString FailedAsset;
+	FString FailureReason;
+	bool bPrepared = FindCutTargets(Targets, &FailedAsset, &FailureReason);
 	for (APhotoPuzzlePlatform* Target : Targets)
-		if (!Changes.PrepareCut(*Target, PlacementVolume))
+	{
+		if (!bPrepared)
+			break;
+		if (!Changes.PrepareCut(*Target, PlacementVolume, &StatsEvent))
 		{
+			FailedAsset = Changes.FailedAsset;
+			FailureReason = Changes.FailureReason;
 			bPrepared = false;
 			break;
 		}
+	}
 
 	TArray<TWeakObjectPtr<APhotoPuzzlePlatform>> CutTargets;
 	TArray<TWeakObjectPtr<AActor>> Spawned;
@@ -3149,7 +3328,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		for (AActor* Actor : Level->GetActors())
 		{
 			auto* Portal = Cast<APortalActor>(Actor);
-			if (!Portal || World.IsPendingDestroy(Portal) || !CanCutPortal(*Portal, *PhotoPolicy, false))
+			if (!Portal || World.IsPendingDestroy(Portal) || !CanCutPortal(*Portal, *PhotoPolicy))
 				continue;
 			const UStaticMeshComponent* Source = Portal->GetPhotoCutSource();
 			if (!Source)
@@ -3161,6 +3340,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			if ((Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed) ||
 				!Changes.PreparePortalCut(*Portal, std::move(Remaining)))
 			{
+				FailedAsset = Changes.FailedAsset.empty() ? Portal->GetName() : Changes.FailedAsset;
+				FailureReason = Changes.FailureReason.empty() ? FString("Portal surface cut failed") : Changes.FailureReason;
 				bPrepared = false;
 				break;
 			}
@@ -3169,15 +3350,38 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	for (int32 Index = 0; bPrepared && Index < PhotoPieces.Num(); ++Index)
 	{
 		const FTransform& Box = PlacementPreviews[Index]->GetAttachParent()->GetTransform();
-		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], Box);
+		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], Box, &StatsEvent);
+		if (!bPrepared)
+		{
+			FailedAsset = Changes.FailedAsset;
+			FailureReason = Changes.FailureReason;
+		}
 	}
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	auto BeforeAction = bPrepared ? CaptureRewindMarker("Placement", Cast<APhotoPuzzleCharacter>(GetPawn())) : nullptr;
-	if (!bPrepared || !Changes.Apply(World, CutTargets, Spawned, CutPortals))
+	if (!bPrepared || !Changes.Apply(World, CutTargets, Spawned, CutPortals, &StatsEvent))
 	{
+		if (FailedAsset.empty())
+			FailedAsset = Changes.FailedAsset.empty() ? FString("UnknownAsset") : Changes.FailedAsset;
+		if (FailureReason.empty())
+			FailureReason = Changes.FailureReason.empty() ? FString("Placement apply failed") : Changes.FailureReason;
 		PlacementStatus = "Placement failed - photo kept";
-		KRS_LOG(Warning, "[PhotoPuzzle] {}", PlacementStatus);
+		StatsEvent.bSucceeded = false;
+		StatsEvent.FailureSummary = std::format("{}: {}", FailedAsset, FailureReason);
+		StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
+		FSlicingStats::RecordEvent(std::move(StatsEvent));
+		KRS_LOG(Warning, "[PhotoPuzzle] Placement aborted - asset '{}' failed: {} ({})",
+			FailedAsset, FailureReason, PlacementStatus);
 		return;
+	}
+
+	StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
+	FSlicingStats::RecordEvent(std::move(StatsEvent));
+	{
+		const FSlicingEventRecord& Logged = FSlicingStats::GetLastEvent();
+		KRS_LOG(Info, "[StatSlicing] Placement Event #{} ({} targets, {} pieces): Decomp={:.2f}ms Cut={:.2f}ms Bound={:.2f}ms Buf={:.2f}ms Phys={:.2f}ms Elapsed={:.2f}ms",
+			Logged.EventId, Logged.Targets.Num(), PhotoPieces.Num(), Logged.TotalDecomposeMs, Logged.TotalCellCutMs,
+			Logged.TotalBoundaryBuildMs, Logged.TotalBufferPrepMs, Logged.TotalPhysicsCookRegMs, Logged.EventElapsedMs);
 	}
 
 	// 사진 속 3D 프롭·배터리·전원패드·TV 실제 복제 스폰
@@ -3357,8 +3561,6 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	CapturedTexture = Ev.Texture;
 	CurrentPhotoAssetPath = Ev.PhotoAssetPath;
 	BackdropTexture = Ev.BackdropTexture;
-	++CaptureGeneration;
-	bBackdropCapturePending = false;
 	CaptureStatus = Ev.Status;
 	bHasPhoto = Ev.bHasPhoto;
 	HoldState = EPhotoHoldState::None;
@@ -4252,7 +4454,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		}
 	}
 	else if (Key == static_cast<int32>(EKeyCode::Q) &&
-		HeldState != EHeldObjectState::Item && !PhotoInventory.IsEmpty() && !bCapturePending && !bBackdropCapturePending)
+		HeldState != EHeldObjectState::Item && !PhotoInventory.IsEmpty() && !bCapturePending)
 	{
 		CycleHeldPhoto();
 		if (IsPhotoHeld())
@@ -4267,7 +4469,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		PhotoFrame->FilmAspect = PhotoFrame->FilmAspect == FPhotoCameraState::FilmAspect ?
 			FPhotoCameraState::HalfFrameAspect : FPhotoCameraState::FilmAspect;
 	}
-	else if (Key == static_cast<int32>(EKeyCode::F) && HeldState == EHeldObjectState::None && !bCapturePending && !bBackdropCapturePending)
+	else if (Key == static_cast<int32>(EKeyCode::F) && HeldState == EHeldObjectState::None && !bCapturePending)
 	{
 		if (!bInstantCameraUnlocked)
 		{
@@ -4327,7 +4529,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 			PlaceHoldTime = 0.0f;
 			PhotoRollAngle = 0.0f;
 		}
-		else if (HeldState != EHeldObjectState::Item && bHasPhoto && !bPhotoUsed && !bCapturePending && !bBackdropCapturePending)
+		else if (HeldState != EHeldObjectState::Item && bHasPhoto && !bPhotoUsed && !bCapturePending)
 		{
 			SetPhotoHeld(!bHeld);
 			if (!bHeld)
@@ -4363,22 +4565,34 @@ const UStaticMeshComponent& APhotoPuzzlePlatform::GetMesh() const
 	return PhotoResultComponent ? *PhotoResultComponent : *Mesh;
 }
 
-bool APhotoPuzzlePlatform::IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const
+bool APhotoPuzzlePlatform::IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume,
+	bool* OutSolidInitFailed, FString* OutFailureReason) const
 {
+	if (OutSolidInitFailed)
+		*OutSolidInitFailed = false;
 	if (PhotoCutSolid && !PhotoResultComponent)
 		return false;
 	const UStaticMeshComponent& Source = GetMesh();
-	if (!Source.GetStaticMesh() || (!Source.IsShown(true) && !Box->IsQueryCollisionEnabled()))
+	const UStaticMesh* StaticMesh = Source.GetStaticMesh();
+	if (!StaticMesh || (!Source.IsShown(true) && !Box->IsQueryCollisionEnabled()))
 		return false;
 
 	if (!VolumeMayIntersectBounds(WorldVolume, Source))
 		return false;
 
+	EMeshSubtractResult InitStatus = EMeshSubtractResult::UnsupportedMesh;
+	FString InitReason;
+	const FMeshCutSolid* CurrentSolid = ResolveCurrentCutSolid(*StaticMesh, PhotoCutSolid.get(), &InitStatus, &InitReason);
+	if (!CurrentSolid)
+	{
+		if (OutSolidInitFailed)
+			*OutSolidInitFailed = true;
+		if (OutFailureReason)
+			*OutFailureReason = std::move(InitReason);
+		return false;
+	}
 	const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
-	if (PhotoCutSolid)
-		return MeshCutSolidIntersectsVolume(*PhotoCutSolid, Local.Planes, CaptureClipTolerance);
-	return TestClosedConvexMeshVolume(Source.GetStaticMesh()->GetMeshData(), Local.Planes, CaptureClipTolerance) !=
-		EMeshClipResult::Empty;
+	return MeshCutSolidIntersectsVolume(*CurrentSolid, Local.Planes, CaptureClipTolerance);
 }
 
 UStaticMeshComponent* APhotoPuzzlePlatform::StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform,

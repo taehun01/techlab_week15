@@ -953,12 +953,15 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 
 					if (bLoadedFallbackMesh)
 					{
-						Piece.CapturedSolid = CreateMeshCutSolidFromClosedConvexMesh(Piece.CapturedMesh);
-						if (!Piece.CapturedSolid)
+						const FMeshCutSolidInitResult Init = CreateMeshCutSolidFromClosedMesh(Piece.CapturedMesh);
+						if (!Init.IsValid())
 						{
-							SetError(OutError, "Fallback piece mesh must be a closed convex mesh");
+							SetError(OutError, Init.ErrorMessage.empty()
+								? "Fallback piece mesh must be a valid closed mesh"
+								: Init.ErrorMessage);
 							return false;
 						}
+						Piece.CapturedSolid = Init.Solid;
 					}
 				}
 			}

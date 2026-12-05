@@ -1305,6 +1305,278 @@
                         },
                         {
                             "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "TeleporterMesh",
+                            "Name": "TeleporterMesh",
+                            "OverrideMaterials": [
+                                {},
+                                {},
+                                {},
+                                {},
+                                {},
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.44999998807907104,
+                                            "Y": 0.8600000143051147,
+                                            "Z": 0.9599999785423279
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Default",
+                                        "SamplerState": "LinearClamp",
+                                        "ShadingModel": "Unlit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                }
+                            ],
+                            "Parent": "ExitBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Static.fbx.bin",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": -120.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "TeleporterMatMesh",
+                            "Name": "TeleporterMatMesh",
+                            "OverrideMaterials": [],
+                            "Parent": "ExitBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Mat_Static.fbx.bin",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 108.0,
+                                        "Y": 0.0,
+                                        "Z": -120.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "TeleporterBoxMesh",
+                            "Name": "TeleporterBoxMesh",
+                            "OverrideMaterials": [],
+                            "Parent": "ExitBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Box_Static.fbx.bin",
+                                "Transform": {
+                                    "Location": {
+                                        "X": -12.0,
+                                        "Y": 92.0,
+                                        "Z": -120.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
                             "DefaultSubobjectName": "LeftPost",
                             "Name": "LeftPost",
                             "OverrideMaterials": [
@@ -1643,6 +1915,38 @@
                             }
                         },
                         {
+                            "Class": "UInteractableComponent",
+                            "DefaultSubobjectName": "Interactable",
+                            "Name": "Interactable",
+                            "Parent": "",
+                            "Properties": {
+                                "ActionLabel": "Teleport",
+                                "DisplayName": "",
+                                "HighlightColor": {
+                                    "A": 1.0,
+                                    "B": 0.550000011920929,
+                                    "G": 0.9200000166893005,
+                                    "R": 1.0
+                                },
+                                "HoldOffset": {
+                                    "X": 68.0,
+                                    "Y": 24.0,
+                                    "Z": -18.0
+                                },
+                                "HoldRotation": {
+                                    "Pitch": 0.0,
+                                    "Roll": 0.0,
+                                    "Yaw": 0.0
+                                },
+                                "Kind": "Generic",
+                                "MaxInteractDistance": 320.0,
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bInteractable": true,
+                                "bVisible": true
+                            }
+                        },
+                        {
                             "Class": "UPhotoProtectionComponent",
                             "DefaultSubobjectName": "PhotoProtection",
                             "Name": "PhotoProtection",
@@ -1668,8 +1972,11 @@
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "ClearMessage": "Exit reached",
                         "ScriptPath": "",
-                        "bActorEnableCollision": true
+                        "bActorEnableCollision": true,
+                        "bRequireInteractToExit": false,
+                        "bUseTeleporterMesh": true
                     },
                     "RootComponentName": "ExitBox"
                 },
@@ -3175,10 +3482,23 @@
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "CaptureFOV": 60.0,
+                        "CaptureLocation": {
+                            "X": 0.0,
+                            "Y": 0.0,
+                            "Z": 0.0
+                        },
+                        "CaptureMaxDepth": 2000.0,
+                        "CaptureRotation": {
+                            "Pitch": 0.0,
+                            "Roll": 0.0,
+                            "Yaw": 0.0
+                        },
                         "PhotoAssetPath": "Content/PhotoPuzzle/PremadeTest.kphoto",
                         "PhotoTitle": "Bridge Photo",
                         "ScriptPath": "",
-                        "bActorEnableCollision": true
+                        "bActorEnableCollision": true,
+                        "bCaptureFromScene": false
                     },
                     "RootComponentName": "PhotoPickupBox"
                 },
@@ -3499,7 +3819,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 22.099943161010742,
-                                        "Roll": 9.93753710645251e-05,
+                                        "Roll": 9.936097922036424e-05,
                                         "Yaw": 179.4005889892578
                                     },
                                     "Scale": {

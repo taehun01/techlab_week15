@@ -333,6 +333,8 @@ void UEditorEngine::InitLevelEditorTab()
 	LevelEditorTab->OnBuildNavigation.AddDynamic(this, &UEditorEngine::BuildNavigation);
 	LevelEditorTab->OnOpenNavigationSettings.AddDynamic(this, &UEditorEngine::OpenNavigationSettings);
 	LevelEditorTab->SetCanBuildNavigationQuery([this]() { return EditorSettings && EditorWorld && !IsPlaying(); });
+	LevelEditorTab->OnBakeSceneCutSolids.AddDynamic(this, &UEditorEngine::BakeSceneCutSolids);
+	LevelEditorTab->SetCanBakeSceneCutSolidsQuery([this]() { return EditorWorld && !IsPlaying(); });
 
 	OutputLogPanel = LevelEditorTab->AddPanel<FOutputLogPanel>();
 	OutputLogPanel->SetOpen(false);
@@ -2272,6 +2274,65 @@ void UEditorEngine::BuildNavigation()
 	KRS_LOG(Info, "[NavMesh] Build Navigation 완료: 에이전트 {}, 지형 {}, 정적 메시 {}, 입력 삼각형 {}, 다각형(기본 에이전트) {}, 셀 크기 {}, 격자 {} x {} (Auto {})",
 		Agents.Num(), Result.LandscapeCount, Result.MeshComponentCount, Result.TriangleCount, Result.PolygonCount,
 		Result.EffectiveCellSize, Result.GridSizeX, Result.GridSizeZ, BuildSettings.bAutoCellSize);
+}
+
+void UEditorEngine::BakeSceneCutSolids()
+{
+	if (!EditorWorld || IsPlaying())
+		return;
+
+	TArray<UStaticMesh*> UniqueMeshes;
+	for (const ULevel* Level : EditorWorld->GetLevels())
+	{
+		if (!Level)
+			continue;
+		for (const AActor* Actor : Level->GetActors())
+		{
+			if (!Actor || EditorWorld->IsPendingDestroy(Actor))
+				continue;
+			for (const UActorComponent* Component : Actor->GetComponents())
+			{
+				const auto* MeshComp = Cast<UStaticMeshComponent>(Component);
+				if (!MeshComp || MeshComp->IsEditorIcon())
+					continue;
+				UStaticMesh* Mesh = MeshComp->GetStaticMesh();
+				if (!Mesh || Mesh->GetBakedCutSolidPath().empty())
+					continue;
+				if (!UniqueMeshes.Contains(Mesh))
+					UniqueMeshes.Add(Mesh);
+			}
+		}
+	}
+
+	int32 BakedCount = 0;
+	int32 SkippedConvexCount = 0;
+	int32 FailedCount = 0;
+	for (UStaticMesh* Mesh : UniqueMeshes)
+	{
+		FString ErrorMsg;
+		int32 CellCount = 0;
+		bool bSkippedConvex = false;
+		if (Mesh->BakeInitialCutSolid(&ErrorMsg, &CellCount, true, &bSkippedConvex))
+		{
+			if (bSkippedConvex)
+			{
+				++SkippedConvexCount;
+			}
+			else
+			{
+				++BakedCount;
+				KRS_LOG(Info, "[CutSolid] 베이크 완료 ({}): {} 셀", Mesh->GetPath(), CellCount);
+			}
+		}
+		else
+		{
+			++FailedCount;
+			KRS_LOG(Warning, "[CutSolid] 베이크 실패 ({}): {}", Mesh->GetPath(), ErrorMsg);
+		}
+	}
+
+	KRS_LOG(Info, "[CutSolid] 씬 베이크 요약: 대상 {}개, 베이크 {}개, 볼록 생략 {}개, 실패 {}개",
+		UniqueMeshes.Num(), BakedCount, SkippedConvexCount, FailedCount);
 }
 
 void UEditorEngine::ProcessNavMeshShortcut()

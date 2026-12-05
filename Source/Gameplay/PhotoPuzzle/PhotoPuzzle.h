@@ -379,9 +379,11 @@ private:
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	bool IsPhotoPlacementRollAligned() const;
 	void PlacePhoto();
-	void FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets) const;
-	void FindCutTargetsForVolume(const FFrustumPlanes& Volume, const APerspectivePhotoActor* ExcludedOwner,
-		TArray<APhotoPuzzlePlatform*>& OutTargets) const;
+	bool FindCutTargets(TArray<APhotoPuzzlePlatform*>& OutTargets, FString* OutFailedAsset = nullptr,
+		FString* OutFailureReason = nullptr) const;
+	bool FindCutTargetsForVolume(const FFrustumPlanes& Volume, const APerspectivePhotoActor* ExcludedOwner,
+		TArray<APhotoPuzzlePlatform*>& OutTargets, FString* OutFailedAsset = nullptr,
+		FString* OutFailureReason = nullptr) const;
 	void UpdatePerspectivePuzzles(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void MaterializePerspectivePhoto(APerspectivePhotoActor& Puzzle);
 	void ClearPreviews();
@@ -466,8 +468,6 @@ private:
 	bool bVerifyShotsDone = false;
 	TSharedPtr<UTexture2D> CapturedTexture;
 	TSharedPtr<UTexture2D> BackdropTexture;
-	uint32 CaptureGeneration = 0;
-	bool bBackdropCapturePending = false;
 	FString CurrentPhotoAssetPath;
 	FString CaptureStatus;
 	FString PlacementStatus;
@@ -575,7 +575,8 @@ public:
 		std::shared_ptr<const FMeshCutSolid> Solid, bool bCut, bool bUseBoxPhysics);
 	void UndoPhotoCut();
 	void DiscardOldestPhotoCut();
-	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume) const;
+	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume, bool* OutSolidInitFailed = nullptr,
+		FString* OutFailureReason = nullptr) const;
 	bool HasDebugPhotoCut() const { return DebugSourceMesh != nullptr; }
 	const FMeshCutSolid* GetPhotoCutSolid() const { return PhotoCutSolid.get(); }
 	bool IsPlacedPhotoPiece() const { return bPlacedPhotoPiece; }

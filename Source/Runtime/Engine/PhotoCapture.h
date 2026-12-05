@@ -33,6 +33,9 @@ public:
 	void ExecutePending(FTexture2D* FinalColor, const FSceneView& View);
 	void ExecutePending(FTexture2D* FinalColor, const FSceneView& View, bool bGrayscale);
 
+	// GPU 렌더 타겟 텍스처에서 지정 크롭 영역을 읽어 새 UTexture2D로 생성한다.
+	static UTexture2D* CreateCroppedTexture(FTexture2D* Source, const FPhotoFrame& Frame, bool bGrayscale = false);
+
 	// 지금까지 파일로 저장을 끝낸 장 수 (저장은 다른 스레드에서 끝난다)
 	static uint32 GetSavedCount() { return SavedCount.load(); }
 
