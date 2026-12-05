@@ -3,6 +3,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Render/GeometryGenerator.h"
 #include "Render/ImageLoader.h"
+#include "Render/SceneView.h"
 #include "Render/StaticMeshClipping.h"
 
 #include <cmath>
@@ -342,6 +343,63 @@ int main()
 				ReadThumb.Pixels[6] == 50 && ReadThumb.Pixels[7] == 255,
 				"Second pixel RGBA must match");
 		}
+	}
+
+	// 8. Standalone bake view & output metadata/backdrop seams (#54)
+	{
+		FPhotoAssetData Asset;
+		Asset.Aspect = 1.5f;
+		Asset.NearClip = 10.0f;
+		Asset.CaptureMaxDepth = 2000.0f;
+		Asset.bIncludeBackdrop = false;
+		Asset.PhotoToClip = PhotoAsset::BuildDefaultPhotoToClip(Asset.Aspect, Asset.NearClip, 100000.0f);
+		Asset.BackdropTexturePath = "Content/PhotoPuzzle/Stale_Backdrop.png";
+		Asset.BackdropMesh = MakeSimpleQuad();
+
+		FSceneView PreviewView;
+		bPassed &= Check(PhotoAsset::BuildPreviewSceneView(Asset, 1024, 683, PreviewView),
+			"BuildPreviewSceneView should succeed for valid asset and dimensions");
+		bPassed &= Check(VecNearEqual(PreviewView.ViewLocation, FVector::ZeroVector) &&
+			VecNearEqual(PreviewView.ViewForward, FVector(1.0f, 0.0f, 0.0f)) &&
+			PreviewView.bGameView && PreviewView.bIsPerspective && !PreviewView.bIsWireframe,
+			"BuildPreviewSceneView must configure photo-local origin game perspective view");
+		bPassed &= Check(NearEqual(PreviewView.FieldOfView, 49.5835f, 1e-2f),
+			"BuildPreviewSceneView must extract cropped VFOV (49.5835 deg) from PhotoToClip");
+		for (int32 r = 0; r < 4; ++r)
+			for (int32 c = 0; c < 4; ++c)
+				bPassed &= Check(NearEqual(PreviewView.ViewProjectionMatrix.M[r][c], Asset.PhotoToClip.M[r][c]),
+					"BuildPreviewSceneView ViewProjectionMatrix must match Asset.PhotoToClip");
+
+		bPassed &= Check(!PhotoAsset::BuildPreviewSceneView(Asset, 0, 683, PreviewView),
+			"BuildPreviewSceneView must reject zero width");
+
+		// Degenerate/zero PhotoToClip fallback
+		FPhotoAssetData FallbackAsset;
+		FallbackAsset.Aspect = 0.75f;
+		FallbackAsset.NearClip = 12.0f;
+		FallbackAsset.CaptureMaxDepth = 1500.0f;
+		FallbackAsset.PhotoToClip = FMatrix(); // zero matrix
+		FSceneView FallbackView;
+		bPassed &= Check(PhotoAsset::BuildPreviewSceneView(FallbackAsset, 750, 1000, FallbackView) &&
+			NearEqual(FallbackView.AspectRatio, 0.75f) &&
+			NearEqual(FallbackView.FieldOfView, 49.5835f, 1e-2f),
+			"BuildPreviewSceneView must fall back cleanly when PhotoToClip is zero");
+
+		// bIncludeBackdrop == false clears stale backdrop path/mesh and sets ThumbnailPath
+		bPassed &= Check(PhotoAsset::ApplyStandaloneBakeOutputs(Asset, "Content/PhotoPuzzle/TestNoBg.kphoto"),
+			"ApplyStandaloneBakeOutputs should succeed for valid asset path");
+		bPassed &= Check(Asset.ThumbnailPath == "Content/PhotoPuzzle/TestNoBg.png" &&
+			Asset.BackdropTexturePath.empty() && Asset.BackdropMesh.Vertices.IsEmpty(),
+			"ApplyStandaloneBakeOutputs with bIncludeBackdrop=false must set ThumbnailPath and clear backdrop outputs");
+
+		// bIncludeBackdrop == true populates BackdropTexturePath and BackdropMesh quad
+		Asset.bIncludeBackdrop = true;
+		bPassed &= Check(PhotoAsset::ApplyStandaloneBakeOutputs(Asset, "Content/PhotoPuzzle/TestWithBg.kphoto"),
+			"ApplyStandaloneBakeOutputs with bIncludeBackdrop=true should succeed");
+		bPassed &= Check(Asset.ThumbnailPath == "Content/PhotoPuzzle/TestWithBg.png" &&
+			Asset.BackdropTexturePath == "Content/PhotoPuzzle/TestWithBg_Backdrop.png" &&
+			Asset.BackdropMesh.Vertices.Num() == 4 && Asset.BackdropMesh.Indices.Num() == 6,
+			"ApplyStandaloneBakeOutputs with bIncludeBackdrop=true must set both PNG paths and build backdrop quad");
 	}
 
 	fs::remove_all(TempDir, Ec);

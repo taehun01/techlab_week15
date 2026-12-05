@@ -373,6 +373,12 @@ UTexture2D* APhotoPickupActor::GetPhotoTexture() const
 	return CapturedSceneTexture ? CapturedSceneTexture.get() : LoadedTexture;
 }
 
+void APhotoPickupActor::SetPhotoAssetPath(const FString& InPath)
+{
+	PhotoAssetPath = PhotoAsset::NormalizeAssetPath(InPath);
+	RefreshPhotoVisual();
+}
+
 void APhotoPickupActor::RefreshPhotoVisual()
 {
 	if (!PictureMesh || HasAnyFlags(EObjectFlags::RF_ClassDefaultObject))

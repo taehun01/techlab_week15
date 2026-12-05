@@ -7,6 +7,7 @@
 #include "Render/GeometryGenerator.h"
 #include "Render/Material.h"
 #include "Render/Mesh.h"
+#include "Render/SceneView.h"
 #include "Render/StaticMeshClipping.h"
 #include "Serialization/Formatter/JsonArchiveInputFormatter.h"
 #include "Serialization/Formatter/JsonArchiveOutputFormatter.h"
@@ -485,6 +486,90 @@ FStaticMeshData BuildBackdropMeshData(const FMatrix& PhotoToClip, const FVector&
 	}
 	Data.AABB = FBox(MinP, MaxP);
 	return Data;
+}
+
+namespace
+{
+bool HasUsablePhotoToClip(const FMatrix& Matrix)
+{
+	if (!IsFiniteMatrix(Matrix) || std::abs(Matrix.M[2][1]) <= KINDA_SMALL_NUMBER)
+		return false;
+	const float Det = Matrix.Determinant();
+	return std::isfinite(Det) && std::abs(Det) > SMALL_NUMBER;
+}
+
+void ResolveStandaloneCameraParams(
+	const FPhotoAssetData& Asset,
+	float FallbackAspect,
+	float& OutSafeNear,
+	float& OutSafeFar,
+	FMatrix& OutProjection)
+{
+	OutSafeNear = std::max(Asset.NearClip, 0.5f);
+	OutSafeFar = std::max(100000.0f, Asset.CaptureMaxDepth * 2.0f);
+	const float SafeAspect = std::isfinite(FallbackAspect) ? std::clamp(FallbackAspect, 0.25f, 4.0f) : 1.5f;
+	OutProjection = HasUsablePhotoToClip(Asset.PhotoToClip)
+		? Asset.PhotoToClip
+		: BuildDefaultPhotoToClip(SafeAspect, OutSafeNear, OutSafeFar);
+}
+}
+
+bool BuildPreviewSceneView(const FPhotoAssetData& Asset, uint32 Width, uint32 Height, FSceneView& OutView)
+{
+	if (Width == 0 || Height == 0)
+		return false;
+
+	const float ExactAspect = static_cast<float>(Width) / static_cast<float>(Height);
+	float SafeNear = 0.0f;
+	float SafeFar = 0.0f;
+	FMatrix Projection;
+	ResolveStandaloneCameraParams(Asset, ExactAspect, SafeNear, SafeFar, Projection);
+	const float ExtractedFovDeg = FMath::RadiansToDegrees(2.0f * std::atan(1.0f / std::abs(Projection.M[2][1])));
+
+	OutView = FSceneView{};
+	OutView.ViewIndex = 0;
+	OutView.bGameView = true;
+	OutView.bIsPerspective = true;
+	OutView.bIsWireframe = false;
+	OutView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
+	OutView.ViewLocation = FVector::ZeroVector;
+	OutView.ViewRotation = FRotator(0.0f, 0.0f, 0.0f);
+	OutView.ViewForward = XAxisVector;
+	OutView.ViewMatrix = FMatrix::Identity;
+	OutView.ProjectionMatrix = Projection;
+	OutView.ViewProjectionMatrix = Projection;
+	OutView.FieldOfView = std::clamp(ExtractedFovDeg, 5.0f, 170.0f);
+	OutView.AspectRatio = ExactAspect;
+	OutView.NearClip = SafeNear;
+	OutView.FarClip = SafeFar;
+	OutView.Frustum = ExtractFrustumPlanes(OutView.ViewProjectionMatrix);
+	OutView.FrustumCorners = GenerateFrustumCorners(OutView.ViewProjectionMatrix.Inverse());
+	return true;
+}
+
+bool ApplyStandaloneBakeOutputs(FPhotoAssetData& InOutAsset, const FString& AssetPath)
+{
+	const FString NormalizedPath = NormalizeAssetPath(AssetPath);
+	if (NormalizedPath.empty())
+		return false;
+
+	float SafeNear = 0.0f;
+	float SafeFar = 0.0f;
+	ResolveStandaloneCameraParams(InOutAsset, InOutAsset.Aspect, SafeNear, SafeFar, InOutAsset.PhotoToClip);
+
+	InOutAsset.ThumbnailPath = DeriveThumbnailPath(NormalizedPath);
+	if (InOutAsset.bIncludeBackdrop)
+	{
+		InOutAsset.BackdropTexturePath = DeriveBackdropTexturePath(NormalizedPath);
+		const float BackdropDepth = std::max(InOutAsset.CaptureMaxDepth, SafeFar * 0.5f);
+		InOutAsset.BackdropMesh = BuildBackdropMeshData(InOutAsset.PhotoToClip, XAxisVector, BackdropDepth);
+	}
+	else
+	{
+		InOutAsset.BackdropTexturePath.clear();
+		InOutAsset.BackdropMesh = FStaticMeshData{};
+	}
+	return true;
 }
 
 bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString* OutError)

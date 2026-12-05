@@ -170,6 +170,7 @@ public:
 	bool HasCapturedPhotoData() const { return PreCaptured != nullptr; }
 	const FPreCapturedPhoto* GetPreCapturedPhoto() const { return PreCaptured.get(); }
 
+	void SetPhotoAssetPath(const FString& InPath);
 	void RefreshPhotoVisual();
 	void SetPickedUp(bool bInPickedUp);
 	bool IsPickedUp() const { return bPickedUp; }

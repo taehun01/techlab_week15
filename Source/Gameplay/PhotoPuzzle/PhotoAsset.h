@@ -17,6 +17,7 @@
 
 class UMaterial;
 struct FMeshCutSolid;
+struct FSceneView;
 
 struct FPhotoPuzzlePiece
 {
@@ -78,6 +79,8 @@ FFrustumPlanes BuildDefaultPhotoVolume(const FMatrix& PhotoToClip, float NearCli
 FPlane ToLocalPlane(const FPlane& Plane, const FMatrix& LocalToWorld);
 FFrustumPlanes ToLocalVolume(const FFrustumPlanes& Volume, const FMatrix& LocalToWorld);
 FStaticMeshData BuildBackdropMeshData(const FMatrix& PhotoToClip, const FVector& LocalForward, float FarDepth);
+bool BuildPreviewSceneView(const FPhotoAssetData& Asset, uint32 Width, uint32 Height, FSceneView& OutView);
+bool ApplyStandaloneBakeOutputs(FPhotoAssetData& InOutAsset, const FString& AssetPath);
 
 bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString* OutError = nullptr);
 bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const FString& SourceAssetPath = {},
