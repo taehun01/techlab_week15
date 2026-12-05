@@ -140,9 +140,13 @@ namespace PhotoCaptureCameraMath
 		const FMatrix& WorldToAnchor,
 		const FFrustumPlanes& WorldVolume,
 		FPhotoPuzzlePiece& OutPiece,
-		FString* OutError)
+		FString* OutError,
+		FPhotoExtractMetrics* OutMetrics)
 	{
-		if (!Candidate.bPhotoCaptureTarget || !Candidate.bCanCapture || !Candidate.bShownInGame || !Candidate.SourceMesh)
+		if (OutMetrics)
+			*OutMetrics = {};
+		if ((Candidate.bEnforceCaptureTargetFlag && !Candidate.bPhotoCaptureTarget) ||
+			!Candidate.bCanCapture || !Candidate.bShownInGame || !Candidate.SourceMesh)
 			return EPhotoExtractStatus::Excluded;
 
 		const float Determinant = Candidate.MeshToWorld.Determinant();
@@ -192,12 +196,10 @@ namespace PhotoCaptureCameraMath
 			return EPhotoExtractStatus::Failed;
 		}
 
-		std::shared_ptr<const FMeshCutSolid> UnusedRemainingSolid;
-		FStaticMeshData UnusedRemainingMesh;
-		int32 UnusedCutSlot = INDEX_NONE;
 		FMeshCutIntersection Intersection;
-		const auto Result = SubtractVolumeFromMeshCutSolid(*CurrentSolid, Local.Planes, CaptureClipTolerance,
-			UnusedRemainingSolid, UnusedRemainingMesh, UnusedCutSlot, &Intersection);
+		FMeshCutTiming CutTiming;
+		const auto Result = IntersectVolumeWithMeshCutSolid(*CurrentSolid, Local.Planes, CaptureClipTolerance,
+			Intersection, &CutTiming);
 		if (Result == EMeshSubtractResult::Unchanged)
 			return EPhotoExtractStatus::Outside;
 		if (Result != EMeshSubtractResult::Subtracted && Result != EMeshSubtractResult::Removed)
@@ -205,6 +207,14 @@ namespace PhotoCaptureCameraMath
 			if (OutError)
 				*OutError = "Capture failed - unsupported geometry";
 			return EPhotoExtractStatus::Failed;
+		}
+
+		if (OutMetrics)
+		{
+			OutMetrics->CellsBefore = GetMeshCutSolidCellCount(*CurrentSolid);
+			OutMetrics->IntersectionCells = Intersection.Solid ? GetMeshCutSolidCellCount(*Intersection.Solid) : 0;
+			OutMetrics->CellCutMs = CutTiming.CellCutMs;
+			OutMetrics->BoundaryBuildMs = CutTiming.BoundaryBuildMs;
 		}
 
 		OutPiece = FPhotoPuzzlePiece{};

@@ -119,6 +119,12 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FMeshCutSolid& Current,
 	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr,
 	FMeshCutTiming* OutTiming = nullptr);
 
+// Extracts the closed intersection inside Planes without computing or building any remainder geometry.
+// Returns Subtracted when intersection geometry was extracted, Unchanged when disjoint, or Failed on error.
+EMeshSubtractResult IntersectVolumeWithMeshCutSolid(const FMeshCutSolid& Current,
+	std::span<const FPlane> Planes, float Tolerance, FMeshCutIntersection& OutIntersection,
+	FMeshCutTiming* OutTiming = nullptr);
+
 EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
 	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
 	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr,

@@ -821,5 +821,57 @@ int main()
 				HighPolyAsset);
 		}
 	}
+
+	// Non-destructive intersection extraction (IntersectVolumeWithMeshCutSolid)
+	{
+		const FStaticMeshData LShape = MakeLWallMesh();
+		const FMeshCutSolidInitResult LInit = CreateMeshCutSolidFromClosedMesh(LShape);
+		bPassed &= Check(LInit.IsValid(), "L-wall fixture must build valid FMeshCutSolid");
+		if (LInit.IsValid())
+		{
+			const int32 OriginalCells = GetMeshCutSolidCellCount(*LInit.Solid);
+			FStaticMeshData BeforeRebuilt;
+			int32 BeforeSlot = INDEX_NONE;
+			bPassed &= Check(BuildMeshFromMeshCutSolid(*LInit.Solid, BeforeRebuilt, BeforeSlot),
+				"L-wall solid must rebuild before intersection");
+			const double BeforeVol = ComputeMeshVolume(BeforeRebuilt);
+
+			// Intersecting box covering part of L-wall notch corner (X, Y in [20, 150], Z in [10, 90])
+			const FPlane PartialBox[] = {
+				{{1, 0, 0}, -20}, {{-1, 0, 0}, 150},
+				{{0, 1, 0}, -20}, {{0, -1, 0}, 150},
+				{{0, 0, 1}, -10}, {{0, 0, -1}, 90}
+			};
+			FMeshCutIntersection Inter;
+			FMeshCutTiming Timing;
+			const EMeshSubtractResult Status = IntersectVolumeWithMeshCutSolid(
+				*LInit.Solid, PartialBox, 0.001f, Inter, &Timing);
+			bPassed &= Check(Status == EMeshSubtractResult::Subtracted &&
+				Inter.Solid != nullptr &&
+				Inter.Solid.get() != LInit.Solid.get() &&
+				IsClosed(Inter.Mesh, true) &&
+				GetMeshCutSolidCellCount(*Inter.Solid) > 0,
+				"IntersectVolumeWithMeshCutSolid must extract closed intersection from concave solid");
+
+			FStaticMeshData AfterRebuilt;
+			int32 AfterSlot = INDEX_NONE;
+			bPassed &= Check(GetMeshCutSolidCellCount(*LInit.Solid) == OriginalCells &&
+				BuildMeshFromMeshCutSolid(*LInit.Solid, AfterRebuilt, AfterSlot) &&
+				std::abs(ComputeMeshVolume(AfterRebuilt) - BeforeVol) < 0.5,
+				"IntersectVolumeWithMeshCutSolid must leave input solid completely untouched");
+
+			// Disjoint volume must return Unchanged
+			const FPlane FarBox[] = {
+				{{1, 0, 0}, -1000}, {{-1, 0, 0}, 1200},
+				{{0, 1, 0}, 50}, {{0, -1, 0}, 50},
+				{{0, 0, 1}, 50}, {{0, 0, -1}, 50}
+			};
+			FMeshCutIntersection EmptyInter;
+			bPassed &= Check(IntersectVolumeWithMeshCutSolid(*LInit.Solid, FarBox, 0.001f, EmptyInter) ==
+				EMeshSubtractResult::Unchanged && EmptyInter.Solid == nullptr &&
+				EmptyInter.Mesh.Vertices.IsEmpty(),
+				"IntersectVolumeWithMeshCutSolid must return Unchanged for non-intersecting volume");
+		}
+	}
 	return bPassed ? 0 : 1;
 }

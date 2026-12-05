@@ -432,6 +432,89 @@ int main()
 		}
 	}
 
+	// 8. Runtime non-destructive extraction options: metrics, Lua-overridden bPhotoCaptureTarget, debug cut, empty photo
+	{
+		const FVector CamLoc(0.0f, 0.0f, 100.0f);
+		const FRotator CamRot(0.0f, 0.0f, 0.0f);
+		const float Aspect = 1.5f;
+		const float NearClip = 10.0f;
+		const float MaxDepth = 600.0f;
+		const float VFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+		const FMinimalViewInfo POV = PhotoCaptureCameraMath::BuildCaptureView(
+			CamLoc, CamRot, Aspect, NearClip, 100000.0f, VFov);
+		const FFrustumPlanes WorldVol = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, MaxDepth);
+		const FTransform Anchor(CamRot.Quaternion(), CamLoc);
+		const FMatrix WorldToAnchor = Anchor.GetLocalMatrix().Inverse();
+
+		const FStaticMeshData LWall = ConcaveMeshFixtures::MakeLWallMesh();
+		FMeshCutSolidCache WallCache;
+		const std::shared_ptr<const FMeshCutSolid> WallSolid = WallCache.GetOrCreate(LWall).Solid;
+		const int32 OriginalWallCells = WallSolid ? GetMeshCutSolidCellCount(*WallSolid) : 0;
+
+		PhotoCaptureCameraMath::FPhotoCaptureCandidate RuntimeCand;
+		RuntimeCand.SourceMesh = &LWall;
+		RuntimeCand.ExistingSolid = WallSolid.get();
+		RuntimeCand.LocalBounds = LWall.AABB;
+		RuntimeCand.BoxToWorld = FTransform(FQuat::Identity(), FVector(220.0f, -60.0f, 50.0f), FVector(1.0f, 1.0f, 1.0f));
+		RuntimeCand.MeshToWorld = RuntimeCand.BoxToWorld.GetLocalMatrix();
+		RuntimeCand.BoxExtent = FVector(100.0f, 100.0f, 50.0f);
+		RuntimeCand.Mobility = EComponentMobility::Static;
+		RuntimeCand.bPhotoCaptureTarget = false;
+		RuntimeCand.bEnforceCaptureTargetFlag = false;
+		RuntimeCand.bCanCapture = true;
+		RuntimeCand.bShownInGame = true;
+
+		// 8a. Lua-overridden bPhotoCaptureTarget=false extracts when bEnforceCaptureTargetFlag=false and populates metrics
+		FPhotoPuzzlePiece Piece;
+		FString Err;
+		PhotoCaptureCameraMath::FPhotoExtractMetrics Metrics;
+		bPassed &= Check(WallSolid != nullptr &&
+			PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				RuntimeCand, Anchor, WorldToAnchor, WorldVol, Piece, &Err, &Metrics) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted &&
+			!Piece.bPhotoCaptureTarget &&
+			Metrics.CellsBefore == OriginalWallCells &&
+			Metrics.IntersectionCells > 0 &&
+			GetMeshCutSolidCellCount(*WallSolid) == OriginalWallCells &&
+			Piece.CapturedSolid != nullptr &&
+			Piece.CapturedSolid.get() != WallSolid.get(),
+			"Runtime extraction with bEnforceCaptureTargetFlag=false must extract, record metrics, and leave ExistingSolid untouched");
+
+		// 8b. bHasDebugCut=true intersecting frustum must fail; outside frustum must return Outside
+		{
+			auto DebugCutIn = RuntimeCand;
+			DebugCutIn.bHasDebugCut = true;
+			FPhotoPuzzlePiece Ignored;
+			FString DebugErr;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				DebugCutIn, Anchor, WorldToAnchor, WorldVol, Ignored, &DebugErr) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Failed && !DebugErr.empty(),
+				"bHasDebugCut=true intersecting frustum must fail with reason");
+
+			auto DebugCutOut = DebugCutIn;
+			DebugCutOut.BoxToWorld = FTransform(FQuat::Identity(), FVector(1500.0f, 0.0f, 50.0f), FVector(1.0f, 1.0f, 1.0f));
+			DebugCutOut.MeshToWorld = DebugCutOut.BoxToWorld.GetLocalMatrix();
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				DebugCutOut, Anchor, WorldToAnchor, WorldVol, Ignored) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Outside,
+				"bHasDebugCut=true outside frustum must return Outside");
+		}
+
+		// 8c. Empty photo (all candidates outside) yields 0 pieces cleanly
+		{
+			auto OutsideCand = RuntimeCand;
+			OutsideCand.BoxToWorld = FTransform(FQuat::Identity(), FVector(1500.0f, 0.0f, 50.0f), FVector(1.0f, 1.0f, 1.0f));
+			OutsideCand.MeshToWorld = OutsideCand.BoxToWorld.GetLocalMatrix();
+			FPhotoPuzzlePiece Ignored;
+			PhotoCaptureCameraMath::FPhotoExtractMetrics EmptyMetrics;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				OutsideCand, Anchor, WorldToAnchor, WorldVol, Ignored, nullptr, &EmptyMetrics) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Outside &&
+				EmptyMetrics.IntersectionCells == 0,
+				"Outside candidate must yield Outside and zero intersection cells for empty photo");
+		}
+	}
+
 	if (!bPassed)
 		return 1;
 

@@ -951,6 +951,72 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source
 		OutIntersection, OutTiming);
 }
 
+EMeshSubtractResult IntersectVolumeWithMeshCutSolid(const FMeshCutSolid& Current,
+	std::span<const FPlane> Planes, float Tolerance, FMeshCutIntersection& OutIntersection,
+	FMeshCutTiming* OutTiming)
+{
+	OutIntersection = {};
+	if (OutTiming)
+		*OutTiming = {};
+	if (!IsValidCutVolume(Planes, Tolerance))
+		return EMeshSubtractResult::Failed;
+
+	const uint64 CellCutStart = FPlatformTime::GetCycles64();
+	if (!MeshCutSolidIntersectsVolume(Current, Planes, Tolerance))
+	{
+		if (OutTiming)
+			OutTiming->CellCutMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - CellCutStart);
+		return EMeshSubtractResult::Unchanged;
+	}
+
+	auto Intersection = std::make_shared<FMeshCutSolid>();
+	Intersection->MaterialLayout = Current.MaterialLayout;
+	Intersection->PositionTolerance = Current.PositionTolerance;
+	Intersection->NextInterface = Current.NextInterface;
+	const int32 CapSection = Intersection->MaterialLayout.Sections.Num();
+
+	for (const TArray<FPolygon>& Cell : Current.Cells)
+	{
+		TArray<FPolygon> Clipped = Cell;
+		bool bKept = true;
+		for (const FPlane& Plane : Planes)
+		{
+			const ESolidClip Side = ClassifySolid(Clipped, Plane, Tolerance);
+			if (Side == ESolidClip::Empty)
+			{
+				bKept = false;
+				break;
+			}
+			if (Side == ESolidClip::Whole)
+				continue;
+			if (ClipSolid(Clipped, {&Plane, 1}, Tolerance, CapSection) != ESolidClip::Partial)
+				return EMeshSubtractResult::Failed;
+		}
+		if (bKept)
+			Intersection->Cells.Add(std::move(Clipped));
+	}
+	const uint64 CellCutEnd = FPlatformTime::GetCycles64();
+	if (Intersection->Cells.IsEmpty())
+	{
+		if (OutTiming)
+			OutTiming->CellCutMs = FPlatformTime::ToMilliseconds64(CellCutEnd - CellCutStart);
+		return EMeshSubtractResult::Unchanged;
+	}
+
+	const uint64 BoundaryStart = CellCutEnd;
+	if (!BuildMeshCutBoundary(*Intersection, OutIntersection.Mesh, OutIntersection.CutMaterialSlot))
+		return EMeshSubtractResult::Failed;
+	const uint64 BoundaryEnd = FPlatformTime::GetCycles64();
+
+	OutIntersection.Solid = std::move(Intersection);
+	if (OutTiming)
+	{
+		OutTiming->CellCutMs = FPlatformTime::ToMilliseconds64(CellCutEnd - CellCutStart);
+		OutTiming->BoundaryBuildMs = FPlatformTime::ToMilliseconds64(BoundaryEnd - BoundaryStart);
+	}
+	return EMeshSubtractResult::Subtracted;
+}
+
 const FMeshCutSolidInitResult& FMeshCutSolidCache::GetOrCreate(const FStaticMeshData& Source)
 {
 	if (!bBuilt)

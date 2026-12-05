@@ -43,9 +43,18 @@ namespace PhotoCaptureCameraMath
 		bool bSimulatePhysics = false;
 		TArray<UMaterial*> Materials;
 		bool bPhotoCaptureTarget = false;
+		bool bEnforceCaptureTargetFlag = true;
 		bool bCanCapture = true;
 		bool bShownInGame = true;
 		bool bHasDebugCut = false;
+	};
+
+	struct FPhotoExtractMetrics
+	{
+		int32 CellsBefore = 0;
+		int32 IntersectionCells = 0;
+		double CellCutMs = 0.0;
+		double BoundaryBuildMs = 0.0;
 	};
 
 	enum class EPhotoExtractStatus : uint8
@@ -88,5 +97,6 @@ namespace PhotoCaptureCameraMath
 		const FMatrix& WorldToAnchor,
 		const FFrustumPlanes& WorldVolume,
 		FPhotoPuzzlePiece& OutPiece,
-		FString* OutError = nullptr);
+		FString* OutError = nullptr,
+		FPhotoExtractMetrics* OutMetrics = nullptr);
 }
