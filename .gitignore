@@ -502,3 +502,6 @@ Tools/SnowMountain/build_snow_mountain.py
 /MyProject/Content/Moon/Shuttle/source/
 /MyProject/Content/Moon/Sky/source/
 /MyProject/Content/Moon/Terrain/source/
+
+# 게임 설정 화면에서 저장하는 플레이어별 값
+MyProject/Saved/GameUserSettings.ini

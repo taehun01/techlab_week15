@@ -99,5 +99,50 @@ FGameSettings FGameSettings::Load(const FString& Path)
 	Options.DirectionalShadowMapSize = GetUInt("Rendering", "DirectionalShadowMapSize", Options.DirectionalShadowMapSize, false);
 	Options.PointShadowMapSize = GetUInt("Rendering", "PointShadowMapSize", Options.PointShadowMapSize, false);
 	Options.SpotShadowMapSize = GetUInt("Rendering", "SpotShadowMapSize", Options.SpotShadowMapSize, false);
+
+	// 플레이어가 설정 화면에서 고른 값이 있으면 창과 소리 설정을 그걸로 바꾼다.
+	if (FGameUserSettings User; FGameUserSettings::Load(User))
+	{
+		Settings.bBorderless = User.bFullscreen;
+		Settings.Width = User.bFullscreen ? 0 : User.Width; // 0은 주 모니터 해상도
+		Settings.Height = User.bFullscreen ? 0 : User.Height;
+		Settings.MasterVolume = User.MasterVolume;
+	}
 	return Settings;
+}
+
+bool FGameUserSettings::Load(FGameUserSettings& Out)
+{
+	FConfigFile Config;
+	if (!Config.Load(Path))
+		return false;
+	const int32 W = Config.GetInt("Window", "ResolutionSizeX", static_cast<int32>(Out.Width));
+	const int32 H = Config.GetInt("Window", "ResolutionSizeY", static_cast<int32>(Out.Height));
+	if (W > 0 && H > 0)
+	{
+		Out.Width = static_cast<uint32>(W);
+		Out.Height = static_cast<uint32>(H);
+	}
+	Out.bFullscreen = Config.GetBool("Window", "Fullscreen", Out.bFullscreen);
+	Out.MasterVolume = FMath::Clamp(Config.GetInt("Audio", "MasterVolume", static_cast<int32>(Out.MasterVolume * 100.0f + 0.5f)), 0, 100) / 100.0f;
+	return true;
+}
+
+void FGameUserSettings::Save() const
+{
+	std::error_code Ec;
+	std::filesystem::create_directories(std::filesystem::path(Path).parent_path(), Ec);
+	std::ofstream File(Path, std::ios::trunc);
+	if (!File)
+	{
+		KRS_LOG(Warning, "Cannot save user settings: {}", Path);
+		return;
+	}
+	File << "; 게임 설정 화면에서 저장한 값. DefaultGame.ini보다 우선한다.\n"
+	     << "[Window]\n"
+	     << "ResolutionSizeX=" << Width << "\n"
+	     << "ResolutionSizeY=" << Height << "\n"
+	     << "Fullscreen=" << (bFullscreen ? 1 : 0) << "\n"
+	     << "[Audio]\n"
+	     << "MasterVolume=" << static_cast<int32>(MasterVolume * 100.0f + 0.5f) << "\n";
 }

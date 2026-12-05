@@ -2,10 +2,16 @@
 #include "Gameplay/MainMenu/MainMenu.h"
 
 #include "Asset/AssetManager.h"
+#include "Audio/AudioDevice.h"
+#include "Core/Window.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
+#include "Launch/LaunchEngineLoop.h"
 #include "Text/Font.h"
 #include "UI/PanelWidget.h"
+#include "UI/TextBlock.h"
 
 namespace
 {
@@ -36,6 +42,27 @@ namespace
 	constexpr float IconSize = 62.0f;
 	constexpr float PanelWidth = 700.0f;
 	constexpr float PanelHeight = 640.0f;
+	// 설정 패널 줄 배치 (패널 왼쪽 위 기준)
+	constexpr float SettingRowTop = 165.0f;
+	constexpr float SettingRowHeight = 90.0f;
+	constexpr float ArrowSize = 64.0f;
+	constexpr float ArrowLeftX = 300.0f;
+	constexpr float ArrowRightX = PanelWidth - 60.0f - ArrowSize;
+	constexpr float VolumeStep = 0.1f;
+
+	struct FResolutionOption
+	{
+		uint32 Width, Height;
+	};
+	constexpr FResolutionOption Resolutions[] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}};
+
+	int32 FindResolutionIndex(uint32 Width, uint32 Height)
+	{
+		for (int32 Index = 0; Index < static_cast<int32>(std::size(Resolutions)); ++Index)
+			if (Resolutions[Index].Width == Width && Resolutions[Index].Height == Height)
+				return Index;
+		return -1;
+	}
 
 	UTexture2D* LoadUITexture(const char* Path)
 	{
@@ -138,6 +165,20 @@ void UMainMenuWidget::NativeConstruct()
 	BackButton->Offsets.X = 60.0f;
 	BackButton->OnClicked = [this]() { ShowPanel(EPanel::None); };
 
+	// 저장된 값이 없으면 지금 시작 설정(DefaultGame.ini)을 기준으로 한다.
+	if (!FGameUserSettings::Load(UserSettings))
+	{
+		const FGameSettings Defaults = FGameSettings::Load("Config/DefaultGame.ini");
+		UserSettings.bFullscreen = Defaults.bBorderless && Defaults.Width == 0;
+		if (Defaults.Width > 0 && Defaults.Height > 0)
+		{
+			UserSettings.Width = Defaults.Width;
+			UserSettings.Height = Defaults.Height;
+		}
+	}
+	for (int32 Index = 0; Index < static_cast<int32>(ESetting::Count); ++Index)
+		AddSettingArrows(Canvas, static_cast<ESetting>(Index));
+
 	MenuButtons.Add(Start);
 	MenuButtons.Add(Settings);
 	MenuButtons.Add(Credits);
@@ -157,6 +198,114 @@ UMainMenuButton* UMainMenuWidget::AddMenuButton(UCanvasPanel* Canvas, const FStr
 	return Button;
 }
 
+void UMainMenuWidget::AddSettingArrows(UCanvasPanel* Canvas, ESetting Setting)
+{
+	const float RowY = -PanelHeight * 0.5f + SettingRowTop + static_cast<int32>(Setting) * SettingRowHeight +
+	                   (SettingRowHeight - ArrowSize) * 0.5f;
+	for (const int32 Direction : {-1, +1})
+	{
+		auto* Arrow = NewObject<UButton>(Canvas);
+		Arrow->Anchors = FVector4(MenuAnchorX, 0.5f, MenuAnchorX, 0.5f); // 패널 왼쪽 위와 같은 기준
+		Arrow->Offsets = FVector4(Direction < 0 ? ArrowLeftX : ArrowRightX, RowY, ArrowSize, ArrowSize);
+		Arrow->NormalColor = FLinearColor(0.20f, 0.20f, 0.22f, 1.0f);
+		Arrow->HoveredColor = HighlightColor;
+		Arrow->PressedColor = FLinearColor(0.60f, 0.20f, 0.60f, 1.0f);
+		Arrow->OnClicked = [this, Setting, Direction]() { ChangeSetting(Setting, Direction); };
+
+		auto* Label = NewObject<UTextBlock>(Arrow);
+		Label->Anchors = FVector4(0.0f, 0.0f, 1.0f, 1.0f);
+		Label->Offsets = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+		Label->SetText(Direction < 0 ? "<" : ">");
+		Label->FontSize = 40.0f;
+		Label->Justification = 1;
+		Arrow->AddChild(Label);
+
+		Canvas->AddChild(Arrow);
+		SettingArrows.Add(Arrow);
+	}
+}
+
+void UMainMenuWidget::ChangeSetting(ESetting Setting, int32 Direction)
+{
+	switch (Setting)
+	{
+	case ESetting::Resolution:
+	{
+		const int32 Count = static_cast<int32>(std::size(Resolutions));
+		const int32 Current = FindResolutionIndex(UserSettings.Width, UserSettings.Height);
+		// 목록에 없는 해상도(ini에서 직접 고친 값)에서는 첫/마지막 항목으로 간다
+		const int32 Next = Current < 0 ? (Direction > 0 ? 0 : Count - 1) : (Current + Direction + Count) % Count;
+		UserSettings.Width = Resolutions[Next].Width;
+		UserSettings.Height = Resolutions[Next].Height;
+		break;
+	}
+	case ESetting::Fullscreen:
+		UserSettings.bFullscreen = !UserSettings.bFullscreen;
+		break;
+	case ESetting::Volume:
+		UserSettings.MasterVolume = FMath::Clamp(std::round((UserSettings.MasterVolume + Direction * VolumeStep) * 10.0f) / 10.0f, 0.0f, 1.0f);
+		if (FAudioDevice* AudioDevice = GEngine ? GEngine->GetMainAudioDevice() : nullptr)
+			AudioDevice->SetTransientPrimaryVolume(UserSettings.MasterVolume);
+		break;
+	default:
+		return;
+	}
+
+	if (Setting != ESetting::Volume)
+		ApplyWindowSettings();
+	UserSettings.Save();
+}
+
+bool UMainMenuWidget::IsPlayInEditor() const
+{
+	const UWorld* World = GetOwningWorld();
+	return World && World->GetWorldType() == EWorldType::PIE;
+}
+
+void UMainMenuWidget::ApplyWindowSettings() const
+{
+	if (IsPlayInEditor() || !GEngine)
+		return;
+	HWND Window = GEngine->GetEngineLoop().GetMainWindow()->GetHandle();
+	MONITORINFO Monitor{sizeof(MONITORINFO)};
+	if (!::GetMonitorInfoW(::MonitorFromWindow(Window, MONITOR_DEFAULTTONEAREST), &Monitor))
+		return;
+
+	// 스타일을 바꾼 뒤 SWP_FRAMECHANGED로 다시 배치하면 WM_SIZE가 와서 엔진이 스왑체인 크기를 맞춘다.
+	if (UserSettings.bFullscreen)
+	{
+		const RECT& M = Monitor.rcMonitor;
+		::SetWindowLongPtrW(Window, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+		::SetWindowPos(Window, HWND_TOP, M.left, M.top, M.right - M.left, M.bottom - M.top, SWP_FRAMECHANGED);
+		return;
+	}
+
+	RECT Rect{0, 0, static_cast<LONG>(UserSettings.Width), static_cast<LONG>(UserSettings.Height)};
+	::AdjustWindowRect(&Rect, WS_OVERLAPPEDWINDOW, FALSE);
+	const int32 W = Rect.right - Rect.left;
+	const int32 H = Rect.bottom - Rect.top;
+	const RECT& Work = Monitor.rcWork;
+	const int32 X = Work.left + std::max(0, static_cast<int32>((Work.right - Work.left - W) / 2));
+	const int32 Y = Work.top + std::max(0, static_cast<int32>((Work.bottom - Work.top - H) / 2));
+	::SetWindowLongPtrW(Window, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+	::SetWindowPos(Window, HWND_TOP, X, Y, W, H, SWP_FRAMECHANGED);
+}
+
+FString UMainMenuWidget::GetSettingValueText(ESetting Setting) const
+{
+	switch (Setting)
+	{
+	case ESetting::Resolution:
+		return std::to_string(UserSettings.Width) + " x " + std::to_string(UserSettings.Height);
+	case ESetting::Fullscreen:
+		return UserSettings.bFullscreen ? "켜짐" : "꺼짐";
+	case ESetting::Volume:
+		return std::to_string(static_cast<int32>(UserSettings.MasterVolume * 100.0f + 0.5f)) + "%";
+	default:
+		return {};
+	}
+}
+
 void UMainMenuWidget::ShowPanel(EPanel InPanel)
 {
 	Panel = InPanel;
@@ -164,6 +313,8 @@ void UMainMenuWidget::ShowPanel(EPanel InPanel)
 	for (UMainMenuButton* Button : MenuButtons)
 		Button->Visibility = MenuVisibility;
 	BackButton->Visibility = static_cast<int32>(Panel == EPanel::None ? EUIVisibility::Collapsed : EUIVisibility::Visible);
+	for (UButton* Arrow : SettingArrows)
+		Arrow->Visibility = static_cast<int32>(Panel == EPanel::Settings ? EUIVisibility::Visible : EUIVisibility::Collapsed);
 }
 
 void UMainMenuWidget::Paint(FUIDrawList& DrawList, float ParentOpacity) const
@@ -217,12 +368,34 @@ void UMainMenuWidget::PaintPanel(FUIDrawList& DrawList, float Opacity) const
 	if (Panel == EPanel::Settings)
 	{
 		DrawList.AddText(TitleRect, "설정", *Font, 64.0f * S, WithOpacity(TextColor, Opacity), 0);
-		Lines.Add("지금은 바꿀 수 있는 설정이 없습니다.");
+		const char* RowLabels[] = {"해상도", "전체화면", "소리"};
+		for (int32 Row = 0; Row < static_cast<int32>(ESetting::Count); ++Row)
+		{
+			const float RowY = Box.Y + (SettingRowTop + Row * SettingRowHeight) * S;
+			const float RowH = SettingRowHeight * S;
+			DrawList.AddText({ TitleRect.X, RowY, (ArrowLeftX - 60.0f) * S, RowH }, RowLabels[Row], *Font, 38.0f * S,
+				WithOpacity(TextColor, Opacity), 0);
+			// 해상도는 전체화면이면 창 모드로 돌아갈 때 쓰는 값이라 흐리게 보인다
+			const bool bDim = Row == static_cast<int32>(ESetting::Resolution) && UserSettings.bFullscreen;
+			const float ValueX = Box.X + (ArrowLeftX + ArrowSize) * S;
+			DrawList.AddText({ ValueX, RowY, (ArrowRightX - ArrowLeftX - ArrowSize) * S, RowH },
+				GetSettingValueText(static_cast<ESetting>(Row)), *Font, 36.0f * S,
+				WithOpacity(bDim ? DimTextColor : TextColor, Opacity), 1);
+		}
+		if (IsPlayInEditor())
+		{
+			const float NoteY = Box.Y + (SettingRowTop + static_cast<int32>(ESetting::Count) * SettingRowHeight) * S;
+			DrawList.AddText({ TitleRect.X, NoteY, TitleRect.W, 40.0f * S }, "에디터에서는 해상도·전체화면이 적용되지 않습니다.",
+				*Font, 26.0f * S, WithOpacity(DimTextColor, Opacity), 0);
+		}
+		return;
 	}
 	else
 	{
 		DrawList.AddText(TitleRect, "크레딧", *Font, 64.0f * S, WithOpacity(TextColor, Opacity), 0);
 		Lines.Add("Junglefinder");
+		Lines.Add("Team 9");
+		Lines.Add("김상현  김태훈  김현규  최효석");
 		Lines.Add("자체 제작 Kurisu 엔진으로 만든 게임잼 작품");
 		Lines.Add("원작 Viewfinder를 참고한 모작입니다.");
 	}
@@ -243,6 +416,11 @@ AMainMenuPlayerController::AMainMenuPlayerController()
 void AMainMenuPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	// PIE는 기본으로 커서를 게임 화면 가운데에 가둔다. 메뉴는 클릭해야 하므로 캡처를 끈다 (새 월드로 가면 다시 기본값)
+	if (FWorldContext* Context = GEngine ? GEngine->GetWorldContextFromWorld(GetWorld()) : nullptr)
+		if (Context->GameViewport)
+			Context->GameViewport->SetMouseCaptureMode(EMouseCaptureMode::NoCapture);
+
 	Menu = NewObject<UMainMenuWidget>();
 	Menu->SetOwningWorld(GetWorld());
 	Menu->OnDestroyed = [this]() { Menu = nullptr; };
