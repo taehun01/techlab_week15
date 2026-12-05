@@ -95,7 +95,7 @@ void FRenderer::UploadViewMatrix(const FMatrix& ViewProjection)
 }
 
 // 포탈 창 셰이더가 만드는 원판을 현재 장면의 색상과 깊이 타깃에 그린다.
-void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion)
+void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion, float WindowRadius)
 {
 	if (!PortalWindowConstants)
 		PortalWindowConstants = RenderCommand::CreateConstantBuffer(sizeof(FPortalWindowConstants));
@@ -103,6 +103,8 @@ void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& 
 		return;
 
 	FPortalWindowConstants Data{LocalToClip};
+	if (WindowRadius > 0.0f)
+		Data.Radius = WindowRadius;
 	if (Expansion > 0.0f)
 	{
 		Data.Radius = FMath::Lerp(Data.Radius, GetPortalCoveringRadius(LocalToClip, Data.Radius), Expansion);

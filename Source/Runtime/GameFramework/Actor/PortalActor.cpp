@@ -18,6 +18,7 @@
 #include "Render/SceneRenderData.h"
 #include "Render/SceneViewTargets.h"
 #include "Render/Mesh.h"
+#include "Render/GeometryGenerator.h"
 #include "Serialization/StructuredArchive.h"
 
 #include <algorithm>
@@ -82,6 +83,14 @@ APortalActor::APortalActor()
 	Frame->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("PortalCabinet"));
 	Frame->SetCollisionProfileName(FName("NoCollision"));
 	Frame->bGenerateOverlapEvents = false;
+
+	// 팀 공용 텔레포터 FBX 본체: 원형 스크린(K_Static, 중심 (-37, 0, 158.08), 반경 26.3)을 PortalRoot 원점에 정렬한다.
+	TeleporterMesh = CreateDefaultSubobject<UStaticMeshComponent>("TeleporterMesh");
+	TeleporterMesh->SetupAttachment(Root);
+	TeleporterMesh->SetRelativeLocation(FVector(36.2f, 0.0f, -158.08f));
+	TeleporterMesh->SetCollisionProfileName(FName("NoCollision"));
+	TeleporterMesh->bGenerateOverlapEvents = false;
+	ApplyFrameStyle();
 }
 
 // 액터가 제거되면 보조 뷰의 GPU 자원도 해제한다.
@@ -121,24 +130,64 @@ void APortalActor::SetPowerSourceState(const FString& SourceName, bool bPowered)
 		ActivePowerSources.RemoveAt(Index);
 }
 
+const UStaticMeshComponent* APortalActor::GetVisualFrame() const
+{
+	if (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh())
+		return TeleporterMesh;
+	return Frame;
+}
+
+bool APortalActor::IsVisualShown(bool bGameView) const
+{
+	const UStaticMeshComponent* Visual = GetVisualFrame();
+	return Visual && Visual->IsRegistered() && Visual->IsShown(bGameView);
+}
+
+float APortalActor::GetWindowRadius() const
+{
+	if (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh())
+		return 26.35f;
+	return FGeometryGenerator::PortalOpeningRadius + 0.55f;
+}
+
 void APortalActor::ApplyFrameStyle()
 {
-	if (!Frame || !bGrayscaleFrame)
-		return;
-	const int32 NumMats = Frame->GetNumMaterials();
-	for (int32 Slot = 0; Slot < NumMats; ++Slot)
+	UStaticMesh* FbxMesh = bUseTeleporterMesh
+		? UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Teleporter/Teleporter_Static.fbx.bin")
+		: nullptr;
+	const bool bShowFbx = FbxMesh != nullptr;
+	if (TeleporterMesh)
 	{
-		if (UMaterial* Src = Frame->GetMaterial(Slot))
+		if (TeleporterMesh->GetStaticMesh() != FbxMesh)
+			TeleporterMesh->SetStaticMesh(FbxMesh);
+		TeleporterMesh->SetVisibility(bShowFbx);
+	}
+	if (Frame)
+		Frame->SetVisibility(!bShowFbx);
+
+	if (!bGrayscaleFrame)
+		return;
+	auto ApplyGray = [](UStaticMeshComponent* Comp)
+	{
+		if (!Comp)
+			return;
+		const int32 NumMats = Comp->GetNumMaterials();
+		for (int32 Slot = 0; Slot < NumMats; ++Slot)
 		{
-			if (Src->RenderStyle != EMaterialRenderStyle::Grayscale)
+			if (UMaterial* Src = Comp->GetMaterial(Slot))
 			{
-				UMaterial* Gray = UMaterial::CreateInstance(Src);
-				Gray->RenderStyle = EMaterialRenderStyle::Grayscale;
-				Gray->SyncLegacyStates();
-				Frame->SetMaterial(Slot, Gray);
+				if (Src->RenderStyle != EMaterialRenderStyle::Grayscale)
+				{
+					UMaterial* Gray = UMaterial::CreateInstance(Src);
+					Gray->RenderStyle = EMaterialRenderStyle::Grayscale;
+					Gray->SyncLegacyStates();
+					Comp->SetMaterial(Slot, Gray);
+				}
 			}
 		}
-	}
+	};
+	ApplyGray(Frame);
+	ApplyGray(TeleporterMesh);
 }
 
 void APortalActor::EndPlay()
@@ -154,7 +203,7 @@ void APortalActor::EndPlay()
 
 const UStaticMeshComponent* APortalActor::GetPhotoCutSource() const
 {
-	return bPhotoCut ? CutFrame : Frame;
+	return bPhotoCut ? CutFrame : GetVisualFrame();
 }
 
 UStaticMeshComponent* APortalActor::StagePhotoCut(UStaticMesh& Mesh)
@@ -189,7 +238,7 @@ UStaticMeshComponent* APortalActor::StagePhotoCut(UStaticMesh& Mesh)
 
 void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh)
 {
-	UStaticMeshComponent* Source = bPhotoCut ? CutFrame : Frame;
+	UStaticMeshComponent* Source = bPhotoCut ? CutFrame : (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh() ? TeleporterMesh : Frame);
 	auto Previous = MakeUnique<FPhotoCutState>();
 	Previous->Component = Source;
 	Previous->Mesh = std::move(CutFrameMesh);
@@ -271,7 +320,7 @@ APortalActor* APortalActor::FindNearbyPortal(APlayerController& Controller)
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || Portal->bPhotoCut || World->IsPendingDestroy(Portal) || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(true))
+		if (!Portal || Portal->bPhotoCut || World->IsPendingDestroy(Portal) || !Portal->IsVisualShown(true))
 			continue;
 		const FVector ToPortal = Portal->Frame->GetWorldLocation() - PlayerView.Location;
 		const float DistanceSquared = ToPortal.SizeSquared();
@@ -311,7 +360,7 @@ bool APortalActor::TryTeleportPlayer(APlayerController& Controller)
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || !Portal->IsOperational() || World->IsPendingDestroy(Portal) || !Portal->Frame->IsRegistered() || !Portal->Frame->IsShown(true))
+		if (!Portal || !Portal->IsOperational() || World->IsPendingDestroy(Portal) || !Portal->IsVisualShown(true))
 			continue;
 		const FVector ToPortal = Portal->Frame->GetWorldLocation() - PlayerView.Location;
 		const float DistanceSquared = ToPortal.SizeSquared();
@@ -386,8 +435,7 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	APawn* Pawn = Controller.GetPawn();
 	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
 	const UCameraComponent* Exit = FindDestinationCamera();
-	if (!IsOperational() || !Root || !Exit || !Exit->IsRegistered() || !Frame->IsRegistered() ||
-	    !Frame->IsShown(true) || GetWorld()->IsPendingDestroy(this))
+	if (!IsOperational() || !Root || !Exit || !Exit->IsRegistered() || !IsVisualShown(true) || GetWorld()->IsPendingDestroy(this))
 		return false;
 
 	constexpr float TotalDuration = ApproachDuration + ExpansionDuration;

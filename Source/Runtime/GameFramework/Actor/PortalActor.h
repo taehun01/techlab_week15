@@ -39,6 +39,12 @@ public:
 	int32 GetActivePowerCount() const { return ActivePowerSources.Num(); }
 	void ApplyFrameStyle();
 	bool IsOperational() const { return !bPhotoCut && IsPowered(); }
+	const UStaticMeshComponent* GetVisualFrame() const;
+	bool IsVisualShown(bool bGameView) const;
+	float GetWindowRadius() const;
+
+	UPROPERTY(EditAnywhere)
+	bool bUseTeleporterMesh = true;
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCutTarget = false;
@@ -81,6 +87,7 @@ private:
 	UStaticMeshComponent* CutFrame = nullptr;
 	bool bPhotoCut = false;
 	UStaticMeshComponent* Frame = nullptr;
+	UStaticMeshComponent* TeleporterMesh = nullptr;
 	TUniquePtr<FSceneViewTargets> CaptureTargets;
 	TUniquePtr<FSceneRenderData> CaptureRenderData;
 	FTransform StartView;
