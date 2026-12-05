@@ -734,6 +734,48 @@ TArray<FString> UAssetManager::GetAllMaterialAssetPaths()
 	return Result;
 }
 
+namespace
+{
+	TUniquePtr<FTexture2D> CreateTextureResourceFromFile(const FString& ResolvedFilePath, bool bGenerateMips)
+	{
+		if (ResolvedFilePath.empty())
+		{
+			return nullptr;
+		}
+
+		FLoadStageTimer DecodeTimer{"Texture/Decode"};
+		const FImageData Data = ImageLoader::LoadAuto(ResolvedFilePath);
+		DecodeTimer.Stop();
+		if (!Data.IsValid())
+		{
+			return nullptr;
+		}
+
+		const bool bUseDDSLevels = Data.MipRowPitches.Num() > 0;
+		// BC 압축 DDS는 렌더 타깃으로 바인딩할 수 없으므로 GPU mip 생성 대상에서 제외한다.
+		const bool bGenerateGPUmips = bGenerateMips && !bUseDDSLevels && Data.BytesPerPixel != 0;
+
+		FTextureDesc Desc{};
+		Desc.Width = Data.Width;
+		Desc.Height = Data.Height;
+		Desc.MipLevels = bGenerateGPUmips ? 0 : Data.MipLevels;
+		Desc.Usage = bGenerateGPUmips ? ETextureUsage::Default : ETextureUsage::Immutable;
+		Desc.BindFlags = ETextureBindFlags::ShaderResource |
+		                 (bGenerateGPUmips ? ETextureBindFlags::RenderTarget : ETextureBindFlags::None);
+		Desc.bGenerateMips = bGenerateGPUmips;
+
+		FLoadStageTimer CreateTimer{"Texture/CreateTexture2D"};
+		TUniquePtr<FTexture2D> Resource = RenderCommand::CreateTexture2D(Desc, Data);
+		CreateTimer.Stop();
+
+		if (!Resource || !Resource->GetSRV())
+		{
+			return nullptr;
+		}
+		return Resource;
+	}
+}
+
 UTexture2D* UAssetManager::LoadTexture(const FString& InPath, bool GenerateMips)
 {
 	const FString Key = FAssetUtils::GetAssetKey(InPath);
@@ -752,32 +794,8 @@ UTexture2D* UAssetManager::LoadTexture(const FString& InPath, bool GenerateMips)
 		}
 	}
 
-	FLoadStageTimer DecodeTimer{"Texture/Decode"};
-	const FImageData Data = ImageLoader::LoadAuto(FAssetUtils::ResolveAssetFilePath(InPath));
-	DecodeTimer.Stop();
-	if (!Data.IsValid())
-	{
-		return nullptr;
-	}
-
-	const bool bUseDDSLevels = Data.MipRowPitches.Num() > 0;
-	// BC 압축 DDS는 렌더 타깃으로 바인딩할 수 없으므로 GPU mip 생성 대상에서 제외한다.
-	const bool bGenerateGPUmips = GenerateMips && !bUseDDSLevels && Data.BytesPerPixel != 0;
-
-	FTextureDesc Desc{};
-	Desc.Width = Data.Width;
-	Desc.Height = Data.Height;
-	Desc.MipLevels = bGenerateGPUmips ? 0 : Data.MipLevels;
-	Desc.Usage = bGenerateGPUmips ? ETextureUsage::Default : ETextureUsage::Immutable;
-	Desc.BindFlags = ETextureBindFlags::ShaderResource |
-	                 (bGenerateGPUmips ? ETextureBindFlags::RenderTarget : ETextureBindFlags::None);
-	Desc.bGenerateMips = bGenerateGPUmips;
-
-	FLoadStageTimer CreateTimer{"Texture/CreateTexture2D"};
-	TUniquePtr<FTexture2D> Resource = RenderCommand::CreateTexture2D(Desc, Data);
-	CreateTimer.Stop();
-
-	if (!Resource || !Resource->GetSRV())
+	TUniquePtr<FTexture2D> Resource = CreateTextureResourceFromFile(FAssetUtils::ResolveAssetFilePath(InPath), GenerateMips);
+	if (!Resource)
 	{
 		return nullptr;
 	}
@@ -786,6 +804,33 @@ UTexture2D* UAssetManager::LoadTexture(const FString& InPath, bool GenerateMips)
 	Asset->SetResource(std::move(Resource));
 	RegisterAsset(InPath, Asset);
 
+	return Asset;
+}
+
+UTexture2D* UAssetManager::ReloadTexture(const FString& InPath, bool bGenerateMips)
+{
+	const FString ResolvedPath = FAssetUtils::ResolveAssetFilePath(InPath);
+	TUniquePtr<FTexture2D> Resource = CreateTextureResourceFromFile(ResolvedPath, bGenerateMips);
+	if (!Resource)
+	{
+		return nullptr;
+	}
+
+	const FString Key = FAssetUtils::GetAssetKey(InPath);
+	RegisterAssetPath(Key, ResolvedPath);
+
+	if (URenderAsset** Found = AssetMap.Find(Key))
+	{
+		if (auto* Existing = Cast<UTexture2D>(*Found))
+		{
+			Existing->SetResource(std::move(Resource));
+			return Existing;
+		}
+	}
+
+	UTexture2D* Asset = NewObject<UTexture2D>();
+	Asset->SetResource(std::move(Resource));
+	RegisterAsset(Key.empty() ? InPath : Key, Asset);
 	return Asset;
 }
 

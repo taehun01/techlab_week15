@@ -1,0 +1,283 @@
+#include "EnginePCH.h"
+#include "Gameplay/PhotoPuzzle/PhotoAsset.h"
+#include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
+#include "Gameplay/PhotoPuzzle/PhotoProtection.h"
+#include "GameFramework/Actor.h"
+#include "Render/GeometryGenerator.h"
+#include "Render/StaticMeshClipping.h"
+
+#include <cmath>
+#include <filesystem>
+#include <iostream>
+
+namespace
+{
+namespace fs = std::filesystem;
+
+bool Check(bool bPassed, const char* Message)
+{
+	if (!bPassed)
+		std::cerr << "[FAIL] " << Message << '\n';
+	return bPassed;
+}
+
+bool NearEqual(float A, float B, float Eps = 1e-3f)
+{
+	return std::abs(A - B) <= Eps;
+}
+
+bool VecNearEqual(const FVector& A, const FVector& B, float Eps = 1e-2f)
+{
+	return NearEqual(A.X, B.X, Eps) && NearEqual(A.Y, B.Y, Eps) && NearEqual(A.Z, B.Z, Eps);
+}
+
+bool PointInsideFrustum(const FFrustumPlanes& Volume, const FVector& P, float Eps = 1e-2f)
+{
+	for (int32 i = 0; i < 6; ++i)
+	{
+		const float Dist = FVector::Dot(Volume.Planes[i].Normal, P) + Volume.Planes[i].Distance;
+		if (Dist < -Eps)
+			return false;
+	}
+	return true;
+}
+
+FStaticMeshData MakeClosedCube(float Size = 100.0f)
+{
+	TUniquePtr<FStaticMeshData> Cube = FGeometryGenerator::CreateCube(Size, FVector4(1, 1, 1, 1));
+	Cube->MaterialSlots.Add({"Shell"});
+	Cube->Sections.Add({0, static_cast<uint32>(Cube->Indices.Num()), 0});
+	return std::move(*Cube);
+}
+}
+
+int main()
+{
+	bool bPassed = true;
+
+	// 1. Cropped vertical FOV matches FrameHeightOnScreen = 0.8 (independent analytical value)
+	{
+		// 2 * atan(0.8 * tan(30 deg)) in degrees = 49.583506...
+		const float ExpectedFov = 49.583506f;
+		const float ActualFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+		bPassed &= Check(NearEqual(ActualFov, ExpectedFov, 1e-3f),
+			"ComputeCroppedVerticalFovDeg(60, 0.8) must match 2*atan(0.8*tan(30 deg))");
+	}
+
+	// 2. Aspect presets, custom clamping, and capture resolution
+	{
+		bPassed &= Check(NearEqual(PhotoCaptureCameraMath::ResolveAspectRatio(0, 2.0f), 1.5f),
+			"Preset 0 (3:2) must resolve to 1.5");
+		bPassed &= Check(NearEqual(PhotoCaptureCameraMath::ResolveAspectRatio(1, 2.0f), 0.75f),
+			"Preset 1 (3:4) must resolve to 0.75");
+		bPassed &= Check(NearEqual(PhotoCaptureCameraMath::ResolveAspectRatio(2, 0.1f), 0.25f),
+			"Custom aspect below 0.25 must clamp to 0.25");
+		bPassed &= Check(NearEqual(PhotoCaptureCameraMath::ResolveAspectRatio(2, 9.0f), 4.0f),
+			"Custom aspect above 4.0 must clamp to 4.0");
+
+		uint32 W = 0, H = 0;
+		PhotoCaptureCameraMath::ComputeCaptureResolution(1024, 1.5f, W, H);
+		bPassed &= Check(W == 1024 && H == 683,
+			"1024 at 3:2 must compute 1024x683");
+
+		PhotoCaptureCameraMath::ComputeCaptureResolution(1024, 0.75f, W, H);
+		bPassed &= Check(W == 1024 && H == 1365,
+			"1024 at 3:4 must compute 1024x1365");
+
+		PhotoCaptureCameraMath::ComputeCaptureResolution(64, 1.5f, W, H);
+		bPassed &= Check(W == 128 && H == 85,
+			"Width below 128 must clamp to 128");
+	}
+
+	// 3. Output asset path extension & normalization
+	{
+		bPassed &= Check(PhotoCaptureCameraMath::EnsurePhotoAssetExtension(" .\\Content\\PhotoPuzzle\\Bridge ") == "Content/PhotoPuzzle/Bridge.kphoto",
+			"EnsurePhotoAssetExtension should normalize and append .kphoto");
+		bPassed &= Check(PhotoCaptureCameraMath::EnsurePhotoAssetExtension("Content/PhotoPuzzle/Bridge.kphoto") == "Content/PhotoPuzzle/Bridge.kphoto",
+			"EnsurePhotoAssetExtension should preserve existing .kphoto suffix");
+		bPassed &= Check(PhotoCaptureCameraMath::EnsurePhotoAssetExtension("") == "",
+			"EnsurePhotoAssetExtension should keep empty path empty");
+	}
+
+	// 4. Frustum corners & volume planes consistency under arbitrary pose
+	{
+		const FVector CamLoc(120.0f, -45.0f, 210.0f);
+		const FRotator CamRot(-15.0f, 35.0f, 10.0f);
+		const float Aspect = 1.5f;
+		const float NearClip = 15.0f;
+		const float MaxDepth = 800.0f;
+		const float VFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+
+		const FMinimalViewInfo POV = PhotoCaptureCameraMath::BuildCaptureView(
+			CamLoc, CamRot, Aspect, NearClip, 100000.0f, VFov);
+		const FMatrix ViewProj = POV.CalculateViewMatrix() * POV.CalculateProjectionMatrix();
+		const FFrustumPlanes WorldVol = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, MaxDepth);
+
+		FVector Corners[8];
+		PhotoCaptureCameraMath::ComputeFrustumCornersWorld(
+			CamLoc, CamRot, Aspect, NearClip, MaxDepth, VFov, Corners);
+
+		const FVector Forward = CamRot.Quaternion().GetForwardVector();
+		const float ExpectedNdcX[4] = {-1.0f, 1.0f, 1.0f, -1.0f};
+		const float ExpectedNdcY[4] = {1.0f, 1.0f, -1.0f, -1.0f};
+		for (int32 i = 0; i < 8; ++i)
+		{
+			const float ExpectedDepth = (i < 4) ? NearClip : MaxDepth;
+			const float DepthAlongForward = FVector::Dot(Corners[i] - CamLoc, Forward);
+			bPassed &= Check(NearEqual(DepthAlongForward, ExpectedDepth, 0.05f),
+				"Frustum corner depth along camera forward must match NearClip / CaptureMaxDepth");
+
+			const FVector4 Clip = FVector4(Corners[i], 1.0f) * ViewProj;
+			const float NdcX = Clip.X / Clip.W;
+			const float NdcY = Clip.Y / Clip.W;
+			bPassed &= Check(NearEqual(NdcX, ExpectedNdcX[i % 4], 1e-3f) &&
+				NearEqual(NdcY, ExpectedNdcY[i % 4], 1e-3f),
+				"Frustum corner must project to exact NDC corner (-1/+1, +1/-1)");
+		}
+
+		const FVector CenterMid = CamLoc + Forward * 400.0f;
+		const FVector BeforeNear = CamLoc + Forward * (NearClip - 2.0f);
+		const FVector BeyondFar = CamLoc + Forward * (MaxDepth + 2.0f);
+		const FVector RightOut = CenterMid + CamRot.Quaternion().GetRightVector() * 1000.0f;
+		bPassed &= Check(PointInsideFrustum(WorldVol, CenterMid) &&
+			!PointInsideFrustum(WorldVol, BeforeNear) &&
+			!PointInsideFrustum(WorldVol, BeyondFar) &&
+			!PointInsideFrustum(WorldVol, RightOut),
+			"WorldCaptureVolume must accept interior points and reject outside near/far/lateral points");
+	}
+
+	// 5. Non-destructive piece extraction & filtering (bPhotoCaptureTarget & PhotoProtection::CanCapture)
+	{
+		const FVector CamLoc(0.0f, 0.0f, 100.0f);
+		const FRotator CamRot(0.0f, 0.0f, 0.0f);
+		const float Aspect = 1.5f;
+		const float NearClip = 10.0f;
+		const float MaxDepth = 600.0f;
+		const float VFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+		const FMinimalViewInfo POV = PhotoCaptureCameraMath::BuildCaptureView(
+			CamLoc, CamRot, Aspect, NearClip, 100000.0f, VFov);
+		const FFrustumPlanes WorldVol = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, MaxDepth);
+		const FTransform Anchor(CamRot.Quaternion(), CamLoc);
+		const FMatrix WorldToAnchor = Anchor.GetLocalMatrix().Inverse();
+
+		const FStaticMeshData SourceCube = MakeClosedCube(100.0f);
+		const uint32 OriginalVertCount = static_cast<uint32>(SourceCube.Vertices.Num());
+		const uint32 OriginalIdxCount = static_cast<uint32>(SourceCube.Indices.Num());
+		const FVector OriginalV0 = SourceCube.Vertices[0].Position;
+
+		FBodyInstance SourceBody;
+		SourceBody.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+		SourceBody.MassInKgOverride = 25.0f;
+		SourceBody.bSimulatePhysics = true;
+
+		PhotoCaptureCameraMath::FPhotoCaptureCandidate Candidate;
+		Candidate.SourceMesh = &SourceCube;
+		Candidate.LocalBounds = SourceCube.AABB;
+		Candidate.BoxToWorld = FTransform(FQuat::Identity(), FVector(300.0f, 0.0f, 100.0f), FVector(1.0f, 1.0f, 1.0f));
+		Candidate.MeshToWorld = Candidate.BoxToWorld.GetLocalMatrix();
+		Candidate.BoxExtent = FVector(50.0f, 50.0f, 50.0f);
+		Candidate.Mobility = EComponentMobility::Movable;
+		Candidate.Body = &SourceBody;
+		Candidate.bBodyValid = true;
+		Candidate.bSimulatePhysics = true;
+		Candidate.bPhotoCaptureTarget = true;
+		Candidate.bCanCapture = true;
+		Candidate.bShownInGame = true;
+
+		// 5a. Eligible target extracts piece without mutating source
+		FPhotoPuzzlePiece Piece;
+		FString Err;
+		const auto StatusOk = PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+			Candidate, Anchor, WorldToAnchor, WorldVol, Piece, &Err);
+		bPassed &= Check(StatusOk == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted,
+			"Eligible bPhotoCaptureTarget=true candidate inside frustum must extract");
+		bPassed &= Check(Piece.CapturedSolid != nullptr && !Piece.CapturedMesh.Vertices.IsEmpty() &&
+			Piece.bPhotoCaptureTarget && Piece.Mobility == EComponentMobility::Movable &&
+			Piece.PhysicsSettings != nullptr && Piece.PhysicsSettings->bSimulatePhysics &&
+			NearEqual(Piece.PhysicsSettings->MassInKgOverride, 25.0f),
+			"Extracted piece must preserve solid, mesh, mobility, and physics settings");
+		bPassed &= Check(VecNearEqual(Piece.BoxInPhoto.Location, FVector(300.0f, 0.0f, 0.0f)),
+			"Extracted piece BoxInPhoto must be relative to Anchor");
+		bPassed &= Check(static_cast<uint32>(SourceCube.Vertices.Num()) == OriginalVertCount &&
+			static_cast<uint32>(SourceCube.Indices.Num()) == OriginalIdxCount &&
+			VecNearEqual(SourceCube.Vertices[0].Position, OriginalV0),
+			"Source mesh must remain completely unmodified after non-destructive extraction");
+
+		// 5b. bPhotoCaptureTarget = false must be excluded
+		{
+			auto NonTarget = Candidate;
+			NonTarget.bPhotoCaptureTarget = false;
+			FPhotoPuzzlePiece IgnoredPiece;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				NonTarget, Anchor, WorldToAnchor, WorldVol, IgnoredPiece) == PhotoCaptureCameraMath::EPhotoExtractStatus::Excluded,
+				"Candidate with bPhotoCaptureTarget=false must be excluded");
+		}
+
+		// 5c. PhotoProtection::CanCapture integration
+		{
+			AActor ProtectedActor;
+			auto* Prot = Cast<UPhotoProtectionComponent>(
+				ProtectedActor.AddComponent(UPhotoProtectionComponent::StaticClass(), NAME_None, false));
+			bPassed &= Check(Prot != nullptr && !PhotoProtection::CanCapture(&ProtectedActor),
+				"Actor with default UPhotoProtectionComponent must have CanCapture==false");
+
+			auto Blocked = Candidate;
+			Blocked.bCanCapture = PhotoProtection::CanCapture(&ProtectedActor);
+			FPhotoPuzzlePiece IgnoredPiece;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				Blocked, Anchor, WorldToAnchor, WorldVol, IgnoredPiece) == PhotoCaptureCameraMath::EPhotoExtractStatus::Excluded,
+				"Candidate blocked by PhotoProtection::CanCapture must be excluded");
+
+			Prot->bBlockCapture = false;
+			bPassed &= Check(PhotoProtection::CanCapture(&ProtectedActor),
+				"Actor with bBlockCapture=false must allow CanCapture==true");
+		}
+
+		// 5d. Outside CaptureMaxDepth must return Outside
+		{
+			auto FarTarget = Candidate;
+			FarTarget.BoxToWorld = FTransform(FQuat::Identity(), FVector(1200.0f, 0.0f, 100.0f), FVector(1.0f, 1.0f, 1.0f));
+			FarTarget.MeshToWorld = FarTarget.BoxToWorld.GetLocalMatrix();
+			FPhotoPuzzlePiece OutsidePiece;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				FarTarget, Anchor, WorldToAnchor, WorldVol, OutsidePiece) == PhotoCaptureCameraMath::EPhotoExtractStatus::Outside,
+				"Candidate beyond CaptureMaxDepth must return Outside");
+		}
+
+		// 6. Full .kphoto save/load round-trip with extracted piece + backdrop mesh
+		const fs::path TempDir = fs::temp_directory_path() / "KurisuPhotoCaptureCameraTests";
+		std::error_code Ec;
+		fs::remove_all(TempDir, Ec);
+		fs::create_directories(TempDir, Ec);
+
+		FPhotoAssetData Asset;
+		Asset.Aspect = Aspect;
+		Asset.NearClip = NearClip;
+		Asset.CaptureMaxDepth = MaxDepth;
+		Asset.bIncludeBackdrop = true;
+		Asset.ThumbnailPath = "Content/PhotoPuzzle/CamTest.png";
+		Asset.BackdropTexturePath = "Content/PhotoPuzzle/CamTest_Backdrop.png";
+		Asset.PhotoToClip = Anchor.GetLocalMatrix() * (POV.CalculateViewMatrix() * POV.CalculateProjectionMatrix());
+		Asset.VolumeInPhoto = PhotoAsset::ToLocalVolume(WorldVol, Anchor.GetLocalMatrix());
+		const FVector LocalForward = WorldToAnchor.TransformVector(CamRot.Quaternion().GetForwardVector()).GetSafeNormal();
+		Asset.BackdropMesh = PhotoAsset::BuildBackdropMeshData(Asset.PhotoToClip, LocalForward, MaxDepth);
+		Asset.Pieces.Add(Piece);
+
+		const fs::path OutFile = TempDir / "CamTest.kphoto";
+		FPhotoAssetData Loaded;
+		bPassed &= Check(PhotoAsset::SaveToFile(Asset, OutFile.string(), &Err) &&
+			PhotoAsset::LoadFromFile(OutFile.string(), Loaded, &Err) &&
+			Loaded.Pieces.Num() == 1 &&
+			Loaded.BackdropMesh.Vertices.Num() == 4 &&
+			Loaded.Pieces[0].CapturedSolid != nullptr,
+			"Baked camera photo asset must round-trip cleanly through PhotoAsset::SaveToFile/LoadFromFile");
+
+		fs::remove_all(TempDir, Ec);
+	}
+
+	if (!bPassed)
+		return 1;
+
+	std::cout << "All PhotoCaptureCamera tests passed.\n";
+	return 0;
+}

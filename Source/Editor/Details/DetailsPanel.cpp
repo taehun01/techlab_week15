@@ -271,6 +271,7 @@ void FDetailsPanel::OnRender()
 
 		ImGui::PushID("MultiActorProperties");
 		DrawMultiProperties(ActorObjs, CustomFont);
+		FDetailCustomizationRegistry::CustomizeMultiDetails(ActorObjs, CustomFont);
 		ImGui::PopID();
 
 		if (RootCompObjs.Num() == ActorObjs.Num() && !RootCompObjs.IsEmpty())
@@ -303,6 +304,7 @@ void FDetailsPanel::OnRender()
 		// 액터 -> 컴포넌트 순으로, 클래스별 프로퍼티 표시
 		ImGui::PushID(TargetActor);
 		DrawProperties(TargetActor, CustomFont);
+		FDetailCustomizationRegistry::CustomizeDetails(TargetActor, CustomFont);
 		ImGui::PopID();
 
 		if (TargetComponent)

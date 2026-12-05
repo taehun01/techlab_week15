@@ -124,24 +124,7 @@ FMatrix GetCroppedViewProjection(const FSceneView& View, const FPhotoFrame& Fram
 	return View.ViewProjectionMatrix * Crop;
 }
 
-FPlane ToLocalPlane(const FPlane& Plane, const FMatrix& LocalToWorld)
-{
-	// Keep signed distances in world units even when the mesh has nonuniform scale.
-	const FVector& N = Plane.Normal;
-	return {{FVector::Dot(N, LocalToWorld.TransformVector(XAxisVector)),
-		FVector::Dot(N, LocalToWorld.TransformVector(YAxisVector)),
-		FVector::Dot(N, LocalToWorld.TransformVector(ZAxisVector))},
-		FVector::Dot(N, LocalToWorld.TransformPosition(ZeroVector)) + Plane.Distance};
-}
-
-FFrustumPlanes ToLocalVolume(const FFrustumPlanes& Volume, const FMatrix& LocalToWorld)
-{
-	FFrustumPlanes Local;
-	for (int32 Index = 0; Index < 6; ++Index)
-		Local.Planes[Index] = ToLocalPlane(Volume.Planes[Index], LocalToWorld);
-	return Local;
-}
-
+// Moved shared plane/frustum/backdrop helpers to PhotoAsset.h/.cpp
 TSharedPtr<UTexture2D> MakeNonOwningTexturePtr(UTexture2D* Texture)
 {
 	return Texture ? TSharedPtr<UTexture2D>(Texture, [](UTexture2D*) {}) : TSharedPtr<UTexture2D>{};
@@ -208,76 +191,6 @@ UMaterial* MakePhotoMaterial(const FVector4& Color, EMaterialBlendMode BlendMode
 	return Material;
 }
 
-// 촬영 절두체 Far 평면의 배경판(단면 쿼드 1장) 메시를 사진 로컬 공간에서 생성한다.
-FStaticMeshData BuildPhotoBackdropMeshData(const FMatrix& PhotoToClip, const FVector& LocalForward, float FarDepth)
-{
-	FStaticMeshData Data;
-	const FMatrix ClipToPhoto = PhotoToClip.Inverse();
-	const FVector Forward = LocalForward.GetSafeNormal();
-	if (Forward.SizeSquared() <= SMALL_NUMBER || FarDepth <= KINDA_SMALL_NUMBER)
-		return Data;
-
-	const FVector2 NdcCorners[4] = {
-		FVector2(-1.0f,  1.0f), // TL (0, 0)
-		FVector2( 1.0f,  1.0f), // TR (1, 0)
-		FVector2( 1.0f, -1.0f), // BR (1, 1)
-		FVector2(-1.0f, -1.0f), // BL (0, 1)
-	};
-	const FVector2 UvCorners[4] = {
-		FVector2(0.0f, 0.0f),
-		FVector2(1.0f, 0.0f),
-		FVector2(1.0f, 1.0f),
-		FVector2(0.0f, 1.0f),
-	};
-
-	FVector FarPts[4];
-	for (int32 i = 0; i < 4; ++i)
-	{
-		const FVector4 Unproj = ClipToPhoto.TransformFVector4(FVector4(NdcCorners[i].X, NdcCorners[i].Y, 0.5f, 1.0f));
-		if (std::abs(Unproj.W) <= KINDA_SMALL_NUMBER)
-			return Data;
-		const FVector RayPoint(Unproj.X / Unproj.W, Unproj.Y / Unproj.W, Unproj.Z / Unproj.W);
-		const float Depth = FVector::Dot(Forward, RayPoint);
-		if (Depth <= KINDA_SMALL_NUMBER)
-			return Data;
-		FarPts[i] = RayPoint * (FarDepth / Depth);
-	}
-
-	const FVector Normal = FVector::Cross(FarPts[1] - FarPts[0], FarPts[2] - FarPts[0]).GetSafeNormal();
-	for (int32 i = 0; i < 4; ++i)
-	{
-		FVertex V;
-		V.Position = FarPts[i];
-		V.Normal = Normal;
-		V.UV = UvCorners[i];
-		V.Color = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
-		Data.Vertices.Add(V);
-	}
-	// Far 면 (카메라 쪽에서 바라봤을 때 D3D11 CW 와인딩)
-	Data.Indices.Add(0); Data.Indices.Add(1); Data.Indices.Add(2);
-	Data.Indices.Add(0); Data.Indices.Add(2); Data.Indices.Add(3);
-
-	FStaticMeshSection Section;
-	Section.StartIndex = 0;
-	Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
-	Section.MaterialSlotIndex = 0;
-	Data.Sections.Add(Section);
-
-	FStaticMaterialSlot Slot;
-	Slot.BaseColor = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
-	Data.MaterialSlots.Add(Slot);
-
-	FVector MinP = Data.Vertices[0].Position;
-	FVector MaxP = Data.Vertices[0].Position;
-	for (const FVertex& V : Data.Vertices)
-	{
-		MinP.X = std::min(MinP.X, V.Position.X); MinP.Y = std::min(MinP.Y, V.Position.Y); MinP.Z = std::min(MinP.Z, V.Position.Z);
-		MaxP.X = std::max(MaxP.X, V.Position.X); MaxP.Y = std::max(MaxP.Y, V.Position.Y); MaxP.Z = std::max(MaxP.Z, V.Position.Z);
-	}
-	Data.AABB = FBox(MinP, MaxP);
-	return Data;
-}
-
 bool CanCutPortal(const APortalActor& Portal, const FLuaScriptInstance& Policy, bool bCapture)
 {
 	return Portal.bPhotoCutTarget &&
@@ -296,7 +209,7 @@ EMeshSubtractResult CutPortalSurface(const UStaticMeshComponent& Source, const F
 	if (Determinant == 0.0f || !std::isfinite(Determinant))
 		return EMeshSubtractResult::Failed;
 
-	const FFrustumPlanes Local = ToLocalVolume(Volume, MeshToWorld);
+	const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
 	return SubtractVolumeFromMeshSurface(Source.GetStaticMesh()->GetMeshData(),
 		Local.Planes, CaptureClipTolerance, Result);
 }
@@ -327,7 +240,7 @@ public:
 	bool PrepareCut(APhotoPuzzlePlatform& Target, const FFrustumPlanes& WorldVolume)
 	{
 		const UStaticMeshComponent& Source = Target.GetMesh();
-		const FFrustumPlanes Local = ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
+		const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
 		FStaticMeshData Result;
 		int32 CutSlot = INDEX_NONE;
 		std::shared_ptr<const FMeshCutSolid> Solid;
@@ -1389,7 +1302,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 				continue;
 			}
 
-			const FFrustumPlanes Local = ToLocalVolume(Volume, MeshToWorld);
+			const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
 
 			FPendingCapture::FTarget Target;
 			FMeshCutIntersection Intersection;
@@ -1436,12 +1349,12 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 
 	// The render callback snapshots the intact scene. Apply changes on the next world tick.
 	Capture->Texture = std::move(NewTexture);
-	Capture->PhotoVolume = ToLocalVolume(Volume, AnchorMatrix);
+	Capture->PhotoVolume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	Capture->PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(View.ViewForward).GetSafeNormal();
 	// 배경판은 절삭 볼륨(CaptureMaxDepth)과 분리해 카메라 FarClip의 절반 위치(0.5배)에 배치해 이동 시 Far 클리핑을 방지한다
 	const float BackdropDepth = std::max(FarDepth, View.FarClip * 0.5f);
-	Capture->BackdropMesh = BuildPhotoBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
+	Capture->BackdropMesh = PhotoAsset::BuildBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;
 	PendingCapture = std::move(Capture);
@@ -1611,7 +1524,7 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 	Character.CalcCamera(0.0f, View);
 	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, PlacementAngleSnap, PhotoRollAngle);
 	PlacementAnchor = Anchor;
-	PlacementVolume = ToLocalVolume(VolumeInPhoto, Anchor.GetLocalMatrix().Inverse());
+	PlacementVolume = PhotoAsset::ToLocalVolume(VolumeInPhoto, Anchor.GetLocalMatrix().Inverse());
 
 	// 겹치는 물체는 배치를 막지 않는다 (놓을 때 잘라내거나 겹친다)
 	bCanPlace = !PhotoPieces.IsEmpty() || (CapturedTexture != nullptr && !PhotoBackdropMesh.Vertices.IsEmpty());
@@ -2896,7 +2809,7 @@ bool APhotoPuzzlePlatform::IntersectsPhotoVolume(const FFrustumPlanes& WorldVolu
 	if (!VolumeMayIntersectBounds(WorldVolume, Source))
 		return false;
 
-	const FFrustumPlanes Local = ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
+	const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
 	if (PhotoCutSolid)
 		return MeshCutSolidIntersectsVolume(*PhotoCutSolid, Local.Planes, CaptureClipTolerance);
 	return TestClosedConvexMeshVolume(Source.GetStaticMesh()->GetMeshData(), Local.Planes, CaptureClipTolerance) !=

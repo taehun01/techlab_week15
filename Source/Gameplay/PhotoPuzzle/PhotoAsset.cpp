@@ -400,6 +400,93 @@ FFrustumPlanes BuildDefaultPhotoVolume(const FMatrix& PhotoToClip, float NearCli
 	return Volume;
 }
 
+FPlane ToLocalPlane(const FPlane& Plane, const FMatrix& LocalToWorld)
+{
+	// Keep signed distances in world units even when the mesh has nonuniform scale.
+	const FVector& N = Plane.Normal;
+	return {{FVector::Dot(N, LocalToWorld.TransformVector(XAxisVector)),
+		FVector::Dot(N, LocalToWorld.TransformVector(YAxisVector)),
+		FVector::Dot(N, LocalToWorld.TransformVector(ZAxisVector))},
+		FVector::Dot(N, LocalToWorld.TransformPosition(ZeroVector)) + Plane.Distance};
+}
+
+FFrustumPlanes ToLocalVolume(const FFrustumPlanes& Volume, const FMatrix& LocalToWorld)
+{
+	FFrustumPlanes Local{};
+	for (int32 Index = 0; Index < 6; ++Index)
+		Local.Planes[Index] = ToLocalPlane(Volume.Planes[Index], LocalToWorld);
+	return Local;
+}
+
+FStaticMeshData BuildBackdropMeshData(const FMatrix& PhotoToClip, const FVector& LocalForward, float FarDepth)
+{
+	FStaticMeshData Data;
+	const FMatrix ClipToPhoto = PhotoToClip.Inverse();
+	const FVector Forward = LocalForward.GetSafeNormal();
+	if (Forward.SizeSquared() <= SMALL_NUMBER || FarDepth <= KINDA_SMALL_NUMBER)
+		return Data;
+
+	const FVector2 NdcCorners[4] = {
+		FVector2(-1.0f,  1.0f), // TL (0, 0)
+		FVector2( 1.0f,  1.0f), // TR (1, 0)
+		FVector2( 1.0f, -1.0f), // BR (1, 1)
+		FVector2(-1.0f, -1.0f), // BL (0, 1)
+	};
+	const FVector2 UvCorners[4] = {
+		FVector2(0.0f, 0.0f),
+		FVector2(1.0f, 0.0f),
+		FVector2(1.0f, 1.0f),
+		FVector2(0.0f, 1.0f),
+	};
+
+	FVector FarPts[4];
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const FVector4 Unproj = ClipToPhoto.TransformFVector4(FVector4(NdcCorners[i].X, NdcCorners[i].Y, 0.5f, 1.0f));
+		if (std::abs(Unproj.W) <= KINDA_SMALL_NUMBER)
+			return Data;
+		const FVector RayPoint(Unproj.X / Unproj.W, Unproj.Y / Unproj.W, Unproj.Z / Unproj.W);
+		const float Depth = FVector::Dot(Forward, RayPoint);
+		if (Depth <= KINDA_SMALL_NUMBER)
+			return Data;
+		FarPts[i] = RayPoint * (FarDepth / Depth);
+	}
+
+	const FVector Normal = FVector::Cross(FarPts[1] - FarPts[0], FarPts[2] - FarPts[0]).GetSafeNormal();
+	for (int32 i = 0; i < 4; ++i)
+	{
+		FVertex V;
+		V.Position = FarPts[i];
+		V.Normal = Normal;
+		V.UV = UvCorners[i];
+		V.Color = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
+		Data.Vertices.Add(V);
+	}
+	// Far 면 (카메라 쪽에서 바라봤을 때 D3D11 CW 와인딩)
+	Data.Indices.Add(0); Data.Indices.Add(1); Data.Indices.Add(2);
+	Data.Indices.Add(0); Data.Indices.Add(2); Data.Indices.Add(3);
+
+	FStaticMeshSection Section;
+	Section.StartIndex = 0;
+	Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
+	Section.MaterialSlotIndex = 0;
+	Data.Sections.Add(Section);
+
+	FStaticMaterialSlot Slot;
+	Slot.BaseColor = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
+	Data.MaterialSlots.Add(Slot);
+
+	FVector MinP = Data.Vertices[0].Position;
+	FVector MaxP = Data.Vertices[0].Position;
+	for (const FVertex& V : Data.Vertices)
+	{
+		MinP.X = std::min(MinP.X, V.Position.X); MinP.Y = std::min(MinP.Y, V.Position.Y); MinP.Z = std::min(MinP.Z, V.Position.Z);
+		MaxP.X = std::max(MaxP.X, V.Position.X); MaxP.Y = std::max(MaxP.Y, V.Position.Y); MaxP.Z = std::max(MaxP.Z, V.Position.Z);
+	}
+	Data.AABB = FBox(MinP, MaxP);
+	return Data;
+}
+
 bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString* OutError)
 {
 	OutBytes.Reset();

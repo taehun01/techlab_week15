@@ -170,6 +170,7 @@ public:
 	void SetViewportMode(const EViewportMode InViewportMode) { ViewportMode = InViewportMode; }
 	float GetMaxRange() const { return MaxRange; }
 	void SetMaxRange(float InMaxRange) { MaxRange = InMaxRange; }
+	const FSceneRenderOptions& GetEngineShowFlags() const { return EngineShowFlags; }
 
 	// 타깃 크기 변경
 	void Resize(uint32 InWidth, uint32 InHeight);

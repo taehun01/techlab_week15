@@ -75,6 +75,9 @@ float ComputeDefaultPhotoVerticalFovDeg(float PlayerCameraVFovDeg = 60.0f, float
 FMatrix BuildDefaultPhotoToClip(float Aspect, float NearClip = 10.0f, float FarClip = 100000.0f,
 	float VerticalFovDeg = 0.0f);
 FFrustumPlanes BuildDefaultPhotoVolume(const FMatrix& PhotoToClip, float NearClip, float CaptureMaxDepth);
+FPlane ToLocalPlane(const FPlane& Plane, const FMatrix& LocalToWorld);
+FFrustumPlanes ToLocalVolume(const FFrustumPlanes& Volume, const FMatrix& LocalToWorld);
+FStaticMeshData BuildBackdropMeshData(const FMatrix& PhotoToClip, const FVector& LocalForward, float FarDepth);
 
 bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString* OutError = nullptr);
 bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const FString& SourceAssetPath = {},

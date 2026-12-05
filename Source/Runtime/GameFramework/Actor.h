@@ -11,6 +11,7 @@
 
 class UWorld;
 class ULevel;
+class FLineBatcher;
 struct FMinimalViewInfo;
 
 UCLASS()
@@ -74,6 +75,7 @@ public:
 	virtual void RegisterAllComponents();
 	// Parameter : 바로 다시 Register 할껀지
 	virtual void UnregisterAllComponents();
+	virtual void DrawEditorDebug(FLineBatcher* LineBatcher, bool bSelected) const {}
 
 	// Lua 스크립트는 UScriptComponent가 맡는다. 액터 하나에 여러 개를 붙일 수 있다.
 	// 옛 씬(액터에 절대 경로 하나를 저장하던 형식)을 읽기 위한 자리. 로드 직후 UScriptComponent로 옮기고 비운다.
