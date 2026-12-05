@@ -4,7 +4,6 @@
 #include "Render/SceneRenderData.h"
 #include "Render/RenderCommand.h"
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <unordered_map>
 
@@ -45,8 +44,12 @@ namespace
 		float Radius = FGeometryGenerator::PortalOpeningRadius + 0.55f; // 테두리 안쪽과 살짝 겹친다.
 		uint32 SegmentCount = 64;
 		float Foreground = 0.0f;
-		float Padding = 0.0f;
+		EPortalWindowStyle Style = EPortalWindowStyle::Destination;
+		float IconRadius = 0.0f;
+		float DestinationBlend = 0.0f;
+		float Padding[2]{};
 	};
+	static_assert(sizeof(FPortalWindowConstants) == 96);
 
 	// 화면 네 모서리를 원판 좌표로 역투영해 화면을 덮는 최소 반경을 구한다.
 	float GetPortalCoveringRadius(const FMatrix& LocalToClip, float WindowRadius)
@@ -95,7 +98,8 @@ void FRenderer::UploadViewMatrix(const FMatrix& ViewProjection)
 }
 
 // 포탈 창 셰이더가 만드는 원판을 현재 장면의 색상과 깊이 타깃에 그린다.
-void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion, float WindowRadius)
+void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion, float WindowRadius,
+                                 EPortalWindowStyle Style, bool bHasDestination)
 {
 	if (!PortalWindowConstants)
 		PortalWindowConstants = RenderCommand::CreateConstantBuffer(sizeof(FPortalWindowConstants));
@@ -105,6 +109,13 @@ void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& 
 	FPortalWindowConstants Data{LocalToClip};
 	if (WindowRadius > 0.0f)
 		Data.Radius = WindowRadius;
+	Data.IconRadius = Data.Radius;
+	Data.Style = Style;
+	if (bHasDestination)
+	{
+		const float T = FMath::Clamp(Expansion / 0.24f, 0.0f, 1.0f);
+		Data.DestinationBlend = T * T * (3.0f - 2.0f * T);
+	}
 	if (Expansion > 0.0f)
 	{
 		Data.Radius = FMath::Lerp(Data.Radius, GetPortalCoveringRadius(LocalToClip, Data.Radius), Expansion);

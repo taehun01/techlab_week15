@@ -7,10 +7,13 @@
 #include "Render/SceneViewTargets.h"
 #include "Render/RenderResourceManager.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/PortalActor.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
+#include "Serialization/JsonArchive.h"
 #include "Tasks/Tasks.h"
 #include "Core/Stats/LightweightStats.h"
 #include "Components/StaticMeshComponent.h"
@@ -155,6 +158,54 @@ namespace
 			Corner = EntryToExit.TransformPosition(Corner + CaptureOffset);
 		return true;
 	}
+
+}
+
+TUniquePtr<FSceneViewTargets> FSceneRenderer::CaptureMapArrival(FRenderer* Renderer, const FSceneView& MainView,
+	const FSceneRenderOptions& Options, const FString& MapPath, const FVector& LocalCameraOffset, uint32 Width, uint32 Height)
+{
+	// Render the destination without starting its gameplay. The normal travel path owns the actual map change.
+	const auto DestroyPreview = [](UWorld* Preview) { GEngine->DestroyWorld(Preview); };
+	std::unique_ptr<UWorld, decltype(DestroyPreview)> Preview(UWorld::CreateWorld(EWorldType::EditorPreview, false), DestroyPreview);
+	if (!Preview || !FJsonArchive::LoadWorld(Preview.get(), MapPath))
+		return nullptr;
+
+	const APlayerStart* Start = nullptr;
+	for (const AActor* Actor : Preview->GetPersistentLevel()->GetActors())
+	{
+		if (const auto* Candidate = Cast<APlayerStart>(Actor))
+		{
+			if (!Start || Candidate->PlayerStartTag.IsNone())
+				Start = Candidate;
+			if (Candidate->PlayerStartTag.IsNone())
+				break;
+		}
+	}
+
+	const FRotator Rotation(0.0f, Start ? Start->GetActorRotation().Yaw : 0.0f, 0.0f);
+	const FVector Location = (Start ? Start->GetActorLocation() : FVector::ZeroVector) +
+	    Rotation.Quaternion().RotateVector(LocalCameraOffset);
+	FSceneView ArrivalView = MainView;
+	ArrivalView.ViewIndex = INDEX_NONE;
+	ArrivalView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
+	ArrivalView.bGameView = true;
+	ArrivalView.ViewLocation = Location;
+	ArrivalView.ViewRotation = Rotation;
+	ArrivalView.ViewForward = Rotation.Quaternion().GetForwardVector();
+	ArrivalView.ViewMatrix = FTransform(Rotation, Location).GetLocalMatrix().Inverse();
+	ArrivalView.ViewProjectionMatrix = ArrivalView.ViewMatrix * ArrivalView.ProjectionMatrix;
+	ArrivalView.Frustum = ExtractFrustumPlanes(ArrivalView.ViewProjectionMatrix);
+	ArrivalView.FrustumCorners = GenerateFrustumCorners(ArrivalView.ViewProjectionMatrix.Inverse());
+
+	auto Targets = MakeUnique<FSceneViewTargets>();
+	if (!Targets->Resize(Width, Height, ETextureFormat::R16G16B16A16_Float))
+		return nullptr;
+	FSceneRenderData RenderData;
+	FSceneRenderer Capture(Preview.get(), ArrivalView, RenderData, true);
+	Capture.PortalSkyViewProjection = ArrivalView.ViewProjectionMatrix;
+	Preview->GetScene().UpdateAllTransforms();
+	Capture.InitViews(Renderer, Options);
+	return Capture.Render(Renderer, *Targets, Options) ? std::move(Targets) : nullptr;
 }
 
 bool FSceneRenderer::SetCascadeCount(uint32 Count)
@@ -295,7 +346,8 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || !Portal->IsOperational() || !Portal->IsVisualShown(View.bGameView))
+		if (!Portal || Portal->bPhotoCut || !Portal->IsVisualShown(View.bGameView) ||
+		    (!Portal->bShowLockScreen && !Portal->IsPowered()))
 			continue;
 
 		const FBox Bounds = Portal->GetVisualFrame()->CalcBounds();
@@ -304,11 +356,32 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		if (!IntersectSphereFrustum(FVector4(Center.X, Center.Y, Center.Z, Radius), View.Frustum.Planes))
 			continue;
 
+		const FMatrix LocalToClip = Portal->Frame->GetWorldMatrix() * View.ViewProjectionMatrix;
+		const float Expansion = Portal == ActivePortal ? Portal->GetWindowExpansion() : 0.0f;
+		const float WindowRadius = Portal->GetWindowRadius();
+		if (Portal->bShowLockScreen)
+		{
+			FTexture2D* ArrivalColor = nullptr;
+			if (Expansion > 0.0f && !Portal->NextMapPath.empty())
+			{
+				if (!Portal->bArrivalPreviewAttempted)
+				{
+					Portal->bArrivalPreviewAttempted = true;
+					Portal->CaptureTargets = CaptureMapArrival(Renderer, View, CaptureOptions, Portal->NextMapPath,
+					    Portal->LocalCameraOffset, CaptureWidth, CaptureHeight);
+				}
+				if (Portal->CaptureTargets)
+					ArrivalColor = Portal->CaptureTargets->GetFrontSceneColor();
+			}
+			const auto Style = Portal->IsPowered() ? EPortalWindowStyle::Unlocked : EPortalWindowStyle::Locked;
+			PortalWindows.Add({ArrivalColor, LocalToClip, Expansion, WindowRadius, Style});
+			continue;
+		}
+
 		const UCameraComponent* Camera = Portal->FindDestinationCamera();
 		if (!Camera || !Camera->IsRegistered())
 			continue;
 		FSceneView CaptureView = View;
-		const float Expansion = Portal == ActivePortal ? Portal->GetWindowExpansion() : 0.0f;
 		// 플레이어는 창 앞에 머무르고 창 안의 시점만 마지막 도착 시점으로 움직인다.
 		const FVector CaptureSourceLocation = FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Expansion);
 		const FMatrix EntryToExit = Portal->GetEntryToExitTransform(CaptureSourceLocation, *Camera);
@@ -331,10 +404,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		Capture.PortalSkyViewProjection = CaptureView.ViewMatrix * View.ProjectionMatrix;
 		Capture.InitViews(Renderer, CaptureOptions);
 		if (Capture.Render(Renderer, CaptureTargets, CaptureOptions))
-		{
-			const FMatrix LocalToClip = Portal->Frame->GetWorldMatrix() * View.ViewProjectionMatrix;
-			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion, Portal->GetWindowRadius()});
-		}
+			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion, WindowRadius, EPortalWindowStyle::Destination});
 	}
 }
 
@@ -940,11 +1010,12 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 			for (const FPortalWindowDraw& Window : PortalWindows)
 			{
 				FRenderGraphRasterPassDesc Pass = MakeViewportPass("PortalWindow", FinalColor, Depth);
-				Pass.ReadTextures = {Graph.ImportTexture(Window.Color, "PortalCaptureHDR")};
+				if (Window.Color)
+					Pass.ReadTextures = {Graph.ImportTexture(Window.Color, "PortalCaptureHDR")};
 				if (!Graph.AddRasterPass(std::move(Pass), [this, Renderer, Pipeline, Window]
 				                         {
 					                         if (bCorePassSucceeded)
-						                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion, Window.Radius);
+						                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion, Window.Radius, Window.Style, Window.Color != nullptr);
 				                         }))
 					return false;
 			}
