@@ -2053,6 +2053,20 @@ void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
 	}
 }
 
+void APhotoPuzzlePlayerController::StandUpFromChair()
+{
+	if (!SeatedChair.IsValid())
+		return;
+	SeatedChair.Reset();
+	SetIgnoreMoveInput(false);
+	if (auto* Char = Cast<APhotoPuzzleCharacter>(GetPawn()); Char && Char->CapsuleComponent)
+	{
+		Char->CapsuleComponent->SetWorldLocationAndRotation(
+			PreSitLocation, FRotator(0.0f, PreSitRotation.Yaw, 0.0f), false);
+		ControlRotation = PreSitRotation;
+	}
+}
+
 void APhotoPuzzlePlayerController::ClearInteractionFocus()
 {
 	if (FocusedInteractable.IsValid())
@@ -2212,6 +2226,35 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		{
 			StartSubtitleSequence(Gramo->SpeakerName, Gramo->DialogueLines);
 			CaptureStatus = "Playing gramophone...";
+			return;
+		}
+		if (auto* InspectProp = Cast<AInspectablePropActor>(&Target))
+		{
+			if (!InspectProp->DialogueLines.IsEmpty())
+				StartSubtitleSequence(InspectProp->SpeakerName, InspectProp->DialogueLines);
+			return;
+		}
+		if (auto* Chair = Cast<ASeatChairActor>(&Target))
+		{
+			if (Character.CapsuleComponent)
+			{
+				ClearInteractionFocus();
+				PreSitLocation = Character.CapsuleComponent->GetWorldLocation();
+				PreSitRotation = ControlRotation;
+				SeatedChair = Chair;
+				SetIgnoreMoveInput(true);
+				if (Character.CharacterMovementComponent)
+					Character.CharacterMovementComponent->StopMovementImmediately();
+				const FRotator SeatRot = Chair->GetSeatedViewRotation();
+				Character.CapsuleComponent->SetWorldLocationAndRotation(
+					Chair->GetSeatedPawnLocation(), FRotator(0.0f, SeatRot.Yaw, 0.0f), false);
+				ControlRotation = SeatRot;
+				if (!Chair->bSitDialoguePlayed && !Chair->SitDialogueLines.IsEmpty())
+				{
+					Chair->bSitDialoguePlayed = true;
+					StartSubtitleSequence(Chair->SpeakerName, Chair->SitDialogueLines);
+				}
+			}
 			return;
 		}
 		return;
@@ -3815,6 +3858,10 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	{
 		PhotoPrompt->SetText(StatusPrefix + "Placement blocked     Wheel  Rotate     RMB  Lower     Q  Switch/Away");
 	}
+	else if (SeatedChair.IsValid())
+	{
+		PhotoPrompt->SetText("[E] Stand up");
+	}
 	else if (FocusedInteractable.IsValid())
 	{
 		FString Prompt = StatusPrefix + FocusedInteractable->GetInteractPrompt();
@@ -3994,11 +4041,19 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	}
 	else if (Key == static_cast<int32>(EKeyCode::E) && !bCapturePending && !IsPhotoAiming())
 	{
-		if (HeldState == EHeldObjectState::Item)
+		if (SeatedChair.IsValid())
+		{
+			StandUpFromChair();
+		}
+		else if (HeldState == EHeldObjectState::Item)
 		{
 			DropHeldItem(*Character);
 		}
-		else if (FocusedInteractable.IsValid())
+		else if (SeatedChair.IsValid())
+	{
+		PhotoPrompt->SetText("[E] Stand up");
+	}
+	else if (FocusedInteractable.IsValid())
 		{
 			MarkKeyHintLearned(KeyHint_Interact);
 			if (AActor* Target = FocusedInteractable->GetOwner())

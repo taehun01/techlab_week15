@@ -512,6 +512,11 @@ private:
 	// 끊으면 경계 근처에서 같은 시점이어도 한 단계 어긋나고, 눈을 중심으로 회전해 먼 조각이 크게 튄다
 	UPROPERTY(EditAnywhere)
 	float PlacementAngleSnap = 0.0f;
+
+	TWeakObjectPtr<class ASeatChairActor> SeatedChair;
+	FVector PreSitLocation = FVector::ZeroVector;
+	FRotator PreSitRotation = FRotator(0.0f, 0.0f, 0.0f);
+	void StandUpFromChair();
 };
 
 UCLASS()
