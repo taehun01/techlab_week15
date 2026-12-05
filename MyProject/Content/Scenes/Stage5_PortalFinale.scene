@@ -46,16 +46,14 @@
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_I1Floor",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -74,15 +72,12 @@
                     "Y": 7,
                     "Z": 0.7
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -112,20 +107,29 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_I1BackWall",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -144,15 +148,12 @@
                     "Y": 7,
                     "Z": 1.2
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -182,6 +183,17 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
@@ -435,16 +447,14 @@
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_I2Floor",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -463,15 +473,12 @@
                     "Y": 7,
                     "Z": 0.7
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -501,6 +508,17 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
@@ -654,16 +672,14 @@
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_I2DoorWall",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -682,15 +698,12 @@
                     "Y": 6.8,
                     "Z": 3
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -720,6 +733,17 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
@@ -831,16 +855,14 @@
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_I3StartFloor",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -859,15 +881,12 @@
                     "Y": 6.5,
                     "Z": 0.7
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -897,6 +916,17 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
@@ -1018,16 +1048,14 @@
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_FinaleBridge",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1046,15 +1074,12 @@
                     "Y": 2.6,
                     "Z": 0.3
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1084,20 +1109,29 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_FinalePilL",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1116,15 +1150,12 @@
                     "Y": 0.45,
                     "Z": 2.3
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1154,20 +1185,29 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_FinalePilR",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1186,15 +1226,12 @@
                     "Y": 0.45,
                     "Z": 2.3
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1224,20 +1261,29 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_FinaleTop",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1256,15 +1302,12 @@
                     "Y": 3,
                     "Z": 0.45
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1294,6 +1337,17 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
@@ -1379,16 +1433,14 @@
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5_I3EndFloor",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1407,15 +1459,12 @@
                     "Y": 6.5,
                     "Z": 0.7
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1445,6 +1494,17 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
@@ -1611,16 +1671,14 @@
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5St_Deck",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1639,15 +1697,12 @@
                     "Y": 2.8,
                     "Z": 0.3
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1677,20 +1732,29 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5St_ArchL",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1709,15 +1773,12 @@
                     "Y": 0.45,
                     "Z": 2.8
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1747,20 +1808,29 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5St_ArchR",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1779,15 +1849,12 @@
                     "Y": 0.45,
                     "Z": 2.8
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1817,20 +1884,29 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "S5St_Lintel",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
-              "DefaultSubobjectName": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
@@ -1849,15 +1925,12 @@
                     "Y": 2.85,
                     "Z": 0.5
                   }
-                }
-              }
-            },
-            {
-              "Class": "UStaticMeshComponent",
-              "Name": "PlatformMesh",
-              "DefaultSubobjectName": "PlatformMesh",
-              "Parent": "PlatformBox",
-              "Properties": {
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
                 "StaticMesh": "Cube"
               },
               "OverrideMaterials": [
@@ -1887,6 +1960,17 @@
                   }
                 }
               ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
             }
           ]
         },
@@ -1974,7 +2058,7 @@
             "CaptureMaxDepth": 600,
             "CaptureWidth": 1024,
             "bIncludeBackdrop": true,
-            "NearClip": 10.0,
+            "NearClip": 10,
             "bDrawFrustumAlways": true,
             "bActorEnableCollision": false
           },
