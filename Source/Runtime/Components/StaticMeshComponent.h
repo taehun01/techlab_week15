@@ -36,6 +36,8 @@ public:
 	bool IsEditorIcon() const { return bEditorIcon; }
 	void SetEditorIcon(bool IsEditorIcon) { bEditorIcon = IsEditorIcon; }
 	bool CanEverAffectNavigation() const { return bCanEverAffectNavigation; }
+	bool UsesTriangleMeshCollision() const { return bUseTriangleMeshCollision; }
+	void SetUseTriangleMeshCollision(bool bInUse);
 
 private:
 	void RefreshMeshRenderState();
@@ -43,6 +45,8 @@ private:
 	UStaticMesh* StaticMesh = nullptr;
 	UPROPERTY(EditAnywhere)
 	bool bCanEverAffectNavigation = true;
+	UPROPERTY(EditAnywhere)
+	bool bUseTriangleMeshCollision = false;
 	// 조명 Icon Debug arrow용
 	bool bEditorIcon = false;
 };

@@ -203,6 +203,54 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& Vie
 		}).detach();
 }
 
+bool FPhotoCapture::SaveTextureToPNG(FTexture2D* FinalColor, const std::filesystem::path& OutPath)
+{
+	if (!FinalColor || !FinalColor->GetRawPtr() || FinalColor->GetFormat() != DXGI_FORMAT_R8G8B8A8_UNORM)
+		return false;
+
+	const uint32 W = FinalColor->GetWidth();
+	const uint32 H = FinalColor->GetHeight();
+	if (W == 0 || H == 0)
+		return false;
+
+	ID3D11Device* Device = FRenderDevice::Get()->GetDevice();
+	ID3D11DeviceContext* Context = FRenderDevice::Get()->GetContext();
+	if (!Device || !Context)
+		return false;
+
+	D3D11_TEXTURE2D_DESC Desc{};
+	Desc.Width = W;
+	Desc.Height = H;
+	Desc.MipLevels = Desc.ArraySize = 1;
+	Desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	Desc.SampleDesc.Count = 1;
+	Desc.Usage = D3D11_USAGE_STAGING;
+	Desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+	ComPtr<ID3D11Texture2D> Staging;
+	if (FAILED(Device->CreateTexture2D(&Desc, nullptr, &Staging)))
+		return false;
+
+	Context->CopyResource(Staging.Get(), FinalColor->GetRawPtr());
+	D3D11_MAPPED_SUBRESOURCE Mapped{};
+	if (FAILED(Context->Map(Staging.Get(), 0, D3D11_MAP_READ, 0, &Mapped)))
+		return false;
+
+	const uint32 Stride = W * 4;
+	std::vector<uint8> Pixels(static_cast<size_t>(Stride) * H);
+	for (uint32 Y = 0; Y < H; ++Y)
+	{
+		uint8* Row = Pixels.data() + static_cast<size_t>(Y) * Stride;
+		memcpy(Row, static_cast<const uint8*>(Mapped.pData) + static_cast<size_t>(Y) * Mapped.RowPitch, Stride);
+		for (uint32 X = 0; X < W; ++X)
+		{
+			std::swap(Row[X * 4], Row[X * 4 + 2]);
+			Row[X * 4 + 3] = 255;
+		}
+	}
+	Context->Unmap(Staging.Get(), 0);
+	return WritePNG(OutPath, W, H, Pixels);
+}
+
 bool FPhotoCapture::SaveRgbaPixelsToPng(const std::filesystem::path& Path, uint32 Width, uint32 Height,
 	const uint8* RgbaPixels, uint32 RowPitch, bool bForceOpaqueAlpha)
 {

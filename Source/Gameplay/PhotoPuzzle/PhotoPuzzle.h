@@ -6,6 +6,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Physics/BodyInstance.h"
 #include "Math/Frustum.h"
+#include "Render/Material.h"
 #include "Render/StaticMeshData.h"
 #include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
@@ -30,6 +31,7 @@ class UStaticMeshComponent;
 class UTextBlock;
 class UTexture2D;
 class UUserWidget;
+class UPauseMenuWidget;
 class APhotoPuzzlePlatform;
 class APortalActor;
 struct FLuaScriptInstance;
@@ -42,6 +44,43 @@ enum class EHeldObjectState : uint8
 	None,
 	Item,
 	Photo
+};
+
+enum class ECapturedActorKind : uint8
+{
+	StaticMesh,
+	Battery,
+	PowerPad,
+	TV
+};
+
+struct FPhotoCapturedActor
+{
+	ECapturedActorKind Kind = ECapturedActorKind::StaticMesh;
+	FTransform ActorInPhoto;
+	FString MeshPath;
+	TArray<UMaterial*> Materials;
+	bool bUseTriangleMeshCollision = false;
+	FName CollisionProfile = FName("BlockAll");
+	bool bPhotoCaptureTarget = true;
+	bool bUseModernTV = false;
+	bool bRequiresPower = true;
+	TArray<FString> PoweredTargetNames;
+};
+
+struct FHeldPhotoSlot
+{
+	FString Title;
+	TArray<FPhotoPuzzlePiece> Pieces;
+	TArray<FPhotoCapturedActor> CapturedActors;
+	FFrustumPlanes Volume{};
+	FMatrix PhotoToClip;
+	FStaticMeshData BackdropMesh;
+	TSharedPtr<UTexture2D> Texture;
+	TSharedPtr<UTexture2D> BackdropTexture;
+	FString PhotoAssetPath; // .kphoto 에셋에서 온 사진이면 그 경로
+	float Aspect = 1.5f;
+	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
 };
 
 struct FRewindInteractableState
@@ -89,7 +128,14 @@ struct FRewindPhotoEvent
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
 	TWeakObjectPtr<APerspectivePhotoActor> MaterializedPerspective; // 원근 정렬로 실체화된 퍼즐 액터. 되감기 때 조각으로 복원한다
+	TWeakObjectPtr<AActor> RewindGimmickActor; // 복사기·고정카메라·인스턴트카메라 픽업 되감기용
+	int32 RewindGimmickCounter = -1;
+	TArray<FHeldPhotoSlot> InventorySnapshot;
+	int32 ActivePhotoIndexSnapshot = -1;
+	int32 RemainingFilmSnapshot = -1;
+	bool bInstantCameraUnlockedSnapshot = true;
 	TArray<FPhotoPuzzlePiece> Pieces;
+	TArray<FPhotoCapturedActor> CapturedActors;
 	FFrustumPlanes Volume{};
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
@@ -191,6 +237,58 @@ private:
 	bool bShowMeshOverlay = false;
 };
 
+// 화면 아래 반투명 검은 띠에 "화자: 대사"를 왼쪽 정렬 흰 굵은 글씨로 그린다
+UCLASS()
+class UPhotoSubtitleBar : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoSubtitleBar();
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void SetLine(const FString& InText) { Text = InText; }
+
+private:
+	UFont* Font = nullptr;
+	FString Text;
+};
+
+enum class EKeyHintIcon : uint8
+{
+	Key,
+	MouseLeft,
+	MouseRight,
+	MouseWheel,
+};
+
+struct FKeyHintCap
+{
+	EKeyHintIcon Icon = EKeyHintIcon::Key;
+	FString Label;
+};
+
+// 튜토리얼 조작 도움말: 키캡·마우스 아이콘을 나란히 놓고 오른쪽에 한글 설명을 붙인다
+UCLASS()
+class UPhotoKeyHint : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoKeyHint();
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void SetHint(const TArray<FKeyHintCap>& InCaps, const FString& InText)
+	{
+		Caps = InCaps;
+		Text = InText;
+	}
+	float FadeAlpha = 0.0f;
+
+private:
+	UFont* Font = nullptr;
+	TArray<FKeyHintCap> Caps;
+	FString Text;
+};
+
 UCLASS()
 class APhotoPuzzleCharacter : public ACharacter
 {
@@ -233,6 +331,8 @@ public:
 	AActor* GetHeldActor() const { return HeldActor.Get(); }
 
 private:
+	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
+	void SetPauseMenuOpen(bool bOpen);
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void FinishPhotoCapture();
 	void CreateHeldPhotoCard();
@@ -244,6 +344,18 @@ private:
 	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
+	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold = true);
+	void SyncActivePhotoFromInventory();
+	void CycleHeldPhoto();
+	void ApplyStageSettings();
+	void StartSubtitleSequence(const FString& Speaker, const TArray<FString>& Lines);
+	void ShowCurrentSubtitle();
+	void TickSubtitles(float DeltaTime);
+	void TickSubtitleTriggers(const APhotoPuzzleCharacter& Character);
+	void FireSubtitleEvent(const FString& EventName);
+	void TickKeyHints(float DeltaTime);
+	void MarkKeyHintLearned(int32 Hint);
+	void TryRunVerifyScreenshots();
 	void ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
@@ -275,7 +387,8 @@ private:
 		APhotoPickupActor* PickedUpPhoto = nullptr,
 		APerspectivePhotoActor* MaterializedPerspective = nullptr,
 		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None,
-		TArray<TWeakObjectPtr<APortalActor>> CutPortals = {});
+		TArray<TWeakObjectPtr<APortalActor>> CutPortals = {},
+		AActor* GimmickActor = nullptr, int32 GimmickPrevCounter = -1);
 	FRewindSample CaptureRewindSample(APhotoPuzzleCharacter& Character, float Time) const;
 	TUniquePtr<FRewindSample> CaptureRewindMarker(const char* Action, APhotoPuzzleCharacter* Character) const;
 	void ApplyRewindSample(APhotoPuzzleCharacter& Character, const FRewindSample& A, const FRewindSample& B, float Alpha);
@@ -292,6 +405,9 @@ private:
 	TWeakObjectPtr<UInteractableComponent> FocusedInteractable;
 	TWeakObjectPtr<APerspectivePhotoActor> AligningPerspective;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
+	TArray<FPhotoCapturedActor> PhotoCapturedActors;
+	TArray<FHeldPhotoSlot> PhotoInventory;
+	int32 ActivePhotoIndex = -1;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
 	TArray<FRewindSample> RewindSamples;
 	TArray<FRewindPhotoEvent> RewindEvents;
@@ -302,10 +418,32 @@ private:
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
+	UPauseMenuWidget* PauseMenu = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
+	UPhotoSubtitleBar* SubtitleBar = nullptr;
+	UPhotoKeyHint* KeyHint = nullptr;
 	UPhotoRewindTimeline* RewindTimeline = nullptr;
+	FString StageTitle;
+	struct FSubtitleSequence
+	{
+		FString Speaker;
+		TArray<FString> Lines;
+	};
+	// 앞 대사가 끝나기 전에 들어온 대사는 끊지 않고 뒤에 잇는다
+	TArray<FSubtitleSequence> SubtitleQueue;
+	int32 SubtitleIndex = -1;
+	float SubtitleTimer = 0.0f;
+	float TeleportArrivalDelay = -1.0f;
+	int32 ActiveKeyHint = -1;
+	float KeyHintElapsed = 0.0f;
+	float StageElapsed = 0.0f;
+	bool bInstantCameraUnlocked = true;
+	int32 RemainingFilm = -1;
+	EMaterialRenderStyle ActiveCameraFilter = EMaterialRenderStyle::Default;
+	int32 VerifyShotFrameDelay = 0;
+	bool bVerifyShotsDone = false;
 	TSharedPtr<UTexture2D> CapturedTexture;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	uint32 CaptureGeneration = 0;
@@ -480,7 +618,10 @@ public:
 	void PostConstruct() override;
 	void BeginPlay() override;
 	void EndPlay() override;
+	void Tick(float DeltaTime) override;
 	void TriggerExit();
+	void SetPowerSourceState(const FString& SourceName, bool bPowered);
+	bool IsPowered() const;
 
 	UPROPERTY(EditAnywhere)
 	bool bUseTeleporterMesh = true;
@@ -492,8 +633,22 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString ClearMessage = "Exit reached";
 
+	// 비어 있지 않으면 텔레포터 연출 종료 후 해당 씬 파일로 자동 전환한다
+	UPROPERTY(EditAnywhere)
+	FString NextMapPath;
+
+	UPROPERTY(EditAnywhere)
+	bool bRequiresPower = false;
+
+	UPROPERTY(EditAnywhere)
+	int32 RequiredPowerSources = 1;
+
+	UPROPERTY(EditAnywhere)
+	float TransitionDuration = 1.25f;
+
 private:
 	void ApplyTeleporterVisuals();
+	void RefreshPowerVisual();
 	void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 
 	UStaticMeshComponent* TeleporterMesh = nullptr;
@@ -503,5 +658,13 @@ private:
 	UStaticMeshComponent* RightPost = nullptr;
 	UStaticMeshComponent* Lintel = nullptr;
 	UInteractableComponent* Interactable = nullptr;
+	UMaterial* TeleporterScreenMat = nullptr;
+	TArray<FString> ActivePowerSources;
 	bool bReached = false;
+	bool bTransitioning = false;
+	float TransitionElapsed = 0.0f;
+	FVector TransitionStartLoc;
+	FRotator TransitionStartRot;
+	FVector TransitionGoalLoc;
+	FRotator TransitionGoalRot;
 };

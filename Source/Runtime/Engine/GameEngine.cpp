@@ -47,6 +47,8 @@ bool UGameEngine::Init()
 
 	// GetConfig는 GEngine이 생기기 전에 클래스 기본 객체에서 불린다. 실제 엔진 객체는 여기서 설정을 읽는다.
 	Settings = FGameSettings::Load(GameConfigPath);
+	if (FAudioDevice* AudioDevice = GetMainAudioDevice())
+		AudioDevice->SetTransientPrimaryVolume(Settings.MasterVolume);
 
 	UIRenderer = MakeUnique<FUIRenderer>();
 	UIRenderer->Init();

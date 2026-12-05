@@ -25,6 +25,7 @@ public:
 
 	FStaticMeshData MeshData;
 	UBodySetup* GetBodySetup() const;
+	UBodySetup* GetTriangleMeshBodySetup() const;
 	void UseRuntimeTriangleMeshCollision();
 	bool SaveBodySetup();
 	// 저장하지 않은 충돌 편집을 디스크(없으면 자동 박스) 상태로 되돌린다.
@@ -65,6 +66,7 @@ public:
 
 private:
 	mutable TWeakObjectPtr<UBodySetup> BodySetup;
+	mutable TWeakObjectPtr<UBodySetup> TriangleBodySetup;
 	static inline uint16 NextSortID = 0;
 	struct FMaterialSlotsHash
 	{

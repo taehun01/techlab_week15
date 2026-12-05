@@ -179,7 +179,14 @@ void UEditorEngine::TickPIEInput(float DeltaTime)
 	const bool bViewportAcceptsInput = ViewportsPanel->IsHovered() &&
 	                                   !ImGui::GetIO().WantTextInput &&
 	                                   !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup);
-	const bool bCanUseGamePointer = bMouseOverPIE && bViewportAcceptsInput &&
+	// 게임 화면 안에서 누른 버튼은 뗄 때까지 게임 몫이다. 누르고 있는 동안 ImGui가 창을 Active로 잡아
+	// IsHovered가 false가 되므로, 이걸 이어 주지 않으면 LostFocus가 UI 버튼 누름을 취소한다.
+	if (bClickPressed && bMouseOverPIE && bViewportAcceptsInput)
+		bPIEPointerPressInside = true;
+	else if (!FInputSystem::IsMouseDown(EMouseButton::Left) && !FInputSystem::IsMouseDown(EMouseButton::Right) &&
+	         !FInputSystem::IsMouseReleased(EMouseButton::Left) && !FInputSystem::IsMouseReleased(EMouseButton::Right))
+		bPIEPointerPressInside = false;
+	const bool bCanUseGamePointer = ((bMouseOverPIE && bViewportAcceptsInput) || bPIEPointerPressInside) &&
 	                                NavCaptureViewIndex == InvalidViewIndex;
 
 	if (bUseUncapturedMouse)
