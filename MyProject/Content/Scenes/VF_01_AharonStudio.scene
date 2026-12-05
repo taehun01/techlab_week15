@@ -2127,11 +2127,11 @@
           "Class": "AGramophoneActor",
           "Name": "Z2_Gramophone",
           "Properties": {
-            "SpeakerName": "Aharon",
+            "SpeakerName": "아하론",
             "DialogueLines": [
-              "Hard not to just sit back and enjoy the view.",
-              "Pick up the black-and-white photograph on the easel ahead.",
-              "Hold LMB to aim and place the photo to bridge across the sky."
+              "누군가 이 녹음을 듣고 있다면, 반갑네.",
+              "나는 늘 사진 한 장이 세상을 바꿀 수 있다고 믿었네.",
+              "마음에 드는 사진을 찾거든, 서두르지 말고 각도부터 맞춰 보게."
             ]
           },
           "Components": [
@@ -6795,6 +6795,269 @@
                   }
                 }
               ]
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Start",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "여기가 아하론 선생님 작업실이야.",
+              "바람 좋다. 안쪽으로 들어가 보자."
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": -340,
+                    "Y": -30,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 180,
+                  "Y": 180,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_CliffEdge",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "앗, 길이 여기서 끝이야.",
+              "이젤 위에 있던 사진, 저 너머랑 닮지 않았어?"
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 1290,
+                    "Y": 0,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 60,
+                  "Y": 370,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Placed1",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "사진 속 풍경이 그대로 길이 됐어!",
+              "잘못 놓았다면 언제든 되감으면 돼."
+            ],
+            "EventName": "PhotoPlaced"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_BlockerWall",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "이번엔 벽이 막고 있네.",
+              "벽 너머로 이어지는 사진이 근처에 있을 거야."
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2420,
+                    "Y": 0,
+                    "Z": 200
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 120,
+                  "Y": 330,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Placed2",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "벽이 있던 자리에 통로가 생겼어. 신기하다!"
+            ],
+            "EventName": "PhotoPlaced"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Lounge",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "저 장치가 텔레포터야.",
+              "가까이 가서 써 보자. 다음 장소로 데려다줄 거야."
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3250,
+                    "Y": 0,
+                    "Z": 200
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 140,
+                  "Y": 370,
+                  "Z": 160
+                }
+              }
             }
           ]
         },

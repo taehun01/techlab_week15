@@ -18,7 +18,7 @@
           "Name": "StageSettings",
           "RootComponentName": "SettingsRoot",
           "Properties": {
-            "StageTitle": "1-3: Child\u0027s Drawing \u0026 Perspective",
+            "StageTitle": "1-3: Child\u0027s Drawing & Perspective",
             "bStartWithInstantCamera": false,
             "InitialFilmCount": -1,
             "InitialFilterName": "Default"
@@ -1842,6 +1842,223 @@
                   }
                 }
               ]
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Arrived",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "여긴 그림 속처럼 알록달록하네."
+            ],
+            "EventName": "TeleporterArrived"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Perspective",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "저 기둥 사이 그림, 어디서 보면 딱 맞을 것 같은데.",
+              "그림 테두리가 풍경과 겹치는 자리를 찾아보자."
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 100,
+                    "Y": 0,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 120,
+                  "Y": 340,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Placed1",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "맞췄다! 그림이 진짜 다리가 됐어."
+            ],
+            "EventName": "PhotoPlaced"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Gap",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "또 끊겼네.",
+              "아이가 그린 해님 그림, 그림도 길이 될 수 있을까?"
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 1820,
+                    "Y": 0,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 40,
+                  "Y": 350,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Placed2",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "크레파스로 그린 길이라니, 밟아도 괜찮겠지?"
+            ],
+            "EventName": "PhotoPlaced"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
             }
           ]
         },

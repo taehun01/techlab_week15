@@ -285,3 +285,33 @@ private:
 	UStaticMeshComponent* GramoMesh = nullptr;
 	UInteractableComponent* Interactable = nullptr;
 };
+
+// 자막 트리거. 화자·대사는 .scene에서 고친다
+//   EventName이 비어 있으면 플레이어가 박스 안에 들어올 때 한 번 나온다
+//   EventName이 있으면 그 이벤트가 일어날 때 한 번 나온다 (박스 위치는 상관없음)
+//     PhotoPlaced       사진을 놓아 길을 만들었을 때 (원근 사진을 맞췄을 때 포함)
+//     TeleporterArrived 텔레포터를 타고 이 스테이지에 도착했을 때
+//   같은 이벤트의 트리거가 여럿이면 씬에 적힌 순서대로 하나씩 쓴다
+UCLASS()
+class ASubtitleTriggerActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ASubtitleTriggerActor();
+	bool ContainsPoint(const FVector& Point) const;
+
+	UPROPERTY(EditAnywhere)
+	FString SpeakerName;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FString> DialogueLines;
+
+	UPROPERTY(EditAnywhere)
+	FString EventName;
+
+	bool bFired = false;
+
+private:
+	UBoxComponent* TriggerBox = nullptr;
+};

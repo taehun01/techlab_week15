@@ -64,6 +64,127 @@ constexpr float InteractTraceDistance = 350.0f;
 constexpr float HeldItemDropDistance = 105.0f;
 constexpr float HeldItemLerpSpeed = 18.0f;
 
+// 텔레포터로 맵을 넘어왔는지. 새로 시작한 게임(PIE 포함)이면 false라서 도움말 기록을 지운다
+bool GArrivedByTeleporter = false;
+// 익힌 조작 도움말 (EKeyHint 비트). 텔레포터로 넘어가도 남아서 다시 띄우지 않는다
+uint32 GLearnedKeyHints = 0;
+
+enum EKeyHint : int32
+{
+	KeyHint_Move,
+	KeyHint_Jump,
+	KeyHint_Interact,
+	KeyHint_HoldPhoto,
+	KeyHint_AimPhoto,
+	KeyHint_PlacePhoto,
+	KeyHint_RotatePhoto,
+	KeyHint_Rewind,
+	KeyHint_TakePhoto,
+	KeyHint_Count
+};
+
+bool IsKeyHintLearned(int32 Hint) { return (GLearnedKeyHints & (1u << Hint)) != 0; }
+
+// 키 이름은 APhotoPuzzlePlayerController::InputKey / APlayerController::ProcessPlayerInput의 실제 바인딩
+void GetKeyHintContent(int32 Hint, TArray<FKeyHintCap>& OutCaps, FString& OutText)
+{
+	OutCaps.Reset();
+	auto Key = [&OutCaps](const char* Label) { OutCaps.Add({EKeyHintIcon::Key, Label}); };
+	auto Mouse = [&OutCaps](EKeyHintIcon Icon) { OutCaps.Add({Icon, ""}); };
+	switch (Hint)
+	{
+	case KeyHint_Move: Key("W"); Key("A"); Key("S"); Key("D"); OutText = "이동"; break;
+	case KeyHint_Jump: Key("Space"); OutText = "점프"; break;
+	case KeyHint_Interact: Key("E"); OutText = "줍기 / 사용하기"; break;
+	case KeyHint_HoldPhoto: Key("Q"); Mouse(EKeyHintIcon::MouseRight); OutText = "사진 꺼내기"; break;
+	case KeyHint_AimPhoto: Mouse(EKeyHintIcon::MouseLeft); OutText = "사진 겨누기"; break;
+	case KeyHint_PlacePhoto: Mouse(EKeyHintIcon::MouseLeft); OutText = "길게 눌러 사진 놓기"; break;
+	case KeyHint_RotatePhoto: Mouse(EKeyHintIcon::MouseWheel); OutText = "사진 돌리기"; break;
+	case KeyHint_Rewind: Key("R"); OutText = "길게 눌러 되감기"; break;
+	case KeyHint_TakePhoto: Key("F"); OutText = "사진 찍기"; break;
+	default: OutText.clear(); break;
+	}
+}
+
+int32 CountCodepoints(const FString& Text)
+{
+	int32 Count = 0;
+	for (const unsigned char C : Text)
+		if ((C & 0xC0) != 0x80)
+			++Count;
+	return Count;
+}
+
+// 한 줄이 짧으면 금방, 길면 오래 보여 준다
+float GetSubtitleLineDuration(const FString& Line)
+{
+	return std::clamp(1.6f + 0.085f * static_cast<float>(CountCodepoints(Line)), 2.6f, 6.0f);
+}
+
+FLinearColor WithAlpha(FLinearColor Color, float Alpha)
+{
+	Color.A *= Alpha;
+	return Color;
+}
+
+// 모서리가 둥근 채운 사각형. 둥근 부분은 가로 띠를 겹치지 않게 쌓아서 반투명이어도 얼룩이 없다
+void AddRoundedRect(FUIDrawList& DrawList, const FUIRect& Rect, float Radius, const FLinearColor& Color)
+{
+	Radius = std::min(Radius, std::min(Rect.W, Rect.H) * 0.5f);
+	if (Radius <= 0.5f)
+	{
+		DrawList.AddRect(Rect, Color);
+		return;
+	}
+	DrawList.AddRect({Rect.X, Rect.Y + Radius, Rect.W, Rect.H - 2.0f * Radius}, Color);
+	const int32 Steps = std::max(2, static_cast<int32>(std::ceil(Radius)));
+	const float StepH = Radius / static_cast<float>(Steps);
+	for (int32 i = 0; i < Steps; ++i)
+	{
+		const float Dy = Radius - (static_cast<float>(i) + 0.5f) * StepH;
+		const float Inset = Radius - std::sqrt(std::max(0.0f, Radius * Radius - Dy * Dy));
+		DrawList.AddRect({Rect.X + Inset, Rect.Y + i * StepH, Rect.W - 2.0f * Inset, StepH}, Color);
+		DrawList.AddRect({Rect.X + Inset, Rect.Y + Rect.H - (i + 1) * StepH, Rect.W - 2.0f * Inset, StepH}, Color);
+	}
+}
+
+// MSDF 폰트가 하나뿐이라 살짝 옮겨 두 번 그려 굵게 보이게 한다
+void AddBoldText(FUIDrawList& DrawList, const FUIRect& Rect, const FString& Text, const UFont& Font, float Size,
+	const FLinearColor& Color, int32 Justify, float Scale)
+{
+	DrawList.AddText(Rect, Text, Font, Size, Color, Justify);
+	DrawList.AddText({Rect.X + 0.9f * Scale, Rect.Y, Rect.W, Rect.H}, Text, Font, Size, Color, Justify);
+}
+
+// 공백 기준으로 MaxWidth 안에 들어가게 줄을 나눈다
+TArray<FString> WrapSubtitleText(const FString& Text, const UFont& Font, float Size, float MaxWidth)
+{
+	TArray<FString> Lines;
+	FString Current;
+	size_t Pos = 0;
+	while (Pos <= Text.size())
+	{
+		size_t Space = Text.find(' ', Pos);
+		if (Space == FString::npos)
+			Space = Text.size();
+		const FString Word = Text.substr(Pos, Space - Pos);
+		const FString Candidate = Current.empty() ? Word : (Current + " " + Word);
+		if (!Current.empty() && FUIDrawList::MeasureText(Candidate, Font, Size).X > MaxWidth)
+		{
+			Lines.Add(Current);
+			Current = Word;
+		}
+		else
+		{
+			Current = Candidate;
+		}
+		Pos = Space + 1;
+	}
+	if (!Current.empty())
+		Lines.Add(Current);
+	return Lines;
+}
+
 // CreatePlane(100)은 XY 평면(UV: +X=오른쪽, +Y=위)이므로 카메라 정면(+X 앞, +Y 오른쪽, +Z 위)을 향하게 세운다
 FQuat MakePlaneFacingCameraQuat()
 {
@@ -1020,6 +1141,105 @@ bool UPhotoPuzzleFrame::IsShutterPlaying() const
 	return ShutterElapsed >= 0.0f && ShutterElapsed < ShutterTotalDuration;
 }
 
+UPhotoSubtitleBar::UPhotoSubtitleBar()
+{
+	Visibility = static_cast<int32>(EUIVisibility::Hidden);
+	Font = UAssetManager::GetAssetByPath<UFont>("Engine/Fonts/Pretendard.json");
+}
+
+void UPhotoSubtitleBar::Paint(FUIDrawList& DrawList, float ParentOpacity) const
+{
+	if (!IsVisible() || !Font || Text.empty())
+		return;
+	const float Opacity = ParentOpacity * RenderOpacity;
+	const FUIRect& R = CachedRect;
+	const float S = CachedScale;
+
+	const float FontSize = 30.0f * S;
+	const float PadX = 30.0f * S;
+	const float LineH = 42.0f * S;
+	const float BarW = std::min(R.W - 40.0f * S, 1240.0f * S);
+	const TArray<FString> Lines = WrapSubtitleText(Text, *Font, FontSize, BarW - PadX * 2.0f);
+	const float BarH = LineH * static_cast<float>(Lines.Num()) + 22.0f * S;
+	const float BarX = R.X + (R.W - BarW) * 0.5f;
+	const float BarY = R.Y + R.H - 78.0f * S - BarH;
+
+	DrawList.AddRect({BarX, BarY, BarW, BarH}, FLinearColor(0.0f, 0.0f, 0.0f, 0.55f * Opacity));
+	const FLinearColor TextColor(1.0f, 1.0f, 1.0f, Opacity);
+	for (int32 i = 0; i < Lines.Num(); ++i)
+		AddBoldText(DrawList, {BarX + PadX, BarY + 11.0f * S + LineH * i, BarW - PadX * 2.0f, LineH},
+			Lines[i], *Font, FontSize, TextColor, 0, S);
+}
+
+UPhotoKeyHint::UPhotoKeyHint()
+{
+	Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+	Font = UAssetManager::GetAssetByPath<UFont>("Engine/Fonts/Pretendard.json");
+}
+
+void UPhotoKeyHint::Paint(FUIDrawList& DrawList, float ParentOpacity) const
+{
+	const float Opacity = ParentOpacity * RenderOpacity * FadeAlpha;
+	if (!IsVisible() || !Font || Caps.IsEmpty() || Opacity <= 0.01f)
+		return;
+	const FUIRect& R = CachedRect;
+	const float S = CachedScale;
+
+	const float CapH = 56.0f * S;
+	const float Gap = 8.0f * S;
+	const float Radius = 10.0f * S;
+	const float KeyFont = 26.0f * S;
+	const FLinearColor Rim = WithAlpha(FLinearColor(0.42f, 0.42f, 0.45f, 0.95f), Opacity);
+	const FLinearColor Face = WithAlpha(FLinearColor(0.10f, 0.10f, 0.12f, 0.95f), Opacity);
+	const FLinearColor Ink = WithAlpha(FLinearColor(1.0f, 1.0f, 1.0f, 1.0f), Opacity);
+	const FLinearColor Shade = WithAlpha(FLinearColor(0.0f, 0.0f, 0.0f, 0.85f), Opacity);
+
+	// 화면 왼쪽 아래쪽, 자막 띠와 안내 줄보다 위
+	float X = R.X + 64.0f * S;
+	const float Y = R.Y + R.H * 0.66f - CapH * 0.5f;
+	for (const FKeyHintCap& Cap : Caps)
+	{
+		if (Cap.Icon == EKeyHintIcon::Key)
+		{
+			const float LabelW = FUIDrawList::MeasureText(Cap.Label, *Font, KeyFont).X;
+			const float W = std::max(CapH, LabelW + 30.0f * S);
+			AddRoundedRect(DrawList, {X, Y, W, CapH}, Radius, Rim);
+			AddRoundedRect(DrawList, {X + 2.0f * S, Y + 2.0f * S, W - 4.0f * S, CapH - 6.0f * S}, Radius - 2.0f * S, Face);
+			AddBoldText(DrawList, {X, Y, W, CapH - 4.0f * S}, Cap.Label, *Font, KeyFont, Ink, 1, S);
+			X += W + Gap;
+			continue;
+		}
+
+		// 마우스: 몸통을 키캡처럼 그리고 해당 버튼(또는 휠)만 흰색으로 칠한다
+		const float W = 42.0f * S;
+		const float MX = X, MY = Y - 4.0f * S, MH = CapH + 8.0f * S;
+		const float MouseRadius = 18.0f * S;
+		AddRoundedRect(DrawList, {MX, MY, W, MH}, MouseRadius, Rim);
+		AddRoundedRect(DrawList, {MX + 2.0f * S, MY + 2.0f * S, W - 4.0f * S, MH - 4.0f * S}, MouseRadius - 2.0f * S, Face);
+		const float SplitY = MY + MH * 0.44f;
+		const float HalfW = (W - 4.0f * S) * 0.5f;
+		if (Cap.Icon == EKeyHintIcon::MouseLeft)
+			AddRoundedRect(DrawList, {MX + 4.0f * S, MY + 4.0f * S, HalfW - 3.0f * S, SplitY - MY - 6.0f * S}, 6.0f * S, Ink);
+		else if (Cap.Icon == EKeyHintIcon::MouseRight)
+			AddRoundedRect(DrawList, {MX + W * 0.5f + 1.0f * S, MY + 4.0f * S, HalfW - 3.0f * S, SplitY - MY - 6.0f * S}, 6.0f * S, Ink);
+		DrawList.AddLine(FVector2(MX + 3.0f * S, SplitY), FVector2(MX + W - 3.0f * S, SplitY), 2.0f * S, Rim);
+		DrawList.AddLine(FVector2(MX + W * 0.5f, MY + 3.0f * S), FVector2(MX + W * 0.5f, SplitY), 2.0f * S, Rim);
+		const float WheelW = 8.0f * S, WheelH = 16.0f * S;
+		AddRoundedRect(DrawList, {MX + (W - WheelW) * 0.5f, MY + 9.0f * S, WheelW, WheelH}, 4.0f * S,
+			Cap.Icon == EKeyHintIcon::MouseWheel ? Ink : Rim);
+		X += W + Gap;
+	}
+
+	// 설명: 흰 글씨에 어두운 외곽선
+	const float TextFont = 32.0f * S;
+	const FUIRect TextRect{X + 12.0f * S, Y, 900.0f * S, CapH};
+	const float O = 2.0f * S;
+	const float Offs[8][2] = {{-O, 0}, {O, 0}, {0, -O}, {0, O}, {-O, -O}, {O, -O}, {-O, O}, {O, O}};
+	for (const auto& Off : Offs)
+		AddBoldText(DrawList, {TextRect.X + Off[0], TextRect.Y + Off[1], TextRect.W, TextRect.H}, Text, *Font, TextFont, Shade, 0, S);
+	AddBoldText(DrawList, TextRect, Text, *Font, TextFont, Ink, 0, S);
+}
+
 UPhotoRewindTimeline::UPhotoRewindTimeline()
 {
 	Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
@@ -1375,6 +1595,12 @@ void APhotoPuzzlePlayerController::BeginPlay()
 				}
 	}
 	ApplyStageSettings();
+	// 텔레포터로 넘어온 게 아니면 새 게임이라 도움말을 처음부터 다시 보여 준다
+	if (!GArrivedByTeleporter)
+		GLearnedKeyHints = 0;
+	TeleportArrivalDelay = GArrivedByTeleporter ? 1.0f : -1.0f;
+	GArrivedByTeleporter = false;
+	StageElapsed = 0.0f;
 	VerifyShotFrameDelay = 6;
 	bVerifyShotsDone = false;
 	if (!bHasWorldPhotoPickup)
@@ -1405,14 +1631,15 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	PhotoPrompt->FontSize = 24;
 	Canvas->AddChild(PhotoPrompt);
 
-	SubtitleText = NewObject<UTextBlock>(Canvas);
-	SubtitleText->Anchors = FVector4(0.5f, 1, 0.5f, 1);
-	SubtitleText->Offsets = FVector4(0, -76, 0, 0);
-	SubtitleText->AlignmentX = 0.5f;
-	SubtitleText->AlignmentY = 1;
-	SubtitleText->FontSize = 26;
-	SubtitleText->Visibility = static_cast<int32>(EUIVisibility::Hidden);
-	Canvas->AddChild(SubtitleText);
+	SubtitleBar = NewObject<UPhotoSubtitleBar>(Canvas);
+	SubtitleBar->Anchors = FVector4(0, 0, 1, 1);
+	SubtitleBar->Offsets = FVector4(0, 0, 0, 0);
+	Canvas->AddChild(SubtitleBar);
+
+	KeyHint = NewObject<UPhotoKeyHint>(Canvas);
+	KeyHint->Anchors = FVector4(0, 0, 1, 1);
+	KeyHint->Offsets = FVector4(0, 0, 0, 0);
+	Canvas->AddChild(KeyHint);
 
 	RewindTimeline = NewObject<UPhotoRewindTimeline>(Canvas);
 	RewindTimeline->Anchors = FVector4(0, 0, 1, 1);
@@ -1428,7 +1655,8 @@ void APhotoPuzzlePlayerController::BeginPlay()
 		PhotoFrame = nullptr;
 		PhotoImage = nullptr;
 		PhotoPrompt = nullptr;
-		SubtitleText = nullptr;
+		SubtitleBar = nullptr;
+		KeyHint = nullptr;
 		RewindTimeline = nullptr;
 	};
 	PhotoHUD->AddToViewport();
@@ -1472,9 +1700,10 @@ void APhotoPuzzlePlayerController::EndPlay()
 	PhotoInventory.Reset();
 	ActivePhotoIndex = -1;
 	PhotoCapturedActors.Reset();
-	SubtitleLines.Reset();
+	SubtitleQueue.Reset();
 	SubtitleIndex = -1;
 	SubtitleTimer = 0.0f;
+	ActiveKeyHint = -1;
 	CapturedTexture.reset();
 	BackdropTexture.reset();
 	Super::EndPlay();
@@ -1601,40 +1830,147 @@ void APhotoPuzzlePlayerController::StartSubtitleSequence(const FString& Speaker,
 {
 	if (Lines.IsEmpty())
 		return;
-	SubtitleSpeaker = Speaker;
-	SubtitleLines = Lines;
-	SubtitleIndex = 0;
-	SubtitleTimer = 3.6f;
-	if (SubtitleText)
+	// 같은 축음기를 여러 번 눌러도 재생 중인 대사를 겹쳐 쌓지 않는다
+	for (const FSubtitleSequence& Queued : SubtitleQueue)
+		if (Queued.Speaker == Speaker && Queued.Lines.Num() == Lines.Num() && Queued.Lines[0] == Lines[0])
+			return;
+	SubtitleQueue.Add({Speaker, Lines});
+	if (SubtitleIndex < 0)
 	{
-		const FString Text = SubtitleSpeaker.empty() ? SubtitleLines[0] : (SubtitleSpeaker + ": " + SubtitleLines[0]);
-		SubtitleText->SetText(Text);
-		SubtitleText->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+		SubtitleIndex = 0;
+		ShowCurrentSubtitle();
+	}
+}
+
+void APhotoPuzzlePlayerController::ShowCurrentSubtitle()
+{
+	const FSubtitleSequence& Seq = SubtitleQueue[0];
+	const FString& Line = Seq.Lines[SubtitleIndex];
+	SubtitleTimer = GetSubtitleLineDuration(Line);
+	if (SubtitleBar)
+	{
+		SubtitleBar->SetLine(Seq.Speaker.empty() ? Line : (Seq.Speaker + ": " + Line));
+		SubtitleBar->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
 	}
 }
 
 void APhotoPuzzlePlayerController::TickSubtitles(float DeltaTime)
 {
-	if (SubtitleIndex < 0 || SubtitleLines.IsEmpty())
+	if (SubtitleIndex < 0 || SubtitleQueue.IsEmpty())
 		return;
 	SubtitleTimer -= DeltaTime;
 	if (SubtitleTimer > 0.0f)
 		return;
 	++SubtitleIndex;
-	if (SubtitleIndex >= SubtitleLines.Num())
+	if (SubtitleIndex >= SubtitleQueue[0].Lines.Num())
 	{
-		SubtitleIndex = -1;
-		SubtitleLines.Reset();
-		if (SubtitleText)
-			SubtitleText->Visibility = static_cast<int32>(EUIVisibility::Hidden);
+		SubtitleQueue.RemoveAt(0);
+		SubtitleIndex = SubtitleQueue.IsEmpty() ? -1 : 0;
+	}
+	if (SubtitleIndex >= 0)
+	{
+		ShowCurrentSubtitle();
 		return;
 	}
-	SubtitleTimer = 3.6f;
-	if (SubtitleText)
+	if (SubtitleBar)
+		SubtitleBar->Visibility = static_cast<int32>(EUIVisibility::Hidden);
+}
+
+void APhotoPuzzlePlayerController::TickSubtitleTriggers(const APhotoPuzzleCharacter& Character)
+{
+	UWorld* World = GetWorld();
+	if (!World || !Character.CapsuleComponent)
+		return;
+	const FVector Feet = Character.CapsuleComponent->GetWorldLocation();
+	for (ULevel* Level : World->GetLevels())
+		for (AActor* Actor : Level->GetActors())
+			if (auto* Trigger = Cast<ASubtitleTriggerActor>(Actor))
+				if (!Trigger->bFired && Trigger->EventName.empty() && Trigger->ContainsPoint(Feet))
+				{
+					Trigger->bFired = true;
+					StartSubtitleSequence(Trigger->SpeakerName, Trigger->DialogueLines);
+				}
+}
+
+void APhotoPuzzlePlayerController::FireSubtitleEvent(const FString& EventName)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+		return;
+	for (ULevel* Level : World->GetLevels())
+		for (AActor* Actor : Level->GetActors())
+			if (auto* Trigger = Cast<ASubtitleTriggerActor>(Actor))
+				if (!Trigger->bFired && Trigger->EventName == EventName)
+				{
+					Trigger->bFired = true;
+					StartSubtitleSequence(Trigger->SpeakerName, Trigger->DialogueLines);
+					return;
+				}
+}
+
+void APhotoPuzzlePlayerController::MarkKeyHintLearned(int32 Hint)
+{
+	if (IsKeyHintLearned(Hint))
+		return;
+	GLearnedKeyHints |= 1u << Hint;
+	KeyHintElapsed = 0.0f;
+}
+
+void APhotoPuzzlePlayerController::TickKeyHints(float DeltaTime)
+{
+	StageElapsed += DeltaTime;
+	KeyHintElapsed += DeltaTime;
+	// 떨어졌을 때 자동으로 되감기는 건 플레이어가 R을 쓴 게 아니다
+	if (!IsKeyHintLearned(KeyHint_Rewind) && (RewindMode == EPhotoRewindMode::Hold || RewindMode == EPhotoRewindMode::Quick))
+		MarkKeyHintLearned(KeyHint_Rewind);
+	if (!KeyHint)
+		return;
+
+	// 지금 이 조작이 필요한 상황인지. 익힌 도움말은 다시 띄우지 않는다
+	const bool bHeld = IsPhotoHeld() && HeldState == EHeldObjectState::Photo;
+	const bool bFree = HeldState == EHeldObjectState::None && !bHeld && !bCapturePending && !IsRewinding();
+	auto Wants = [&](int32 Hint) -> bool {
+		if (IsKeyHintLearned(Hint))
+			return false;
+		switch (Hint)
+		{
+		case KeyHint_Move: return StageElapsed > 0.6f;
+		case KeyHint_Jump: return IsKeyHintLearned(KeyHint_Move) && KeyHintElapsed > 2.5f;
+		case KeyHint_Interact: return FocusedInteractable.IsValid() && !IsPhotoAiming();
+		case KeyHint_HoldPhoto: return bFree && bHasPhoto && !bPhotoUsed && !PhotoInventory.IsEmpty();
+		case KeyHint_AimPhoto: return bHeld && HoldState == EPhotoHoldState::Ready;
+		case KeyHint_PlacePhoto: return bHeld && IsPhotoAiming();
+		case KeyHint_RotatePhoto: return bHeld && IsPhotoAiming() && IsKeyHintLearned(KeyHint_PlacePhoto);
+		case KeyHint_Rewind: return bFree && IsKeyHintLearned(KeyHint_PlacePhoto) && KeyHintElapsed > 1.5f;
+		case KeyHint_TakePhoto: return bFree && bInstantCameraUnlocked;
+		default: return false;
+		}
+	};
+
+	const bool bKeepActive = ActiveKeyHint >= 0 && Wants(ActiveKeyHint);
+	if (!bKeepActive && KeyHint->FadeAlpha <= 0.0f)
 	{
-		const FString Text = SubtitleSpeaker.empty() ? SubtitleLines[SubtitleIndex] : (SubtitleSpeaker + ": " + SubtitleLines[SubtitleIndex]);
-		SubtitleText->SetText(Text);
+		ActiveKeyHint = -1;
+		// 바로 앞 도움말을 익힌 직후에는 잠깐 쉬고 다음 것을 띄운다
+		if (KeyHintElapsed > 0.8f)
+			for (int32 Hint = 0; Hint < KeyHint_Count; ++Hint)
+				if (Wants(Hint))
+				{
+					ActiveKeyHint = Hint;
+					TArray<FKeyHintCap> Caps;
+					FString Text;
+					GetKeyHintContent(Hint, Caps, Text);
+					KeyHint->SetHint(Caps, Text);
+					break;
+				}
 	}
+
+	constexpr float FadeSeconds = 0.25f;
+	const float Target = (ActiveKeyHint >= 0 && Wants(ActiveKeyHint)) ? 1.0f : 0.0f;
+	const float Step = DeltaTime / FadeSeconds;
+	KeyHint->FadeAlpha = Target > KeyHint->FadeAlpha
+		? std::min(Target, KeyHint->FadeAlpha + Step)
+		: std::max(Target, KeyHint->FadeAlpha - Step);
 }
 
 void APhotoPuzzlePlayerController::TryRunVerifyScreenshots()
@@ -2759,6 +3095,7 @@ void APhotoPuzzlePlayerController::MaterializePerspectivePhoto(APerspectivePhoto
 
 	Puzzle.SetMaterialized(true);
 	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, &Puzzle);
+	FireSubtitleEvent("PhotoPlaced");
 	KRS_LOG(Info, "[PerspectivePhoto] Materialized {} (cut {} targets)", Puzzle.GetName(), CutTargets.Num());
 }
 
@@ -2867,6 +3204,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	}
 	SyncActivePhotoFromInventory();
 	SetPhotoHeld(false);
+	MarkKeyHintLearned(KeyHint_PlacePhoto);
+	FireSubtitleEvent("PhotoPlaced");
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces + {} actors and cut {} targets (remaining photos={})",
 		PlacedPieces, SpawnedActorCount, Changes.Num() - PlacedPieces, PhotoInventory.Num());
 }
@@ -3521,6 +3860,14 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	if (PhotoFrame)
 		PhotoFrame->UpdateShutter(DeltaTime);
 	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
+	TickSubtitles(DeltaTime);
+	TickKeyHints(DeltaTime);
+	if (TeleportArrivalDelay >= 0.0f)
+	{
+		TeleportArrivalDelay -= DeltaTime;
+		if (TeleportArrivalDelay < 0.0f)
+			FireSubtitleEvent("TeleporterArrived");
+	}
 	if (IsRewinding() && Character)
 	{
 		bPlaceHolding = false;
@@ -3537,8 +3884,8 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 		if (HeldState == EHeldObjectState::Item)
 			UpdateHeldItem(*Character, DeltaTime);
 		UpdatePerspectivePuzzles(*Character, DeltaTime);
+		TickSubtitleTriggers(*Character);
 	}
-	TickSubtitles(DeltaTime);
 	TryRunVerifyScreenshots();
 
 	// Ready(3D 손에 들기) <-> Aiming(중앙 카메라 영역 배치 조준) 보간
@@ -3679,6 +4026,7 @@ void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 	{
 		constexpr float WheelNotch = 120.0f;
 		PhotoRollAngle += (Delta / WheelNotch) * PhotoRotateStepDeg;
+		MarkKeyHintLearned(KeyHint_RotatePhoto);
 	}
 }
 
@@ -3736,9 +4084,15 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		return;
 
 	const bool bHeld = IsPhotoHeld();
-	if (Key == static_cast<int32>(EKeyCode::Space))
+	if (Key == static_cast<int32>(EKeyCode::W) || Key == static_cast<int32>(EKeyCode::A) ||
+		Key == static_cast<int32>(EKeyCode::S) || Key == static_cast<int32>(EKeyCode::D))
+	{
+		MarkKeyHintLearned(KeyHint_Move);
+	}
+	else if (Key == static_cast<int32>(EKeyCode::Space))
 	{
 		Character->Jump();
+		MarkKeyHintLearned(KeyHint_Jump);
 	}
 	else if (Key == static_cast<int32>(EKeyCode::E) && !bCapturePending && !IsPhotoAiming())
 	{
@@ -3748,6 +4102,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		}
 		else if (FocusedInteractable.IsValid())
 		{
+			MarkKeyHintLearned(KeyHint_Interact);
 			if (AActor* Target = FocusedInteractable->GetOwner())
 				TryPickUp(*Character, *Target, *FocusedInteractable);
 		}
@@ -3760,6 +4115,8 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		HeldState != EHeldObjectState::Item && !PhotoInventory.IsEmpty() && !bCapturePending && !bBackdropCapturePending)
 	{
 		CycleHeldPhoto();
+		if (IsPhotoHeld())
+			MarkKeyHintLearned(KeyHint_HoldPhoto);
 	}
 	else if (Key == static_cast<int32>(EKeyCode::G) && bHeld && CapturedTexture && PhotoImage)
 	{
@@ -3794,6 +4151,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 			PhotoModifier = Modifier;
 		}
 		bCapturePending = true;
+		MarkKeyHintLearned(KeyHint_TakePhoto);
 		const float Aspect = PhotoFrame ? PhotoFrame->FilmAspect : FPhotoCameraState::FilmAspect;
 		PhotoModifier->RequestPuzzleCapture(Aspect, [this](UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame) {
 			OnPhotoCaptured(Texture, View, Frame);
@@ -3805,6 +4163,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		if (HoldState == EPhotoHoldState::Ready)
 		{
 			HoldState = EPhotoHoldState::Aiming;
+			MarkKeyHintLearned(KeyHint_AimPhoto);
 			bPlaceHolding = false;
 			PlaceHoldTime = 0.0f;
 			if (bPhotoPreviewDirty)
@@ -3831,6 +4190,8 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		else if (HeldState != EHeldObjectState::Item && bHasPhoto && !bPhotoUsed && !bCapturePending && !bBackdropCapturePending)
 		{
 			SetPhotoHeld(!bHeld);
+			if (!bHeld)
+				MarkKeyHintLearned(KeyHint_HoldPhoto);
 		}
 	}
 }
@@ -4431,6 +4792,7 @@ void APhotoPuzzleExit::Tick(float DeltaTime)
 		if (GEngine && !NextMapPath.empty())
 		{
 			KRS_LOG(Info, "[PhotoPuzzle] Teleporter traveling to {}", NextMapPath);
+			GArrivedByTeleporter = true;
 			GEngine->SetClientTravel(World, FURL(NextMapPath));
 		}
 	}

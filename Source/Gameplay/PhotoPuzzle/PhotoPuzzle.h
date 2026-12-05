@@ -251,6 +251,58 @@ private:
 	bool bShowMeshOverlay = false;
 };
 
+// 화면 아래 반투명 검은 띠에 "화자: 대사"를 왼쪽 정렬 흰 굵은 글씨로 그린다
+UCLASS()
+class UPhotoSubtitleBar : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoSubtitleBar();
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void SetLine(const FString& InText) { Text = InText; }
+
+private:
+	UFont* Font = nullptr;
+	FString Text;
+};
+
+enum class EKeyHintIcon : uint8
+{
+	Key,
+	MouseLeft,
+	MouseRight,
+	MouseWheel,
+};
+
+struct FKeyHintCap
+{
+	EKeyHintIcon Icon = EKeyHintIcon::Key;
+	FString Label;
+};
+
+// 튜토리얼 조작 도움말: 키캡·마우스 아이콘을 나란히 놓고 오른쪽에 한글 설명을 붙인다
+UCLASS()
+class UPhotoKeyHint : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoKeyHint();
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	void SetHint(const TArray<FKeyHintCap>& InCaps, const FString& InText)
+	{
+		Caps = InCaps;
+		Text = InText;
+	}
+	float FadeAlpha = 0.0f;
+
+private:
+	UFont* Font = nullptr;
+	TArray<FKeyHintCap> Caps;
+	FString Text;
+};
+
 UCLASS()
 class APhotoPuzzleCharacter : public ACharacter
 {
@@ -311,7 +363,12 @@ private:
 	void CycleHeldPhoto();
 	void ApplyStageSettings();
 	void StartSubtitleSequence(const FString& Speaker, const TArray<FString>& Lines);
+	void ShowCurrentSubtitle();
 	void TickSubtitles(float DeltaTime);
+	void TickSubtitleTriggers(const APhotoPuzzleCharacter& Character);
+	void FireSubtitleEvent(const FString& EventName);
+	void TickKeyHints(float DeltaTime);
+	void MarkKeyHintLearned(int32 Hint);
 	void TryRunVerifyScreenshots();
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
@@ -375,13 +432,23 @@ private:
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
-	UTextBlock* SubtitleText = nullptr;
+	UPhotoSubtitleBar* SubtitleBar = nullptr;
+	UPhotoKeyHint* KeyHint = nullptr;
 	UPhotoRewindTimeline* RewindTimeline = nullptr;
 	FString StageTitle;
-	FString SubtitleSpeaker;
-	TArray<FString> SubtitleLines;
+	struct FSubtitleSequence
+	{
+		FString Speaker;
+		TArray<FString> Lines;
+	};
+	// 앞 대사가 끝나기 전에 들어온 대사는 끊지 않고 뒤에 잇는다
+	TArray<FSubtitleSequence> SubtitleQueue;
 	int32 SubtitleIndex = -1;
 	float SubtitleTimer = 0.0f;
+	float TeleportArrivalDelay = -1.0f;
+	int32 ActiveKeyHint = -1;
+	float KeyHintElapsed = 0.0f;
+	float StageElapsed = 0.0f;
 	bool bInstantCameraUnlocked = true;
 	int32 RemainingFilm = -1;
 	EMaterialRenderStyle ActiveCameraFilter = EMaterialRenderStyle::Default;

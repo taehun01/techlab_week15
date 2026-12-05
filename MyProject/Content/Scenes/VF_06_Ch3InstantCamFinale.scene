@@ -18,7 +18,7 @@
           "Name": "StageSettings",
           "RootComponentName": "SettingsRoot",
           "Properties": {
-            "StageTitle": "3-1: Instant Camera \u0026 Portal Finale",
+            "StageTitle": "3-1: Instant Camera & Portal Finale",
             "bStartWithInstantCamera": false,
             "InitialFilmCount": 8,
             "InitialFilterName": "Default"
@@ -337,10 +337,10 @@
           "Class": "AGramophoneActor",
           "Name": "V6_Gramo",
           "Properties": {
-            "SpeakerName": "Jessie",
+            "SpeakerName": "아하론",
             "DialogueLines": [
-              "Dream big. The camera without limits!",
-              "Pick up the Instant Camera, test the Filter Machine, and step through the portal."
+              "드디어 내 카메라를 찾았군.",
+              "이제 남의 사진만 빌릴 필요 없네. 원하는 걸 직접 담아 보게."
             ]
           },
           "Components": [
@@ -1946,6 +1946,309 @@
                   "CollisionEnabled": "QueryAndPhysics",
                   "bSimulatePhysics": false,
                   "bEnableGravity": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Arrived",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "저기 탁자 위에 카메라가 있어!"
+            ],
+            "EventName": "TeleporterArrived"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Portal",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "필터 기계로 사진 분위기도 바꿀 수 있대.",
+              "준비되면 저 문으로 들어가 보자."
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 280,
+                    "Y": 0,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 60,
+                  "Y": 370,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_DoorIsland",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "문이 굳게 닫혀 있어.",
+              "문 너머가 찍힌 사진이면 뚫고 지나갈 수 있지 않을까?"
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 300,
+                    "Y": 4000,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 150,
+                  "Y": 370,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_FinaleBridge",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "마지막 다리야. 액자를 풍경에 딱 맞춰 보자."
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 200,
+                    "Y": 8000,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 120,
+                  "Y": 340,
+                  "Z": 160
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Placed1",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "길이 열렸어!"
+            ],
+            "EventName": "PhotoPlaced"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Placed2",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "거의 다 왔어. 문에 전원만 넣으면 돼."
+            ],
+            "EventName": "PhotoPlaced"
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 50,
+                  "Y": 50,
+                  "Z": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "Sub_Ending",
+          "Properties": {
+            "SpeakerName": "제시",
+            "DialogueLines": [
+              "여기까지 왔네. 함께해 줘서 고마워!"
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2000,
+                    "Y": 8000,
+                    "Z": 100
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 120,
+                  "Y": 370,
+                  "Z": 160
                 }
               }
             }

@@ -677,3 +677,24 @@ FString AGramophoneActor::GetFormattedSubtitle(int32 LineIndex) const
 		return DialogueLines[LineIndex];
 	return SpeakerName + ": " + DialogueLines[LineIndex];
 }
+
+// ============================================================================
+// ASubtitleTriggerActor
+// ============================================================================
+ASubtitleTriggerActor::ASubtitleTriggerActor()
+{
+	TriggerBox = CreateDefaultSubobject<UBoxComponent>("TriggerBox");
+	SetRootComponent(TriggerBox);
+	TriggerBox->BoxExtent = FVector(150.0f, 150.0f, 150.0f);
+	TriggerBox->SetMobility(EComponentMobility::Static);
+	TriggerBox->SetCollisionProfileName(FName("NoCollision"));
+	TriggerBox->bGenerateOverlapEvents = false;
+}
+
+bool ASubtitleTriggerActor::ContainsPoint(const FVector& Point) const
+{
+	const FBox Bounds = TriggerBox->CalcBounds();
+	return Point.X >= Bounds.Min.X && Point.X <= Bounds.Max.X &&
+		Point.Y >= Bounds.Min.Y && Point.Y <= Bounds.Max.Y &&
+		Point.Z >= Bounds.Min.Z && Point.Z <= Bounds.Max.Z;
+}
