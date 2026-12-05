@@ -4,15 +4,22 @@
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Actor/StaticMeshActor.h"
+#include "Physics/BodySetup.h"
+#include "Physics/PhysScene.h"
+#include "Physics/PhysicsSystem.h"
 #include "Render/GeometryGenerator.h"
 #include "Render/StaticMeshClipping.h"
 #include "Render/Texture2D.h"
 #include "ConcaveMeshFixtures.h"
+#include <PxPhysicsAPI.h>
 
 #include <cmath>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 
 namespace
 {
@@ -52,6 +59,20 @@ FStaticMeshData MakeClosedCube(float Size = 100.0f)
 	Cube->MaterialSlots.Add({"Shell"});
 	Cube->Sections.Add({0, static_cast<uint32>(Cube->Indices.Num()), 0});
 	return std::move(*Cube);
+}
+
+TArray<FVector> MakeBoxHull(const FVector& Min, const FVector& Max)
+{
+	TArray<FVector> Hull;
+	Hull.Add(FVector(Min.X, Min.Y, Min.Z));
+	Hull.Add(FVector(Max.X, Min.Y, Min.Z));
+	Hull.Add(FVector(Max.X, Max.Y, Min.Z));
+	Hull.Add(FVector(Min.X, Max.Y, Min.Z));
+	Hull.Add(FVector(Min.X, Min.Y, Max.Z));
+	Hull.Add(FVector(Max.X, Min.Y, Max.Z));
+	Hull.Add(FVector(Max.X, Max.Y, Max.Z));
+	Hull.Add(FVector(Min.X, Max.Y, Max.Z));
+	return Hull;
 }
 }
 
@@ -630,6 +651,361 @@ int main()
 				CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame(),
 				"Failed offscreen backdrop pass must restore visibility and fall back to PrimaryTexture");
 		}
+	}
+
+	// 10. UStaticMeshComponent::PrepareConvexCollision detached prepare, registration, simulation, and rollback
+	{
+		FPhysicsSystem PhysicsSystem;
+		bPassed &= Check(PhysicsSystem.Init(), "FPhysicsSystem::Init must succeed for convex collision tests");
+
+		UWorld* World = UWorld::CreateWorld(EWorldType::EditorPreview, false, FName("ConvexCollisionTestWorld"), &PhysicsSystem);
+		bPassed &= Check(World != nullptr && World->GetPhysicsScene() != nullptr,
+			"Headless UWorld::CreateWorld must initialize physics scene");
+		if (World && World->GetPhysicsScene())
+		{
+			World->SetPreviewPhysicsEnabled(true);
+			FPhysScene* Scene = World->GetPhysicsScene();
+
+			// 10a. Multi-hull detached prepare, atomic scene registration, simulation, and rollback
+			{
+				const FTransform SpawnTransform(FQuat::Identity(), FVector(0.0f, 0.0f, 200.0f), FVector(1.0f, 1.0f, 1.0f));
+				TUniquePtr<AActor> DeferredActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &SpawnTransform);
+				auto* MeshActor = Cast<AStaticMeshActor>(DeferredActor.get());
+				UStaticMeshComponent* Comp = MeshActor ? MeshActor->GetStaticMeshComponent() : nullptr;
+				bPassed &= Check(Comp != nullptr, "Deferred AStaticMeshActor must have UStaticMeshComponent");
+
+				if (Comp)
+				{
+					Comp->SetMobility(EComponentMobility::Movable);
+					FBodyInstance Settings;
+					Settings.SetCollisionProfileName(FName("PhysicsActor"));
+					Settings.bSimulatePhysics = true;
+					Settings.bEnableGravity = true;
+					Settings.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+
+					TArray<TArray<FVector>> Hulls;
+					Hulls.Add(MakeBoxHull(FVector(-30.0f, -10.0f, -10.0f), FVector(-10.0f, 10.0f, 10.0f)));
+					Hulls.Add(MakeBoxHull(FVector(10.0f, -10.0f, -10.0f), FVector(30.0f, 10.0f, 10.0f)));
+
+					bPassed &= Check(Comp->PrepareConvexCollision(std::move(Hulls), Settings),
+						"PrepareConvexCollision with 2 valid hulls on unregistered Movable component must succeed");
+					bPassed &= Check(!Comp->IsRegistered() && Comp->GetBodyInstance().IsValidBodyInstance() &&
+						!Comp->GetBodyInstance().IsInScene() && !Scene->IsRegisteredBody(&Comp->GetBodyInstance()),
+						"Prepared convex body must be valid but detached from scene before AddToScene");
+
+					auto* Dynamic = Comp->GetBodyInstance().GetActor()
+						? Comp->GetBodyInstance().GetActor()->is<physx::PxRigidDynamic>()
+						: nullptr;
+					bPassed &= Check(Dynamic != nullptr && Dynamic->getNbShapes() == 2,
+						"Prepared Movable convex body must be PxRigidDynamic with 2 convex shapes");
+
+					physx::PxRaycastBuffer PreHit;
+					bPassed &= Check(!Scene->GetPhysXScene()->raycast(
+						physx::PxVec3(-20.0f, 0.0f, 250.0f), physx::PxVec3(0.0f, 0.0f, -1.0f), 100.0f, PreHit),
+						"Detached prepared body must not be hit by PhysX scene queries before AddToScene");
+
+					bPassed &= Check(Comp->GetBodyInstance().AddToScene() && Comp->GetBodyInstance().IsInScene() &&
+						Scene->IsRegisteredBody(&Comp->GetBodyInstance()),
+						"AddToScene must register prepared convex body into FPhysScene");
+
+					physx::PxRigidActor* PreparedActor = Comp->GetBodyInstance().GetActor();
+					World->FinishSpawningActor(std::move(DeferredActor));
+					bPassed &= Check(Comp->IsRegistered() && Comp->IsPhysicsStateCreated() &&
+						Comp->IsSimulatingPhysics() && Comp->GetBodyInstance().GetActor() == PreparedActor,
+						"FinishSpawningActor must adopt prepared convex body without recreating PxRigidActor");
+
+					FHitResult HitLeft, HitRight, HitGap;
+					const bool bHitLeft = World->LineTraceSingleByChannel(HitLeft, FVector(-20.0f, 0.0f, 250.0f), FVector(-20.0f, 0.0f, 150.0f), ECC_Visibility);
+					const bool bHitRight = World->LineTraceSingleByChannel(HitRight, FVector(20.0f, 0.0f, 250.0f), FVector(20.0f, 0.0f, 150.0f), ECC_Visibility);
+					const bool bHitGap = World->LineTraceSingleByChannel(HitGap, FVector(0.0f, 0.0f, 250.0f), FVector(0.0f, 0.0f, 150.0f), ECC_Visibility);
+					bPassed &= Check(bHitLeft && bHitRight && !bHitGap,
+						"Registered 2-hull convex body must hit both hulls and miss the gap between them");
+
+					const float InitialZ = Comp->GetWorldLocation().Z;
+					Scene->Tick(1.0f / 30.0f);
+					bPassed &= Check(Comp->GetWorldLocation().Z < InitialZ &&
+						VecNearEqual(Comp->GetWorldScale3D(), FVector(1.0f, 1.0f, 1.0f), 1e-4f),
+						"Simulated Movable convex body must fall under gravity while preserving scale");
+
+					// Atomic rollback: destroying deferred actor before or after AddToScene cleans up scene state
+					const size_t BodiesBefore = Scene->GetBodies().size();
+					{
+						const FTransform RollbackTransform(FQuat::Identity(), FVector(300.0f, 0.0f, 200.0f));
+						TUniquePtr<AActor> UnaddedActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &RollbackTransform);
+						auto* UnaddedComp = Cast<AStaticMeshActor>(UnaddedActor.get())->GetStaticMeshComponent();
+						UnaddedComp->SetMobility(EComponentMobility::Movable);
+						TArray<TArray<FVector>> SingleHull;
+						SingleHull.Add(MakeBoxHull(FVector(-10.0f, -10.0f, -10.0f), FVector(10.0f, 10.0f, 10.0f)));
+						bPassed &= Check(UnaddedComp->PrepareConvexCollision(std::move(SingleHull), Settings),
+							"Rollback actor 1 PrepareConvexCollision must succeed");
+					}
+					bPassed &= Check(Scene->GetBodies().size() == BodiesBefore,
+						"Destroying unadded deferred actor must leave FPhysScene body count unchanged");
+
+					{
+						const FTransform RollbackTransform(FQuat::Identity(), FVector(400.0f, 0.0f, 200.0f));
+						TUniquePtr<AActor> AddedActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &RollbackTransform);
+						auto* AddedComp = Cast<AStaticMeshActor>(AddedActor.get())->GetStaticMeshComponent();
+						AddedComp->SetMobility(EComponentMobility::Movable);
+						TArray<TArray<FVector>> SingleHull;
+						SingleHull.Add(MakeBoxHull(FVector(-10.0f, -10.0f, -10.0f), FVector(10.0f, 10.0f, 10.0f)));
+						bPassed &= Check(AddedComp->PrepareConvexCollision(std::move(SingleHull), Settings) &&
+							AddedComp->GetBodyInstance().AddToScene() &&
+							Scene->GetBodies().size() == BodiesBefore + 1,
+							"Rollback actor 2 AddToScene must register body in FPhysScene");
+						physx::PxRaycastBuffer TempHit;
+						bPassed &= Check(Scene->GetPhysXScene()->raycast(
+							physx::PxVec3(400.0f, 0.0f, 250.0f), physx::PxVec3(0.0f, 0.0f, -1.0f), 100.0f, TempHit),
+							"Rollback actor 2 must be queryable in PhysX scene after AddToScene");
+					}
+					physx::PxRaycastBuffer AfterRollbackHit;
+					bPassed &= Check(Scene->GetBodies().size() == BodiesBefore &&
+						!Scene->GetPhysXScene()->raycast(
+							physx::PxVec3(400.0f, 0.0f, 250.0f), physx::PxVec3(0.0f, 0.0f, -1.0f), 100.0f, AfterRollbackHit),
+						"Destroying deferred actor after AddToScene must atomically remove body from FPhysScene");
+				}
+			}
+
+			// 10b. Local bounds, world bounds, and PhysX body setup with non-uniform & negative scale
+			{
+				const FTransform ScaledTransform(FQuat::Identity(), FVector(0.0f, 500.0f, 100.0f), FVector(2.0f, 3.0f, 0.5f));
+				TUniquePtr<AActor> ScaledActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &ScaledTransform);
+				auto* Comp = Cast<AStaticMeshActor>(ScaledActor.get())->GetStaticMeshComponent();
+				Comp->SetMobility(EComponentMobility::Movable);
+
+				FBodyInstance Settings;
+				Settings.SetCollisionProfileName(FName("PhysicsActor"));
+				Settings.bSimulatePhysics = true;
+				Settings.bEnableGravity = false;
+				Settings.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+
+				const TArray<FVector> Hull1 = MakeBoxHull(FVector(-10.0f, -10.0f, -20.0f), FVector(0.0f, 10.0f, 20.0f));
+				const TArray<FVector> Hull2 = MakeBoxHull(FVector(10.0f, -5.0f, -10.0f), FVector(20.0f, 15.0f, 10.0f));
+				TArray<TArray<FVector>> Hulls;
+				Hulls.Add(Hull1);
+				Hulls.Add(Hull2);
+
+				bPassed &= Check(Comp->PrepareConvexCollision(std::move(Hulls), Settings),
+					"PrepareConvexCollision with non-uniform scale must succeed");
+
+				const FBox LocalBounds = Comp->CalcLocalBounds();
+				bPassed &= Check(VecNearEqual(LocalBounds.Min, FVector(-10.0f, -10.0f, -20.0f), 1e-3f) &&
+					VecNearEqual(LocalBounds.Max, FVector(20.0f, 15.0f, 20.0f), 1e-3f),
+					"CalcLocalBounds must match analytical union of convex hulls");
+
+				const FBox WorldBounds = Comp->CalcBounds();
+				bPassed &= Check(VecNearEqual(WorldBounds.Min, FVector(-20.0f, 470.0f, 90.0f), 1e-3f) &&
+					VecNearEqual(WorldBounds.Max, FVector(40.0f, 545.0f, 110.0f), 1e-3f),
+					"CalcBounds must match non-uniformly scaled and translated convex bounds");
+
+				UBodySetup* Setup = Comp->GetBodySetup();
+				bPassed &= Check(Setup != nullptr && Setup->AggGeom.ConvexElems.Num() == 2 &&
+					Setup->AggGeom.ConvexElems[0].VertexData.Num() == 8 &&
+					VecNearEqual(Setup->AggGeom.ConvexElems[0].VertexData[0], FVector(-20.0f, -30.0f, -10.0f), 1e-3f) &&
+					VecNearEqual(Setup->AggGeom.ConvexElems[1].VertexData[6], FVector(40.0f, 45.0f, 5.0f), 1e-3f),
+					"GetBodySetup must bake component world scale into FKConvexElem vertices");
+
+				bPassed &= Check(VecNearEqual(Comp->GetBodyInstance().GetScale3D(), FVector(1.0f, 1.0f, 1.0f), 1e-4f),
+					"BodyInstance scale must remain (1,1,1) when scale is baked into convex vertices");
+
+				bPassed &= Check(Comp->GetBodyInstance().AddToScene(),
+					"Scaled convex body AddToScene must succeed");
+				World->FinishSpawningActor(std::move(ScaledActor));
+
+				FHitResult HitScaled, HitGap, HitOut;
+				const bool bHitScaled = World->LineTraceSingleByChannel(HitScaled, FVector(30.0f, 515.0f, 140.0f), FVector(30.0f, 515.0f, 60.0f), ECC_Visibility);
+				const bool bHitGap = World->LineTraceSingleByChannel(HitGap, FVector(10.0f, 515.0f, 140.0f), FVector(10.0f, 515.0f, 60.0f), ECC_Visibility);
+				const bool bHitOut = World->LineTraceSingleByChannel(HitOut, FVector(45.0f, 515.0f, 140.0f), FVector(45.0f, 515.0f, 60.0f), ECC_Visibility);
+				bPassed &= Check(bHitScaled && !bHitGap && !bHitOut,
+					"Scaled convex body scene queries must hit inside scaled hull and miss gap/outside");
+
+				// Negative / mirrored scale
+				const FTransform MirroredTransform(FQuat::Identity(), FVector(0.0f, 1000.0f, 100.0f), FVector(-2.0f, 1.5f, 1.0f));
+				TUniquePtr<AActor> MirroredActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &MirroredTransform);
+				auto* MirroredComp = Cast<AStaticMeshActor>(MirroredActor.get())->GetStaticMeshComponent();
+				MirroredComp->SetMobility(EComponentMobility::Movable);
+				TArray<TArray<FVector>> MirroredHulls;
+				MirroredHulls.Add(MakeBoxHull(FVector(10.0f, -10.0f, -10.0f), FVector(20.0f, 10.0f, 10.0f)));
+				bPassed &= Check(MirroredComp->PrepareConvexCollision(std::move(MirroredHulls), Settings) &&
+					MirroredComp->GetBodyInstance().AddToScene(),
+					"PrepareConvexCollision and AddToScene with negative scale must succeed");
+				World->FinishSpawningActor(std::move(MirroredActor));
+
+				FHitResult HitMirrored, HitUnmirrored;
+				const bool bHitMirrored = World->LineTraceSingleByChannel(HitMirrored, FVector(-30.0f, 1000.0f, 140.0f), FVector(-30.0f, 1000.0f, 60.0f), ECC_Visibility);
+				const bool bHitUnmirrored = World->LineTraceSingleByChannel(HitUnmirrored, FVector(30.0f, 1000.0f, 140.0f), FVector(30.0f, 1000.0f, 60.0f), ECC_Visibility);
+				bPassed &= Check(bHitMirrored && !bHitUnmirrored,
+					"Mirrored negative-scale convex body must hit mirrored side and miss unmirrored side");
+
+				// NoCollision settings
+				const FTransform NoCollTransform(FQuat::Identity(), FVector(0.0f, 1500.0f, 100.0f), FVector(2.0f, 1.0f, 3.0f));
+				TUniquePtr<AActor> NoCollActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &NoCollTransform);
+				auto* NoCollComp = Cast<AStaticMeshActor>(NoCollActor.get())->GetStaticMeshComponent();
+				FBodyInstance NoCollSettings;
+				NoCollSettings.CollisionEnabled = ECollisionEnabled::NoCollision;
+				TArray<TArray<FVector>> NoCollHulls;
+				NoCollHulls.Add(MakeBoxHull(FVector(-5.0f, -5.0f, -5.0f), FVector(5.0f, 5.0f, 5.0f)));
+				bPassed &= Check(NoCollComp->PrepareConvexCollision(std::move(NoCollHulls), NoCollSettings) &&
+					!NoCollComp->GetBodyInstance().IsValidBodyInstance(),
+					"PrepareConvexCollision with NoCollision must succeed without creating PhysX body");
+				const FBox NoCollBounds = NoCollComp->CalcLocalBounds();
+				UBodySetup* NoCollSetup = NoCollComp->GetBodySetup();
+				bPassed &= Check(VecNearEqual(NoCollBounds.Min, FVector(-5.0f, -5.0f, -5.0f), 1e-3f) &&
+					VecNearEqual(NoCollBounds.Max, FVector(5.0f, 5.0f, 5.0f), 1e-3f) &&
+					NoCollSetup != nullptr && NoCollSetup->AggGeom.ConvexElems.Num() == 1 &&
+					VecNearEqual(NoCollSetup->AggGeom.ConvexElems[0].VertexData[6], FVector(10.0f, 5.0f, 15.0f), 1e-3f),
+					"NoCollision convex component must still report exact local bounds and scaled BodySetup");
+			}
+
+			// 10c. Invalid inputs fail safely without damaging existing state
+			{
+				const FTransform BaselineTransform(FQuat::Identity(), FVector(0.0f, 2000.0f, 100.0f));
+				TUniquePtr<AActor> BaselineActor = World->CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &BaselineTransform);
+				auto* Comp = Cast<AStaticMeshActor>(BaselineActor.get())->GetStaticMeshComponent();
+				Comp->SetMobility(EComponentMobility::Movable);
+				Comp->SetCollisionProfileName(FName("BlockAll"));
+				Comp->SetMassOverrideInKg(42.0f, true);
+				Comp->SetUseDefaultCollision(true);
+				const FBox BaselineBounds = Comp->CalcLocalBounds();
+
+				FBodyInstance BadSettings;
+				BadSettings.SetCollisionProfileName(FName("PhysicsActor"));
+				BadSettings.MassInKgOverride = 99.0f;
+				BadSettings.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+
+				auto VerifyBaselineIntact = [&](const char* Context)
+				{
+					const FBox CurrentBounds = Comp->CalcLocalBounds();
+					bPassed &= Check(NearEqual(Comp->GetBodyInstance().MassInKgOverride, 42.0f) &&
+						Comp->GetBodyInstance().CollisionProfileName == FName("BlockAll") &&
+						Comp->UsesDefaultCollision() &&
+						!Comp->GetBodyInstance().IsValidBodyInstance() &&
+						VecNearEqual(CurrentBounds.Min, BaselineBounds.Min, 1e-3f) &&
+						VecNearEqual(CurrentBounds.Max, BaselineBounds.Max, 1e-3f),
+						Context);
+				};
+
+				// Empty hulls
+				{
+					TArray<TArray<FVector>> EmptyHulls;
+					bPassed &= Check(!Comp->PrepareConvexCollision(std::move(EmptyHulls), BadSettings),
+						"PrepareConvexCollision must reject empty hull list");
+					VerifyBaselineIntact("Empty hull rejection must preserve baseline state");
+				}
+
+				// Single hull with < 4 vertices
+				{
+					TArray<TArray<FVector>> ThreeVertHulls;
+					TArray<FVector>& Hull = ThreeVertHulls.Emplace_GetRef();
+					Hull.Add(FVector(0.0f, 0.0f, 0.0f));
+					Hull.Add(FVector(10.0f, 0.0f, 0.0f));
+					Hull.Add(FVector(0.0f, 10.0f, 0.0f));
+					bPassed &= Check(!Comp->PrepareConvexCollision(std::move(ThreeVertHulls), BadSettings),
+						"PrepareConvexCollision must reject hull with fewer than 4 vertices");
+					VerifyBaselineIntact("3-vertex hull rejection must preserve baseline state");
+				}
+
+				// Multi-hull where second hull has < 4 vertices
+				{
+					TArray<TArray<FVector>> MixedHulls;
+					MixedHulls.Add(MakeBoxHull(FVector(-10.0f, -10.0f, -10.0f), FVector(10.0f, 10.0f, 10.0f)));
+					TArray<FVector>& BadHull = MixedHulls.Emplace_GetRef();
+					BadHull.Add(FVector(20.0f, 0.0f, 0.0f));
+					BadHull.Add(FVector(30.0f, 0.0f, 0.0f));
+					BadHull.Add(FVector(20.0f, 10.0f, 0.0f));
+					bPassed &= Check(!Comp->PrepareConvexCollision(std::move(MixedHulls), BadSettings),
+						"PrepareConvexCollision must reject multi-hull when any hull has fewer than 4 vertices");
+					VerifyBaselineIntact("Mixed-validity hull rejection must preserve baseline state");
+				}
+
+				// Non-finite vertex hull (PhysX CreateConvexMesh fails -> rollback)
+				{
+					const float NaN = std::numeric_limits<float>::quiet_NaN();
+					TArray<TArray<FVector>> InvalidVertexHulls;
+					TArray<FVector>& InvalidHull = InvalidVertexHulls.Emplace_GetRef();
+					InvalidHull.Add(FVector(NaN, 0.0f, 0.0f));
+					InvalidHull.Add(FVector(10.0f, 0.0f, 0.0f));
+					InvalidHull.Add(FVector(0.0f, 10.0f, 0.0f));
+					InvalidHull.Add(FVector(0.0f, 0.0f, 10.0f));
+					bPassed &= Check(!Comp->PrepareConvexCollision(std::move(InvalidVertexHulls), BadSettings),
+						"PrepareConvexCollision must fail safely when hull contains non-finite vertex");
+					VerifyBaselineIntact("Cooking failure must roll back baseline state");
+				}
+
+				// Already-prepared unregistered component must reject a second PrepareConvexCollision
+				{
+					FBodyInstance ValidSettings;
+					ValidSettings.SetCollisionProfileName(FName("PhysicsActor"));
+					ValidSettings.bSimulatePhysics = true;
+					ValidSettings.bEnableGravity = false;
+					ValidSettings.MassInKgOverride = 17.0f;
+					ValidSettings.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+
+					TArray<TArray<FVector>> ValidHulls;
+					ValidHulls.Add(MakeBoxHull(FVector(-12.0f, -12.0f, -12.0f), FVector(12.0f, 12.0f, 12.0f)));
+					bPassed &= Check(Comp->PrepareConvexCollision(std::move(ValidHulls), ValidSettings),
+						"Initial PrepareConvexCollision on valid component must succeed");
+
+					physx::PxRigidActor* FirstActor = Comp->GetBodyInstance().GetActor();
+					const FBox FirstBounds = Comp->CalcLocalBounds();
+					FBodyInstance NoCollOverride;
+					NoCollOverride.CollisionEnabled = ECollisionEnabled::NoCollision;
+					NoCollOverride.MassInKgOverride = 88.0f;
+					TArray<TArray<FVector>> SecondHulls;
+					SecondHulls.Add(MakeBoxHull(FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f)));
+					bPassed &= Check(!Comp->PrepareConvexCollision(std::move(SecondHulls), NoCollOverride),
+						"PrepareConvexCollision on already-prepared component must return false");
+					bPassed &= Check(Comp->GetBodyInstance().GetActor() == FirstActor &&
+						NearEqual(Comp->GetBodyInstance().MassInKgOverride, 17.0f) &&
+						VecNearEqual(Comp->CalcLocalBounds().Max, FirstBounds.Max, 1e-3f),
+						"Rejected second PrepareConvexCollision must not alter prepared actor, settings, or bounds");
+
+					// Already-registered convex component must also reject PrepareConvexCollision
+					bPassed &= Check(Comp->GetBodyInstance().AddToScene(),
+						"Prepared component AddToScene must succeed before registered rejection test");
+					World->FinishSpawningActor(std::move(BaselineActor));
+					TArray<TArray<FVector>> ThirdHulls;
+					ThirdHulls.Add(MakeBoxHull(FVector(-60.0f, -60.0f, -60.0f), FVector(60.0f, 60.0f, 60.0f)));
+					bPassed &= Check(!Comp->PrepareConvexCollision(std::move(ThirdHulls), NoCollOverride) &&
+						Comp->GetBodyInstance().GetActor() == FirstActor &&
+						Comp->GetBodyInstance().IsInScene() &&
+						NearEqual(Comp->GetBodyInstance().MassInKgOverride, 17.0f) &&
+						VecNearEqual(Comp->CalcLocalBounds().Max, FirstBounds.Max, 1e-3f),
+						"PrepareConvexCollision on registered convex component must fail without altering scene body");
+				}
+
+				// Already-registered normal static mesh component must reject PrepareConvexCollision
+				{
+					UStaticMesh* Mesh = NewObject<UStaticMesh>();
+					Mesh->MeshData = MakeClosedCube(100.0f);
+					Mesh->GetBodySetup()->FitBox(Mesh->MeshData, false);
+
+					const FTransform MeshTransform(FQuat::Identity(), FVector(0.0f, 2500.0f, 100.0f));
+					auto* MeshActor = World->SpawnActor<AStaticMeshActor>(NAME_None, &MeshTransform);
+					UStaticMeshComponent* MeshComp = MeshActor ? MeshActor->GetStaticMeshComponent() : nullptr;
+					bPassed &= Check(MeshComp != nullptr && MeshComp->TrySetStaticMeshWithCollision(Mesh, FName("BlockAll")),
+						"Registered static mesh component setup must succeed");
+					if (MeshComp)
+					{
+						physx::PxRigidActor* MeshBody = MeshComp->GetBodyInstance().GetActor();
+						const FBox MeshBounds = MeshComp->CalcLocalBounds();
+						TArray<TArray<FVector>> OverrideHulls;
+						OverrideHulls.Add(MakeBoxHull(FVector(-10.0f, -10.0f, -10.0f), FVector(10.0f, 10.0f, 10.0f)));
+						bPassed &= Check(!MeshComp->PrepareConvexCollision(std::move(OverrideHulls), BadSettings) &&
+							MeshComp->GetBodyInstance().GetActor() == MeshBody &&
+							MeshComp->GetBodyInstance().IsInScene() &&
+							VecNearEqual(MeshComp->CalcLocalBounds().Max, MeshBounds.Max, 1e-3f),
+							"PrepareConvexCollision on registered static mesh component must fail safely");
+					}
+					World->DestroyActor(MeshActor);
+					delete Mesh;
+				}
+			}
+
+			World->DestroyWorld();
+		}
+		delete World;
+		PhysicsSystem.Shutdown();
 	}
 
 	if (!bPassed)

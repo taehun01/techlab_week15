@@ -153,14 +153,17 @@ bool UWorld::Init(FPhysicsSystem* PhysicsSystem)
 	// 카메라 생성
 	CreateMainCamera();
 
-	// 디버그 선 도구를 만든다. FLineBatcher::Init의 렌더러 인자는 쓰이지 않는다.
-	LineBatcher = MakeUnique<FLineBatcher>();
-	if (!LineBatcher->Init(nullptr, this))
-		KRS_LOG(Error, "Failed to initialize LineBatcher");
+	if (RenderCommand::IsInitialized())
+	{
+		// 디버그 선 도구를 만든다. FLineBatcher::Init의 렌더러 인자는 쓰이지 않는다.
+		LineBatcher = MakeUnique<FLineBatcher>();
+		if (!LineBatcher->Init(nullptr, this))
+			KRS_LOG(Error, "Failed to initialize LineBatcher");
 
-	TriangleBatcher = MakeUnique<FTriangleBatcher>();
-	if (!TriangleBatcher->Init())
-		KRS_LOG(Error, "Failed to initialize TriangleBatcher");
+		TriangleBatcher = MakeUnique<FTriangleBatcher>();
+		if (!TriangleBatcher->Init())
+			KRS_LOG(Error, "Failed to initialize TriangleBatcher");
+	}
 
 	return true;
 }

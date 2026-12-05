@@ -30,6 +30,7 @@ class RenderCommand
 {
 public:
 	static void Init(FRenderDevice* InRenderDevice);
+	static bool IsInitialized() { return RenderDevice != nullptr; }
 
 	static TUniquePtr<FVertexBuffer> CreateStaticVertexBuffer(const void* InVertices, uint32 InSize, uint32 Stride);
 	static TUniquePtr<FVertexBuffer> CreateDynamicVertexBuffer(uint32 MaxSize, uint32 Stride);
