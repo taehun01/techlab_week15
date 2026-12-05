@@ -4,9 +4,18 @@ $engineLib = Join-Path $repoRoot 'Build/Bin/Debug-windows-x86_64/KurisuEngine.li
 if (!(Test-Path -LiteralPath $engineLib)) { throw 'Build KurisuEngine Debug x64 before running these tests.' }
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-$installation = & $vswhere -latest -prerelease -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-if (!$installation) { throw 'MSVC x64 tools were not found.' }
-$vcvars = Join-Path $installation 'VC/Auxiliary/Build/vcvars64.bat'
+$installation = $null
+if (Test-Path -LiteralPath $vswhere) {
+    $installation = & $vswhere -latest -prerelease -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+}
+$vcvars = $null
+if ($installation) {
+    $vcvars = Join-Path $installation 'VC/Auxiliary/Build/vcvars64.bat'
+} else {
+    $vcvars = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter 'vcvars64.bat' -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty FullName -First 1
+}
+if (!$vcvars -or !(Test-Path -LiteralPath $vcvars)) { throw 'MSVC x64 tools were not found.' }
 $outputDir = Join-Path $repoRoot 'Build/PhotoMeshTests'
 $testScript = Join-Path $outputDir 'BuildTests.cmd'
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null

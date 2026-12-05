@@ -23,6 +23,7 @@
 #include "Render/Swapchain.h"
 #include "Render/Texture2D.h"
 #include "Core/SplashScreen.h"
+#include "Core/SlicingStats.h"
 #include "Core/Stats/LightweightStats.h"
 #include "Core/Async/TaskPool.h"
 #include "Tasks/Tasks.h"
@@ -293,6 +294,8 @@ void FEngineLoop::Tick()
 		return;
 	}
 
+	FSlicingStats::BeginFrame();
+
 	{
 		SCOPE_CYCLE_COUNTER(STAT_EngineTick);
 		FRealtimeGPUProfiler::BeginFrame();
@@ -433,6 +436,7 @@ void FEngineLoop::DestroyAllObjectsExceptEngine()
 void FEngineLoop::UpdateFrameStats(uint64 FrameCycles)
 {
 	FrameStats.LastFrameMs = FPlatformTime::ToMilliseconds64(FrameCycles);
+	FSlicingStats::EndFrame(FrameStats.LastFrameMs);
 
 	StatsWindowCycles += FrameCycles;
 	++StatsWindowFrames;

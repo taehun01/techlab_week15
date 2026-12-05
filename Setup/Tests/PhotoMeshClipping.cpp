@@ -635,6 +635,42 @@ int main()
 			BuildMeshFromMeshCutSolid(*PipeShared, UntouchedPipeMesh, UntouchedPipeSlot) &&
 			std::abs(ComputeMeshVolume(UntouchedPipeMesh) - 6000000.0) < 1.0,
 			"Orthogonal re-cutting of remainder and piece must preserve previous hole and untouched sibling instance");
+
+		// Compound convex hulls on repeatedly cut concave solid must respect hole & timing output (#64, #65)
+		FMeshCutTiming CutTiming{};
+		std::shared_ptr<const FMeshCutSolid> PipeRem3;
+		FStaticMeshData PipeRemMesh3;
+		int32 PipeSlot3 = INDEX_NONE;
+		const FPlane ThirdZCut{{0, 0, 1}, -100.0f};
+		bPassed &= Check(SubtractVolumeFromMeshCutSolid(*PipeRem2, {&ThirdZCut, 1}, 0.001f, PipeRem3,
+			PipeRemMesh3, PipeSlot3, nullptr, &CutTiming) == EMeshSubtractResult::Subtracted &&
+			CutTiming.CellCutMs >= 0.0 && CutTiming.BoundaryBuildMs >= 0.0,
+			"SubtractVolumeFromMeshCutSolid must populate non-negative FMeshCutTiming");
+		const TArray<TArray<FVector>> Hulls = GetMeshCutSolidConvexHulls(*PipeRem3);
+		bool bHullsValid = Hulls.Num() == GetMeshCutSolidCellCount(*PipeRem3) && !Hulls.IsEmpty();
+		bool bHoleClear = true;
+		for (const auto& Hull : Hulls)
+		{
+			if (Hull.Num() < 4)
+			{
+				bHullsValid = false;
+				break;
+			}
+			FVector MinP = Hull[0], MaxP = Hull[0];
+			for (const FVector& P : Hull)
+			{
+				if (!std::isfinite(P.X) || !std::isfinite(P.Y) || !std::isfinite(P.Z))
+					bHullsValid = false;
+				MinP.X = std::min(MinP.X, P.X); MinP.Y = std::min(MinP.Y, P.Y); MinP.Z = std::min(MinP.Z, P.Z);
+				MaxP.X = std::max(MaxP.X, P.X); MaxP.Y = std::max(MaxP.Y, P.Y); MaxP.Z = std::max(MaxP.Z, P.Z);
+			}
+			// Center of pipe hole (0, 0, 50) must not be strictly inside any single convex hull AABB
+			if (MinP.X < -1.0f && MaxP.X > 1.0f && MinP.Y < -1.0f && MaxP.Y > 1.0f &&
+				MinP.Z < 50.0f && MaxP.Z > 50.0f)
+				bHoleClear = false;
+		}
+		bPassed &= Check(bHullsValid && bHoleClear,
+			"Compound convex hulls of repeatedly cut concave pipe must be valid and keep the internal hole clear");
 	}
 	return bPassed ? 0 : 1;
 }

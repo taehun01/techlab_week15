@@ -50,6 +50,7 @@ public:
 	}
 	void RebuildRenderData();
 	const FMeshCutSolidInitResult& GetOrCreateInitialCutSolid() const;
+	bool HasInitialCutSolidCache() const { return InitialCutSolidCache.IsBuilt(); }
 	const FBox& GetRenderBounds() const { return RenderBounds; }
 	TSharedPtr<const FMeshRenderState> GetRenderState(const std::vector<UMaterial*>& Materials);
 	void RegisterProxy(FPrimitiveSceneProxy* Proxy);

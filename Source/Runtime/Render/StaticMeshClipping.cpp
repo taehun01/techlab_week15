@@ -1,4 +1,5 @@
 #include "EnginePCH.h"
+#include "Core/Windows/WindowsPlatformTime.h"
 #include "Render/StaticMeshClipping.h"
 #include "Serialization/MathSerialization.h"
 
@@ -801,15 +802,23 @@ bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FP
 
 EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FMeshCutSolid& Current,
 	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
-	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection)
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection,
+	FMeshCutTiming* OutTiming)
 {
 	OutMesh = {};
 	OutCutMaterialSlot = INDEX_NONE;
+	if (OutTiming)
+		*OutTiming = {};
 	if (!IsValidCutVolume(Planes, Tolerance))
 		return EMeshSubtractResult::Failed;
 
+	const uint64 CellCutStart = FPlatformTime::GetCycles64();
 	if (!MeshCutSolidIntersectsVolume(Current, Planes, Tolerance))
+	{
+		if (OutTiming)
+			OutTiming->CellCutMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - CellCutStart);
 		return EMeshSubtractResult::Unchanged;
+	}
 
 	auto Remaining = std::make_shared<FMeshCutSolid>(Current);
 
@@ -860,7 +869,9 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FMeshCutSolid& Current,
 				Intersection->Cells.Add(std::move(Remaining->Cells[Index]));
 			Remaining->Cells.RemoveAtSwap(Index);
 		}
+	const uint64 CellCutEnd = FPlatformTime::GetCycles64();
 
+	const uint64 BoundaryStart = CellCutEnd;
 	FMeshCutIntersection Captured;
 	if (Intersection)
 	{
@@ -873,6 +884,12 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FMeshCutSolid& Current,
 	const bool bRemoved = Remaining->Cells.IsEmpty();
 	if (!bRemoved && !BuildMeshCutBoundary(*Remaining, Result, CutSlot))
 		return EMeshSubtractResult::Failed;
+	const uint64 BoundaryEnd = FPlatformTime::GetCycles64();
+	if (OutTiming)
+	{
+		OutTiming->CellCutMs = FPlatformTime::ToMilliseconds64(CellCutEnd - CellCutStart);
+		OutTiming->BoundaryBuildMs = FPlatformTime::ToMilliseconds64(BoundaryEnd - BoundaryStart);
+	}
 	OutMesh = std::move(Result);
 	OutCutMaterialSlot = CutSlot;
 	OutSolid = std::move(Remaining);
@@ -883,23 +900,26 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FMeshCutSolid& Current,
 
 EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
 	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
-	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection)
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection,
+	FMeshCutTiming* OutTiming)
 {
 	OutMesh = {};
 	OutCutMaterialSlot = INDEX_NONE;
+	if (OutTiming)
+		*OutTiming = {};
 	if (!IsValidCutVolume(Planes, Tolerance))
 		return EMeshSubtractResult::Failed;
 
 	if (Current)
 		return SubtractVolumeFromMeshCutSolid(*Current, Planes, Tolerance, OutSolid, OutMesh, OutCutMaterialSlot,
-			OutIntersection);
+			OutIntersection, OutTiming);
 
 	const FMeshCutSolidInitResult Init = CreateMeshCutSolidFromClosedMesh(Source);
 	if (!Init.IsValid())
 		return GetMeshCutSolidInitSubtractResult(Init.Error);
 
 	return SubtractVolumeFromMeshCutSolid(*Init.Solid, Planes, Tolerance, OutSolid, OutMesh, OutCutMaterialSlot,
-		OutIntersection);
+		OutIntersection, OutTiming);
 }
 
 const FMeshCutSolidInitResult& FMeshCutSolidCache::GetOrCreate(const FStaticMeshData& Source)

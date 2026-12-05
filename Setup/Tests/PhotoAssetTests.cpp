@@ -1,4 +1,7 @@
 #include "EnginePCH.h"
+#include "ConcaveMeshFixtures.h"
+#include "Core/SlicingStats.h"
+#include "Core/StatOverlay.h"
 #include "Engine/PhotoCapture.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Render/GeometryGenerator.h"
@@ -400,6 +403,228 @@ int main()
 			Asset.BackdropTexturePath == "Content/PhotoPuzzle/TestWithBg_Backdrop.png" &&
 			Asset.BackdropMesh.Vertices.Num() == 4 && Asset.BackdropMesh.Indices.Num() == 6,
 			"ApplyStandaloneBakeOutputs with bIncludeBackdrop=true must set both PNG paths and build backdrop quad");
+	}
+
+	// 9. Concave through-pipe .kphoto round-trip, hole/material preservation, and re-cut equivalence (#63)
+	{
+		const FStaticMeshData Pipe = ConcaveMeshFixtures::MakeThroughPipeMesh();
+		const FMeshCutSolidInitResult PipeInit = CreateMeshCutSolidFromClosedMesh(Pipe);
+		bPassed &= Check(PipeInit.IsValid() && PipeInit.Solid != nullptr,
+			"MakeThroughPipeMesh must initialize a valid concave FMeshCutSolid");
+
+		const FPlane CutXPos[] = {
+			{{1, 0, 0}, 0.0f}, {{-1, 0, 0}, 150.0f},
+			{{0, 1, 0}, 150.0f}, {{0, -1, 0}, 150.0f},
+			{{0, 0, 1}, 50.0f}, {{0, 0, -1}, 250.0f}
+		};
+		std::shared_ptr<const FMeshCutSolid> RemSolid;
+		FStaticMeshData RemMesh;
+		int32 RemSlot = INDEX_NONE;
+		FMeshCutIntersection PipeCap;
+		bPassed &= Check(PipeInit.IsValid() &&
+			SubtractVolumeFromMeshCutSolid(*PipeInit.Solid, CutXPos, 0.001f, RemSolid, RemMesh, RemSlot, &PipeCap) ==
+			EMeshSubtractResult::Subtracted && PipeCap.Solid != nullptr &&
+			ConcaveMeshFixtures::IsClosed(PipeCap.Mesh, true),
+			"Capturing half of a through-pipe must yield a closed concave intersection piece");
+
+		FPhotoAssetData PipeAsset;
+		PipeAsset.Aspect = 1.5f;
+		PipeAsset.NearClip = 10.0f;
+		PipeAsset.CaptureMaxDepth = 2000.0f;
+		PipeAsset.PhotoToClip = PhotoAsset::BuildDefaultPhotoToClip(PipeAsset.Aspect, PipeAsset.NearClip);
+		PipeAsset.VolumeInPhoto = PhotoAsset::BuildDefaultPhotoVolume(PipeAsset.PhotoToClip, PipeAsset.NearClip, PipeAsset.CaptureMaxDepth);
+		FPhotoPuzzlePiece& Piece = PipeAsset.Pieces.Emplace_GetRef();
+		Piece.BoxInPhoto = FTransform(FRotator(0, 0, 0), FVector(400.0f, 0.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+		Piece.BoxExtent = FVector(100.0f, 100.0f, 100.0f);
+		Piece.Mobility = EComponentMobility::Static;
+		Piece.CapturedSolid = PipeCap.Solid;
+		Piece.CapturedMesh = PipeCap.Mesh;
+		Piece.CutMaterialSlot = PipeCap.CutMaterialSlot;
+
+		const fs::path PipeFile = TempDir / "ConcavePipe.kphoto";
+		FString Err;
+		bPassed &= Check(PhotoAsset::SaveToFile(PipeAsset, PipeFile.string(), &Err),
+			"Saving concave through-pipe .kphoto must succeed");
+		FPhotoAssetData LoadedPipe;
+		bPassed &= Check(PhotoAsset::LoadFromFile(PipeFile.string(), LoadedPipe, &Err) &&
+			LoadedPipe.Pieces.Num() == 1 && LoadedPipe.Pieces[0].CapturedSolid != nullptr,
+			"Reloading concave through-pipe .kphoto must restore FMeshCutSolid");
+
+		if (LoadedPipe.Pieces.Num() == 1 && LoadedPipe.Pieces[0].CapturedSolid)
+		{
+			const FPhotoPuzzlePiece& LP = LoadedPipe.Pieces[0];
+			const double PreVol = ConcaveMeshFixtures::ComputeMeshVolume(PipeCap.Mesh);
+			const double PostVol = ConcaveMeshFixtures::ComputeMeshVolume(LP.CapturedMesh);
+			bPassed &= Check(ConcaveMeshFixtures::IsClosed(LP.CapturedMesh, true) &&
+				LP.CapturedMesh.MaterialSlots.Num() == PipeCap.Mesh.MaterialSlots.Num() &&
+				LP.CapturedMesh.MaterialSlots.Num() >= 3 &&
+				LP.CapturedMesh.MaterialSlots[0].Name == "PipeOuter" &&
+				LP.CapturedMesh.MaterialSlots[1].Name == "PipeInner" &&
+				LP.CutMaterialSlot == PipeCap.CutMaterialSlot &&
+				NearEqual(static_cast<float>(PostVol), static_cast<float>(PreVol), 1.0f),
+				"Reloaded pipe piece must preserve closed surface, material slots, cut slot, and volume");
+
+			const FPlane HoleProbe[] = {
+				{{1, 0, 0}, -5.0f}, {{-1, 0, 0}, 40.0f},
+				{{0, 1, 0}, 40.0f}, {{0, -1, 0}, 40.0f},
+				{{0, 0, 1}, -10.0f}, {{0, 0, -1}, 190.0f}
+			};
+			bPassed &= Check(!MeshCutSolidIntersectsVolume(*LP.CapturedSolid, HoleProbe, 0.001f),
+				"Reloaded pipe piece solid must preserve the through-hole");
+
+			const FPlane OrthogonalYCut[] = {
+				{{1, 0, 0}, 150.0f}, {{-1, 0, 0}, 150.0f},
+				{{0, 1, 0}, 0.0f}, {{0, -1, 0}, 150.0f},
+				{{0, 0, 1}, 50.0f}, {{0, 0, -1}, 250.0f}
+			};
+			std::shared_ptr<const FMeshCutSolid> PreRem, PostRem;
+			FStaticMeshData PreRemMesh, PostRemMesh;
+			int32 PreRemSlot = INDEX_NONE, PostRemSlot = INDEX_NONE;
+			FMeshCutIntersection PreInter, PostInter;
+			const auto PreRes = SubtractVolumeFromMeshCutSolid(*PipeCap.Solid, OrthogonalYCut, 0.001f,
+				PreRem, PreRemMesh, PreRemSlot, &PreInter);
+			const auto PostRes = SubtractVolumeFromMeshCutSolid(*LP.CapturedSolid, OrthogonalYCut, 0.001f,
+				PostRem, PostRemMesh, PostRemSlot, &PostInter);
+			bPassed &= Check(PreRes == EMeshSubtractResult::Subtracted && PostRes == EMeshSubtractResult::Subtracted &&
+				ConcaveMeshFixtures::IsClosed(PostRemMesh, true) &&
+				ConcaveMeshFixtures::IsClosed(PostInter.Mesh, true) &&
+				NearEqual(static_cast<float>(ConcaveMeshFixtures::ComputeMeshVolume(PostRemMesh)),
+					static_cast<float>(ConcaveMeshFixtures::ComputeMeshVolume(PreRemMesh)), 1.0f) &&
+				NearEqual(static_cast<float>(ConcaveMeshFixtures::ComputeMeshVolume(PostInter.Mesh)),
+					static_cast<float>(ConcaveMeshFixtures::ComputeMeshVolume(PreInter.Mesh)), 1.0f) &&
+				!MeshCutSolidIntersectsVolume(*PostRem, HoleProbe, 0.001f),
+				"Re-cutting reloaded concave pipe piece must yield equivalent intersection, remainder, and hole");
+		}
+	}
+
+	// 10. Concave CapturedMesh fallback without Solid (#63)
+	{
+		FPhotoAssetData ConcaveFallback;
+		ConcaveFallback.PhotoToClip = PhotoAsset::BuildDefaultPhotoToClip(1.5f);
+		ConcaveFallback.VolumeInPhoto = PhotoAsset::BuildDefaultPhotoVolume(ConcaveFallback.PhotoToClip, 10.0f, 2000.0f);
+		FPhotoPuzzlePiece& Piece = ConcaveFallback.Pieces.Emplace_GetRef();
+		Piece.CapturedMesh = ConcaveMeshFixtures::MakeThroughPipeMesh();
+
+		TArray<uint8> Bytes;
+		FString Err;
+		bPassed &= Check(PhotoAsset::SaveToBytes(ConcaveFallback, Bytes, &Err),
+			"SaveToBytes with concave CapturedMesh fallback must succeed");
+		FPhotoAssetData Reloaded;
+		bPassed &= Check(PhotoAsset::LoadFromBytes(Bytes, Reloaded, {}, &Err) &&
+			Reloaded.Pieces.Num() == 1 && Reloaded.Pieces[0].CapturedSolid != nullptr,
+			"Loading concave CapturedMesh without Solid must auto-create concave FMeshCutSolid");
+
+		if (Reloaded.Pieces.Num() == 1 && Reloaded.Pieces[0].CapturedSolid)
+		{
+			const FPlane HoleProbe[] = {
+				{{1, 0, 0}, 40.0f}, {{-1, 0, 0}, 40.0f},
+				{{0, 1, 0}, 40.0f}, {{0, -1, 0}, 40.0f},
+				{{0, 0, 1}, -10.0f}, {{0, 0, -1}, 190.0f}
+			};
+			bPassed &= Check(!MeshCutSolidIntersectsVolume(*Reloaded.Pieces[0].CapturedSolid, HoleProbe, 0.001f),
+				"Concave CapturedMesh fallback solid must preserve internal hole");
+		}
+	}
+
+	// 11. Existing .kphoto assets regression (#63)
+	{
+		fs::path PhotoPuzzleDir;
+		for (fs::path Cur = fs::current_path(); !Cur.empty(); Cur = Cur.parent_path())
+		{
+			const fs::path Candidate = Cur / "MyProject" / "Content" / "PhotoPuzzle";
+			if (fs::exists(Candidate) && fs::is_directory(Candidate))
+			{
+				PhotoPuzzleDir = Candidate;
+				break;
+			}
+			if (Cur == Cur.parent_path())
+				break;
+		}
+		bPassed &= Check(!PhotoPuzzleDir.empty(), "Could not locate MyProject/Content/PhotoPuzzle for regression check");
+		if (!PhotoPuzzleDir.empty())
+		{
+			int32 LoadedCount = 0;
+			for (const auto& Entry : fs::recursive_directory_iterator(PhotoPuzzleDir))
+			{
+				if (!Entry.is_regular_file() || Entry.path().extension() != ".kphoto")
+					continue;
+				FPhotoAssetData Existing;
+				FString Err;
+				const bool bOk = PhotoAsset::LoadFromFile(Entry.path().string(), Existing, &Err);
+				bPassed &= Check(bOk, "Existing .kphoto asset must load without regression");
+				for (const FPhotoPuzzlePiece& Piece : Existing.Pieces)
+				{
+					bPassed &= Check(Piece.CapturedSolid != nullptr && !Piece.CapturedMesh.Vertices.IsEmpty() &&
+						!Piece.CapturedMesh.Indices.IsEmpty(),
+						"Every piece in existing .kphoto assets must have valid CapturedSolid and CapturedMesh");
+				}
+				++LoadedCount;
+			}
+			bPassed &= Check(LoadedCount >= 1, "Expected at least one existing .kphoto file in MyProject/Content/PhotoPuzzle");
+		}
+	}
+
+	// 12. stat slicing command & FSlicingStats frame budget / event persistence (#65)
+	{
+		FString StatMsg;
+		bPassed &= Check(!FStatOverlay::IsEnabled(EStatFlags::Slicing),
+			"EStatFlags::Slicing must start disabled");
+		bPassed &= Check(FStatOverlay::ExecCommand("stat slicing", StatMsg) &&
+			FStatOverlay::IsEnabled(EStatFlags::Slicing),
+			"stat slicing command must enable EStatFlags::Slicing");
+		bPassed &= Check(FStatOverlay::ExecCommand("stat slicing", StatMsg) &&
+			!FStatOverlay::IsEnabled(EStatFlags::Slicing),
+			"stat slicing command must toggle EStatFlags::Slicing off");
+
+		FSlicingStats::Reset();
+		FSlicingStats::BeginFrame(); // Frame 1 (capture callback)
+		FSlicingEventRecord Pending;
+		Pending.EventId = FSlicingStats::AllocateEventId();
+		Pending.Kind = ESlicingEventKind::Capture;
+		Pending.CaptureCallbackFrame = {true, FSlicingStats::GetCurrentFrameId(), 0.0, false, false};
+		FSlicingTargetRecord Target;
+		Target.TargetName = "ThroughPipe_Static";
+		Target.Mode = ESlicingTargetMode::FirstDecompose;
+		Target.InputTriangles = 32;
+		Target.CellsBefore = 4;
+		Target.CellsAfter = 6;
+		Target.IntersectionCells = 2;
+		Target.DecomposeMs = 1.25;
+		Target.CellCutMs = 0.40;
+		Target.BoundaryBuildMs = 0.35;
+		Pending.Targets.Add(Target);
+		FSlicingStats::SetPendingCaptureEvent(std::move(Pending));
+		FSlicingStats::EndFrame(18.5); // Exceeds 16.7ms budget
+
+		FSlicingStats::BeginFrame(); // Frame 2 (apply)
+		FSlicingEventRecord Consumed;
+		bPassed &= Check(FSlicingStats::ConsumePendingCaptureEvent(Consumed) &&
+			Consumed.CaptureCallbackFrame.bFrameCompleted &&
+			Consumed.CaptureCallbackFrame.bBudgetExceeded &&
+			NearEqual(static_cast<float>(Consumed.CaptureCallbackFrame.FrameMs), 18.5f, 1e-3f),
+			"Pending capture event must record Frame 1 budget exceeded when Frame 1 finishes");
+		Consumed.ApplyFrame = {true, FSlicingStats::GetCurrentFrameId(), 0.0, false, false};
+		Consumed.Targets[0].BufferPrepMs = 0.25;
+		Consumed.Targets[0].PhysicsCookRegMs = 0.75;
+		Consumed.EventElapsedMs = 21.0;
+		FSlicingStats::RecordEvent(std::move(Consumed));
+		FSlicingStats::EndFrame(12.0); // Within 16.7ms budget
+
+		// Subsequent idle frames must keep last event intact
+		FSlicingStats::BeginFrame();
+		FSlicingStats::EndFrame(8.0);
+
+		const FSlicingEventRecord& Last = FSlicingStats::GetLastEvent();
+		bPassed &= Check(Last.EventId == 1 && Last.Kind == ESlicingEventKind::Capture && Last.bSucceeded &&
+			Last.CaptureCallbackFrame.FrameId == 1 && Last.CaptureCallbackFrame.bBudgetExceeded &&
+			Last.ApplyFrame.FrameId == 2 && !Last.ApplyFrame.bBudgetExceeded &&
+			NearEqual(static_cast<float>(Last.ApplyFrame.FrameMs), 12.0f, 1e-3f) &&
+			NearEqual(static_cast<float>(Last.EventElapsedMs), 21.0f, 1e-3f) &&
+			NearEqual(static_cast<float>(Last.TotalDecomposeMs), 1.25f, 1e-3f) &&
+			NearEqual(static_cast<float>(Last.TotalPhysicsCookRegMs), 0.75f, 1e-3f) &&
+			Last.Targets.Num() == 1 && Last.Targets[0].CellsBefore == 4 && Last.Targets[0].CellsAfter == 6,
+			"FSlicingStats must track capture/apply frame budgets separately from event elapsed time and persist across frames");
+		FSlicingStats::Reset();
 	}
 
 	fs::remove_all(TempDir, Ec);

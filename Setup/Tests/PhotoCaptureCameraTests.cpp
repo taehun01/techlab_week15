@@ -359,6 +359,77 @@ int main()
 			BuildMeshFromMeshCutSolid(*SharedPipeSolid, SharedRebuilt, SharedSlot) &&
 			std::abs(ConcaveMeshFixtures::ComputeMeshVolume(SharedRebuilt) - 6000000.0) < 1.0,
 			"Re-cutting extracted concave piece from another direction must preserve hole and shared initial solid");
+
+		// Multi-target batch atomicity & policy exclusion (#62)
+		{
+			FStaticMeshData OpenMesh;
+			OpenMesh.Vertices.Add({FVector(350, -20, 90), FVector(-1, 0, 0), FVector4(1, 0, 0, 1), FVector2(0, 0), FVector4(1, 1, 1, 1)});
+			OpenMesh.Vertices.Add({FVector(350, 20, 90), FVector(-1, 0, 0), FVector4(1, 0, 0, 1), FVector2(1, 0), FVector4(1, 1, 1, 1)});
+			OpenMesh.Vertices.Add({FVector(350, 0, 130), FVector(-1, 0, 0), FVector4(1, 0, 0, 1), FVector2(0.5f, 1), FVector4(1, 1, 1, 1)});
+			OpenMesh.Indices = {0, 1, 2};
+			OpenMesh.Sections.Add({0, 3, 0});
+			OpenMesh.MaterialSlots.Add({"Open"});
+			OpenMesh.AABB = {FVector(340, -20, 90), FVector(360, 20, 130)};
+
+			PhotoCaptureCameraMath::FPhotoCaptureCandidate BadTarget = Candidate;
+			BadTarget.SourceMesh = &OpenMesh;
+			BadTarget.ExistingSolid = nullptr;
+			BadTarget.InitialSolidResult = nullptr;
+			BadTarget.LocalBounds = OpenMesh.AABB;
+			BadTarget.BoxToWorld = FTransform{};
+			BadTarget.MeshInBox = FTransform{};
+			BadTarget.MeshToWorld = FMatrix::Identity;
+
+			// Case A: non-excluded second target fails -> whole batch aborts and failure reason is reported
+			TArray<PhotoCaptureCameraMath::FPhotoCaptureCandidate> FailingBatch;
+			FailingBatch.Add(Candidate);
+			FailingBatch.Add(BadTarget);
+			TArray<FPhotoPuzzlePiece> StagedPieces;
+			FString BatchError;
+			bool bBatchOk = true;
+			for (const auto& Entry : FailingBatch)
+			{
+				FPhotoPuzzlePiece Extracted;
+				const auto Status = PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+					Entry, Anchor, WorldToAnchor, WorldVol, Extracted, &BatchError);
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Failed)
+				{
+					bBatchOk = false;
+					break;
+				}
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted)
+					StagedPieces.Add(std::move(Extracted));
+			}
+			if (!bBatchOk)
+				StagedPieces.Reset();
+			bPassed &= Check(!bBatchOk && !BatchError.empty() && StagedPieces.IsEmpty(),
+				"Failing second target must abort batch atomically with reason and discard first staged piece");
+
+			// Case B: policy-excluded invalid second target is skipped while first valid target succeeds
+			PhotoCaptureCameraMath::FPhotoCaptureCandidate ExcludedTarget = BadTarget;
+			ExcludedTarget.bCanCapture = false;
+			TArray<PhotoCaptureCameraMath::FPhotoCaptureCandidate> PolicyBatch;
+			PolicyBatch.Add(Candidate);
+			PolicyBatch.Add(ExcludedTarget);
+			TArray<FPhotoPuzzlePiece> PolicyPieces;
+			FString PolicyError;
+			bool bPolicyOk = true;
+			for (const auto& Entry : PolicyBatch)
+			{
+				FPhotoPuzzlePiece Extracted;
+				const auto Status = PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+					Entry, Anchor, WorldToAnchor, WorldVol, Extracted, &PolicyError);
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Failed)
+				{
+					bPolicyOk = false;
+					break;
+				}
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted)
+					PolicyPieces.Add(std::move(Extracted));
+			}
+			bPassed &= Check(bPolicyOk && PolicyPieces.Num() == 1,
+				"Policy-excluded second target must be skipped while first valid target succeeds");
+		}
 	}
 
 	if (!bPassed)

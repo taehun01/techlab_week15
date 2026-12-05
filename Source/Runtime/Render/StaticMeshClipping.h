@@ -90,6 +90,12 @@ struct FMeshCutIntersection
 	int32 CutMaterialSlot = INDEX_NONE;
 };
 
+struct FMeshCutTiming
+{
+	double CellCutMs = 0.0;
+	double BoundaryBuildMs = 0.0;
+};
+
 bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance);
 bool BuildMeshFromMeshCutSolid(const FMeshCutSolid& Solid, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
 std::shared_ptr<const FMeshCutSolid> CreateMeshCutSolidFromClosedConvexMesh(const FStaticMeshData& Source);
@@ -101,8 +107,10 @@ bool SerializeMeshCutSolid(FStructuredArchive::FSlot Slot, std::shared_ptr<const
 // If requested, the intersection is written only on Subtracted or Removed.
 EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FMeshCutSolid& Current,
 	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
-	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr);
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr,
+	FMeshCutTiming* OutTiming = nullptr);
 
 EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source, const FMeshCutSolid* Current,
 	std::span<const FPlane> Planes, float Tolerance, std::shared_ptr<const FMeshCutSolid>& OutSolid,
-	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr);
+	FStaticMeshData& OutMesh, int32& OutCutMaterialSlot, FMeshCutIntersection* OutIntersection = nullptr,
+	FMeshCutTiming* OutTiming = nullptr);
