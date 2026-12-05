@@ -1447,6 +1447,11 @@ APhotoPuzzleCharacter::APhotoPuzzleCharacter()
 	SkeletalMeshComponent->SetCollisionProfileName(FName("NoCollision"));
 	SkeletalMeshComponent->SetHiddenInGame(true);
 
+	// 레퍼런스 프롤로그 체감(천천히 둘러보는 산책 템포)에 맞춘 이동 속도와 몸 반경.
+	// 캡슐 반높이(100)는 그대로 둬서 눈높이 165cm를 유지한다.
+	CapsuleComponent->CapsuleRadius = 35.0f;
+	CharacterMovementComponent->MaxWalkSpeed = 350.0f;
+
 	EyeCamera = CreateDefaultSubobject<UCameraComponent>("EyeCamera");
 	EyeCamera->SetupAttachment(CapsuleComponent);
 	EyeCamera->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
