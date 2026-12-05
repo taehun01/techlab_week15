@@ -88,6 +88,8 @@
                         "InitialFilmCount": -1,
                         "InitialFilterName": "Default",
                         "ScriptPath": "",
+                        "RewindBridgePartPrefix": "Bridge_South_",
+                        "RewindBridgeTriggerPlank": "Bridge_South_P6",
                         "StageTitle": "Prologue: The Hub",
                         "bActorEnableCollision": true,
                         "bStartWithInstantCamera": false
@@ -50748,11 +50750,11 @@
                             "Parent": "",
                             "Properties": {
                                 "BodyInstance": {
-                                    "AngularDamping": 0.0,
+                                    "AngularDamping": 0,
                                     "COMNudge": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
                                     },
                                     "CollisionEnabled": "QueryAndPhysics",
                                     "CollisionProfileName": "BlockAll",
@@ -50771,12 +50773,12 @@
                                         "WorldStatic": "ECR_Block"
                                     },
                                     "InertiaTensorScale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
                                     },
                                     "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 1.0,
+                                    "MassInKgOverride": 1,
                                     "ObjectType": "ECC_WorldStatic",
                                     "PhysMaterialOverride": {},
                                     "PositionSolverIterationCount": 8,
@@ -50787,22 +50789,22 @@
                                     "bSimulatePhysics": true
                                 },
                                 "BoxExtent": {
-                                    "X": 50.0,
-                                    "Y": 50.0,
-                                    "Z": 50.0
+                                    "X": 50,
+                                    "Y": 50,
+                                    "Z": 50
                                 },
                                 "Mobility": "Static",
                                 "ShapeColor": 4286105710,
                                 "Transform": {
                                     "Location": {
-                                        "X": -510.0,
-                                        "Y": 0.0,
-                                        "Z": 15.0
+                                        "X": -510,
+                                        "Y": 0,
+                                        "Z": 15
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
                                     },
                                     "Scale": {
                                         "X": 0.3545454442501068,
@@ -50831,10 +50833,10 @@
                                     "Base": "DefaultMaterial",
                                     "Instance": {
                                         "BaseColor": {
-                                            "W": 1.0,
-                                            "X": 0.7400000095367432,
-                                            "Y": 0.6299999952316284,
-                                            "Z": 0.5299999713897705
+                                            "W": 1,
+                                            "X": 0.57,
+                                            "Y": 0.46,
+                                            "Z": 0.36
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -50845,7 +50847,7 @@
                                         "RenderStyle": "Default",
                                         "SamplerState": "LinearWrap",
                                         "ShadingModel": "DefaultLit",
-                                        "Shininess": 14.0,
+                                        "Shininess": 14,
                                         "SpecularColor": {
                                             "X": 0.05000000074505806,
                                             "Y": 0.05000000074505806,
@@ -50857,8 +50859,8 @@
                                         ],
                                         "TwoSided": false,
                                         "UVScrollSpeed": [
-                                            0.0,
-                                            0.0
+                                            0,
+                                            0
                                         ]
                                     }
                                 }
@@ -50866,11 +50868,11 @@
                             "Parent": "PlatformBox",
                             "Properties": {
                                 "BodyInstance": {
-                                    "AngularDamping": 0.0,
+                                    "AngularDamping": 0,
                                     "COMNudge": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
                                     },
                                     "CollisionEnabled": "NoCollision",
                                     "CollisionProfileName": "NoCollision",
@@ -50889,12 +50891,12 @@
                                         "WorldStatic": "ECR_Ignore"
                                     },
                                     "InertiaTensorScale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
                                     },
                                     "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 1.0,
+                                    "MassInKgOverride": 1,
                                     "ObjectType": "ECC_WorldStatic",
                                     "PhysMaterialOverride": {},
                                     "PositionSolverIterationCount": 8,
@@ -50908,19 +50910,19 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
+                                        "X": 0,
+                                        "Y": -24.4,
+                                        "Z": 0
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 3
                                     },
                                     "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
+                                        "X": 1,
+                                        "Y": 0.46,
+                                        "Z": 1
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -50942,9 +50944,439 @@
                     "ParentComponent": "",
                     "Properties": {
                         "DebugCutHalfExtent": {
-                            "X": 0.0,
-                            "Y": 0.0,
-                            "Z": 0.0
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                        },
+                        "ScriptPath": "",
+                        "bActorEnableCollision": true,
+                        "bDebugShowCavity": false,
+                        "bPhotoCaptureTarget": false
+                    },
+                    "RootComponentName": "PlatformBox"
+                },
+                {
+                    "Class": "APhotoPuzzlePlatform",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
+                            "Parent": "",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0,
+                                    "COMNudge": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": false,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": false
+                                },
+                                "BoxExtent": {
+                                    "X": 50,
+                                    "Y": 50,
+                                    "Z": 50
+                                },
+                                "Mobility": "Static",
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": -507,
+                                        "Y": 44,
+                                        "Z": 11
+                                    },
+                                    "Rotation": {
+                                        "Pitch": -6,
+                                        "Roll": -3,
+                                        "Yaw": 4
+                                    },
+                                    "Scale": {
+                                        "X": 0.3545454442501068,
+                                        "Y": 0.75,
+                                        "Z": 0.14000000059604645
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1,
+                                            "X": 0.54,
+                                            "Y": 0.43,
+                                            "Z": 0.33
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Default",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 14,
+                                        "SpecularColor": {
+                                            "X": 0.05000000074505806,
+                                            "Y": 0.05000000074505806,
+                                            "Z": 0.05000000074505806
+                                        },
+                                        "Textures": [
+                                            "PhotoPuzzle/Wood_GazeboPlanks.png",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0,
+                                            0
+                                        ]
+                                    }
+                                }
+                            ],
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0,
+                                    "COMNudge": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Cube",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bUseTriangleMeshCollision": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "Bridge_South_P6_Split",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "DebugCutHalfExtent": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                        },
+                        "ScriptPath": "",
+                        "bActorEnableCollision": true,
+                        "bDebugShowCavity": false,
+                        "bPhotoCaptureTarget": false
+                    },
+                    "RootComponentName": "PlatformBox"
+                },
+                {
+                    "Class": "APhotoPuzzlePlatform",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "PlatformBox",
+                            "Name": "PlatformBox",
+                            "Parent": "",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0,
+                                    "COMNudge": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
+                                    },
+                                    "CollisionEnabled": "QueryAndPhysics",
+                                    "CollisionProfileName": "BlockAll",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": false,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": false
+                                },
+                                "BoxExtent": {
+                                    "X": 50,
+                                    "Y": 50,
+                                    "Z": 50
+                                },
+                                "Mobility": "Static",
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": -464.54544,
+                                        "Y": 0,
+                                        "Z": 14.338843
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 3.5,
+                                        "Roll": 0,
+                                        "Yaw": -5
+                                    },
+                                    "Scale": {
+                                        "X": 0.3545454442501068,
+                                        "Y": 1.6399999856948853,
+                                        "Z": 0.14000000059604645
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "PlatformMesh",
+                            "Name": "PlatformMesh",
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1,
+                                            "X": 0.59,
+                                            "Y": 0.48,
+                                            "Z": 0.39
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Default",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 14,
+                                        "SpecularColor": {
+                                            "X": 0.05000000074505806,
+                                            "Y": 0.05000000074505806,
+                                            "Z": 0.05000000074505806
+                                        },
+                                        "Textures": [
+                                            "PhotoPuzzle/Wood_GazeboPlanks.png",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0,
+                                            0
+                                        ]
+                                    }
+                                }
+                            ],
+                            "Parent": "PlatformBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0,
+                                    "COMNudge": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "StaticMesh": "Cube",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bUseTriangleMeshCollision": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "Bridge_South_P7",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "DebugCutHalfExtent": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
                         },
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
@@ -102842,6 +103274,105 @@
                             "올라가는 계단이 없어... R 버튼을 길게 눌러 시간을 되감아 보자."
                         ],
                         "EventName": "",
+                        "ScriptPath": "",
+                        "SpeakerName": "제시",
+                        "bActorEnableCollision": true
+                    },
+                    "RootComponentName": "TriggerBox"
+                },
+                {
+                    "Class": "ASubtitleTriggerActor",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "TriggerBox",
+                            "Name": "TriggerBox",
+                            "Parent": "",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0,
+                                    "COMNudge": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": 0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Ignore",
+                                        "Destructible": "ECR_Ignore",
+                                        "GameTraceChannel1": "ECR_Ignore",
+                                        "GameTraceChannel2": "ECR_Ignore",
+                                        "GameTraceChannel3": "ECR_Ignore",
+                                        "GameTraceChannel4": "ECR_Ignore",
+                                        "Pawn": "ECR_Ignore",
+                                        "PhysicsBody": "ECR_Ignore",
+                                        "Vehicle": "ECR_Ignore",
+                                        "Visibility": "ECR_Ignore",
+                                        "WorldDynamic": "ECR_Ignore",
+                                        "WorldStatic": "ECR_Ignore"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1,
+                                        "Y": 1,
+                                        "Z": 1
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1,
+                                    "ObjectType": "ECC_WorldStatic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": false,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "BoxExtent": {
+                                    "X": 150,
+                                    "Y": 150,
+                                    "Z": 150
+                                },
+                                "Mobility": "Static",
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0,
+                                        "Y": 0,
+                                        "Z": -320
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0,
+                                        "Roll": 0,
+                                        "Yaw": 0
+                                    },
+                                    "Scale": {
+                                        "X": 14,
+                                        "Y": 14,
+                                        "Z": 1.7999999523162842
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "Sub_RewindBridgeRestored",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "DialogueLines": [
+                            "다리가 돌아왔어. 이번에는 갈라진 판자를 점프로 넘자."
+                        ],
+                        "EventName": "RewindBridgeRestored",
                         "ScriptPath": "",
                         "SpeakerName": "제시",
                         "bActorEnableCollision": true

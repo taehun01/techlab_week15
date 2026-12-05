@@ -31,6 +31,13 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString InitialFilterName = "Default";
 
+	// 같은 접두사의 발판과 받침을 한 다리로 묶고, 지정한 판자에서 첫 붕괴를 시작한다.
+	UPROPERTY(EditAnywhere)
+	FString RewindBridgePartPrefix;
+
+	UPROPERTY(EditAnywhere)
+	FString RewindBridgeTriggerPlank;
+
 	EMaterialRenderStyle GetInitialFilter() const
 	{
 		if (InitialFilterName == "Grayscale") return EMaterialRenderStyle::Grayscale;

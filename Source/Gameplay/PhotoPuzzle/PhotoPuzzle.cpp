@@ -1633,8 +1633,84 @@ void APhotoPuzzlePlayerController::ApplyStageSettings()
 				bInstantCameraUnlocked = Settings->bStartWithInstantCamera;
 				RemainingFilm = Settings->InitialFilmCount;
 				ActiveCameraFilter = Settings->GetInitialFilter();
+				ConfigureRewindBridge(Settings->RewindBridgePartPrefix, Settings->RewindBridgeTriggerPlank);
 				return;
 			}
+}
+
+void APhotoPuzzlePlayerController::ConfigureRewindBridge(const FString& PartPrefix, const FString& TriggerPlank)
+{
+	if (PartPrefix.empty() || TriggerPlank.empty())
+		return;
+
+	for (ULevel* Level : GetWorld()->GetLevels())
+		for (AActor* Actor : Level->GetActors())
+			if (auto* Platform = Cast<APhotoPuzzlePlatform>(Actor); Platform && Platform->GetName().starts_with(PartPrefix))
+			{
+				auto* Box = &Platform->GetBox();
+				RewindBridgeParts.Add({Box, Box->GetWorldLocation(), Box->GetWorldRotation(), Box->GetCollisionEnabled()});
+				if (Platform->GetName() == TriggerPlank)
+				{
+					RewindBridgeTrigger = Box;
+					RewindBridgeCenter = Box->GetWorldLocation();
+				}
+			}
+}
+
+void APhotoPuzzlePlayerController::TickRewindBridge(const APhotoPuzzleCharacter& Character)
+{
+	if (!bRewindEnabled || IsPortalTransitionActive())
+		return;
+
+	if (RewindBridgeCollapseTime < 0.0f)
+	{
+		const UBoxComponent* Trigger = RewindBridgeTrigger.Get();
+		if (!Trigger || !Character.CapsuleComponent || RewindSamples.Num() < 2 ||
+			!Character.CharacterMovementComponent->IsMovingOnGround())
+			return;
+		const FVector Feet = Character.GetActorLocation() -
+			FVector(0.0f, 0.0f, Character.CapsuleComponent->GetScaledCapsuleHalfHeight());
+		const FVector Offset = Trigger->GetWorldRotation().Quaternion().UnitInverse().RotateVector(Feet - RewindBridgeCenter);
+		const FVector Extent = Trigger->GetScaledBoxExtent();
+		if (std::abs(Offset.X) > Extent.X + 18.0f || std::abs(Offset.Y) > Extent.Y ||
+			Offset.Z < -10.0f || Offset.Z > Extent.Z + 12.0f)
+			return;
+		RewindBridgeCollapseTime = RecordTime;
+	}
+
+	ApplyRewindBridgePose(RecordTime);
+}
+
+void APhotoPuzzlePlayerController::ApplyRewindBridgePose(float Time)
+{
+	if (RewindBridgeCollapseTime < 0.0f)
+		return;
+
+	const bool bCollapsed = Time >= RewindBridgeCollapseTime;
+	for (int32 Index = 0; Index < RewindBridgeParts.Num(); ++Index)
+	{
+		const FRewindBridgePart& Part = RewindBridgeParts[Index];
+		UBoxComponent* Box = Part.Box.Get();
+		if (!Box)
+			continue;
+
+		const float Delay = std::min(0.18f, (Part.Location - RewindBridgeCenter).Size() * 0.00065f);
+		const float Fall = std::clamp((Time - RewindBridgeCollapseTime - Delay) / 0.8f, 0.0f, 1.0f);
+		const float Swing = Index % 2 == 0 ? 1.0f : -1.0f;
+		const float Drop = 425.0f + Part.Location.Z - RewindBridgeCenter.Z;
+		const float Tilt = 4.0f * Fall * (1.0f - Fall);
+		const FVector Location = Part.Location + FVector(12.0f * Fall * Swing, 0.0f, -Drop * Fall * Fall);
+		const FRotator Rotation(Part.Rotation.Pitch + 38.0f * Tilt * Swing,
+			Part.Rotation.Yaw + 12.0f * Fall * Swing, Part.Rotation.Roll + 20.0f * Tilt);
+
+		const ECollisionEnabled Collision = bCollapsed ? ECollisionEnabled::NoCollision : Part.Collision;
+		if (bCollapsed && Box->GetCollisionEnabled() != Collision)
+			Box->SetCollisionEnabled(Collision);
+		if (!bCollapsed || (Location - Box->GetWorldLocation()).SizeSquared() > SMALL_NUMBER)
+			Box->SetWorldLocationAndRotation(Location, Rotation, false);
+		if (!bCollapsed && Box->GetCollisionEnabled() != Collision)
+			Box->SetCollisionEnabled(Collision);
+	}
 }
 
 void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
@@ -3330,9 +3406,13 @@ void APhotoPuzzlePlayerController::RecordRewindSample(APhotoPuzzleCharacter& Cha
 
 	if (RewindSamples.Num() > MaxRewindSamples)
 	{
-		RewindSamples.RemoveAt(0, RewindSamples.Num() - MaxRewindSamples);
+		const int32 Excess = RewindSamples.Num() - MaxRewindSamples;
+		// 튜토리얼을 늦게 시작해도 붕괴 직전으로 돌아갈 기록 한 개는 남겨 둔다.
+		const int32 FirstToDrop = RewindBridgeCollapseTime >= 0.0f &&
+			RewindSamples[0].Time < RewindBridgeCollapseTime && RewindSamples[Excess].Time >= RewindBridgeCollapseTime ? 1 : 0;
+		RewindSamples.RemoveAt(FirstToDrop, Excess);
 		int32 Drop = 0;
-		while (Drop < RewindEvents.Num() && RewindEvents[Drop].Time < RewindSamples[0].Time)
+		while (Drop < RewindEvents.Num() && RewindEvents[Drop].Time < RewindSamples[FirstToDrop].Time)
 			++Drop;
 		if (Drop > 0)
 			DiscardPhotoEvents(Drop);
@@ -3463,6 +3543,12 @@ void APhotoPuzzlePlayerController::TickRewind(APhotoPuzzleCharacter& Character, 
 		RewindTime = std::max(StopLimit, RewindTime - Dt * Speed);
 		bReachedTarget = !bHold && RewindTime <= StopLimit;
 	}
+
+	if (bHold && RewindBridgeCollapseTime >= 0.0f && MinTime < RewindBridgeCollapseTime &&
+		RewindSamples.Num() > 1 && RewindTime < RewindSamples[1].Time &&
+		RewindSamples[1].Time - MinTime > 2.0f)
+		RewindTime = MinTime;
+	ApplyRewindBridgePose(RewindTime);
 
 	TUniquePtr<FRewindSample> ExactSample;
 	while (!RewindEvents.IsEmpty())
@@ -3645,6 +3731,13 @@ void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 	if (!IsRewinding())
 		return;
 
+	if (RewindBridgeCollapseTime >= 0.0f && RewindTime < RewindBridgeCollapseTime)
+	{
+		if (RewindMode == EPhotoRewindMode::Hold)
+			FireSubtitleEvent("RewindBridgeRestored");
+		RewindBridgeCollapseTime = -1.0f;
+	}
+
 	int32 Keep = RewindSamples.Num();
 	while (Keep > 1 && RewindSamples[Keep - 1].Time > RewindTime)
 		--Keep;
@@ -3765,6 +3858,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	if (Character)
 	{
 		RecordRewindSample(*Character, DeltaTime);
+		TickRewindBridge(*Character);
 		UpdateInteractionFocus(*Character);
 		if (HeldState == EHeldObjectState::Item)
 			UpdateHeldItem(*Character, DeltaTime);
@@ -3843,7 +3937,11 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	}
 	const FString CameraHint = bInstantCameraUnlocked ? "     [F] Take photo" : "";
 
-	if (bCapturePending)
+	if (RewindBridgeCollapseTime >= 0.0f)
+	{
+		PhotoPrompt->SetText("[R] 길게 눌러 다리가 무너지기 전으로 되감으세요");
+	}
+	else if (bCapturePending)
 	{
 		PhotoPrompt->SetText("Taking photo...");
 	}

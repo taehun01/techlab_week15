@@ -382,6 +382,9 @@ private:
 	FTransform PlacementAnchor;
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
+	void ConfigureRewindBridge(const FString& PartPrefix, const FString& TriggerPlank);
+	void TickRewindBridge(const APhotoPuzzleCharacter& Character);
+	void ApplyRewindBridgePose(float Time);
 	void DiscardPhotoEvents(int32 Count);
 	void CaptureInteractables(TArray<FRewindInteractableState>& OutStates) const;
 	void SetAllInteractablesRewindSuspended(bool bSuspended);
@@ -463,6 +466,17 @@ private:
 	float RewindTargetTime = 0.0f;
 	float RewindHoldTime = 0.0f;
 	float RewindFadeStrength = 0.0f;
+	struct FRewindBridgePart
+	{
+		TWeakObjectPtr<UBoxComponent> Box;
+		FVector Location;
+		FRotator Rotation;
+		ECollisionEnabled Collision;
+	};
+	TArray<FRewindBridgePart> RewindBridgeParts;
+	TWeakObjectPtr<UBoxComponent> RewindBridgeTrigger;
+	FVector RewindBridgeCenter;
+	float RewindBridgeCollapseTime = -1.0f;
 	double RewindFadeStartedAt = 0.0;
 	float RewindBandPhase = 0.0f;
 	double LastRewindVisualTime = -1.0;
