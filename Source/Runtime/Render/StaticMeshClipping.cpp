@@ -1,6 +1,8 @@
 #include "EnginePCH.h"
 #include "Render/StaticMeshClipping.h"
+#include "Serialization/MathSerialization.h"
 
+#include <cmath>
 #include <limits>
 #include <map>
 #include <tuple>
@@ -761,4 +763,193 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source
 	if (OutIntersection)
 		*OutIntersection = std::move(Captured);
 	return bRemoved ? EMeshSubtractResult::Removed : EMeshSubtractResult::Subtracted;
+}
+
+bool BuildMeshFromMeshCutSolid(const FMeshCutSolid& Solid, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot)
+{
+	OutMesh = {};
+	OutCutMaterialSlot = INDEX_NONE;
+	return BuildMeshCutBoundary(Solid, OutMesh, OutCutMaterialSlot);
+}
+
+std::shared_ptr<const FMeshCutSolid> CreateMeshCutSolidFromClosedConvexMesh(const FStaticMeshData& Source)
+{
+	auto Solid = std::make_shared<FMeshCutSolid>();
+	TArray<FPolygon>& Original = Solid->Cells.Emplace_GetRef();
+	if (!ReadPolygons(Source, Original))
+		return nullptr;
+	Solid->PositionTolerance = GetPositionTolerance(Original);
+	if (!IsConvex(Original, Solid->PositionTolerance))
+		return nullptr;
+	Solid->MaterialLayout.Sections = Source.Sections;
+	Solid->MaterialLayout.MaterialSlots = Source.MaterialSlots;
+	return Solid;
+}
+
+namespace
+{
+bool IsFiniteVec2(const FVector2& V)
+{
+	return std::isfinite(V.X) && std::isfinite(V.Y);
+}
+
+bool IsFiniteVec3(const FVector& V)
+{
+	return std::isfinite(V.X) && std::isfinite(V.Y) && std::isfinite(V.Z);
+}
+
+bool IsFiniteVec4(const FVector4& V)
+{
+	return std::isfinite(V.X) && std::isfinite(V.Y) && std::isfinite(V.Z) && std::isfinite(V.W);
+}
+
+bool IsFiniteVertex(const FVertex& V)
+{
+	return IsFiniteVec3(V.Position) && IsFiniteVec3(V.Normal) && IsFiniteVec4(V.Tangent) &&
+		IsFiniteVec2(V.UV) && IsFiniteVec4(V.Color);
+}
+
+void SerializeCutVertex(FStructuredArchive::FSlot Slot, FVertex& Vertex)
+{
+	FStructuredArchive::FRecord Record = Slot.EnterRecord();
+	Record << SA_VALUE("Position", Vertex.Position);
+	Record << SA_VALUE("Normal", Vertex.Normal);
+	Record << SA_VALUE("Tangent", Vertex.Tangent);
+	Record << SA_VALUE("UV", Vertex.UV);
+	Record << SA_VALUE("Color", Vertex.Color);
+}
+}
+
+bool SerializeMeshCutSolid(FStructuredArchive::FSlot Slot, std::shared_ptr<const FMeshCutSolid>& Solid)
+{
+	FArchive& Ar = Slot.GetUnderlyingArchive();
+	if (Ar.IsSaving() && !Solid)
+		return false;
+
+	FMeshCutSolid Working;
+	if (Ar.IsSaving())
+		Working = *Solid;
+
+	FStructuredArchive::FRecord Root = Slot.EnterRecord();
+	Root << SA_VALUE("PositionTolerance", Working.PositionTolerance);
+	Root << SA_VALUE("NextInterface", Working.NextInterface);
+
+	{
+		FStructuredArchive::FRecord LayoutRec = Root.EnterRecord("MaterialLayout");
+		int32 SectionCount = Working.MaterialLayout.Sections.Num();
+		FStructuredArchive::FArray SectionsArr = LayoutRec.EnterArray("Sections", SectionCount);
+		if (Ar.IsLoading())
+		{
+			if (SectionCount < 0)
+				return false;
+			Working.MaterialLayout.Sections.SetNum(SectionCount);
+		}
+		for (int32 i = 0; i < SectionCount; ++i)
+		{
+			FStaticMeshSection& Sec = Working.MaterialLayout.Sections[i];
+			FStructuredArchive::FRecord SecRec = SectionsArr.EnterElement().EnterRecord();
+			SecRec << SA_VALUE("StartIndex", Sec.StartIndex);
+			SecRec << SA_VALUE("IndexCount", Sec.IndexCount);
+			SecRec << SA_VALUE("MaterialSlotIndex", Sec.MaterialSlotIndex);
+		}
+
+		int32 SlotCount = Working.MaterialLayout.MaterialSlots.Num();
+		FStructuredArchive::FArray SlotsArr = LayoutRec.EnterArray("MaterialSlots", SlotCount);
+		if (Ar.IsLoading())
+		{
+			if (SlotCount < 0)
+				return false;
+			Working.MaterialLayout.MaterialSlots.SetNum(SlotCount);
+		}
+		for (int32 i = 0; i < SlotCount; ++i)
+		{
+			FStaticMaterialSlot& MatSlot = Working.MaterialLayout.MaterialSlots[i];
+			FStructuredArchive::FRecord MatRec = SlotsArr.EnterElement().EnterRecord();
+			MatRec << SA_VALUE("Name", MatSlot.Name);
+			MatRec << SA_VALUE("BaseColor", MatSlot.BaseColor);
+			MatRec << SA_VALUE("DiffuseTexturePath", MatSlot.DiffuseTexturePath);
+			MatRec << SA_VALUE("NormalTexturePath", MatSlot.NormalTexturePath);
+		}
+	}
+
+	{
+		int32 CellCount = Working.Cells.Num();
+		FStructuredArchive::FArray CellsArr = Root.EnterArray("Cells", CellCount);
+		if (Ar.IsLoading())
+		{
+			if (CellCount <= 0)
+				return false;
+			Working.Cells.SetNum(CellCount);
+		}
+		for (int32 CellIdx = 0; CellIdx < CellCount; ++CellIdx)
+		{
+			TArray<FPolygon>& Cell = Working.Cells[CellIdx];
+			int32 FaceCount = Cell.Num();
+			FStructuredArchive::FArray FacesArr = CellsArr.EnterElement().EnterArray(FaceCount);
+			if (Ar.IsLoading())
+			{
+				if (FaceCount < 4)
+					return false;
+				Cell.SetNum(FaceCount);
+			}
+			for (int32 FaceIdx = 0; FaceIdx < FaceCount; ++FaceIdx)
+			{
+				FPolygon& Face = Cell[FaceIdx];
+				FStructuredArchive::FRecord FaceRec = FacesArr.EnterElement().EnterRecord();
+				FaceRec << SA_VALUE("Section", Face.Section);
+				FaceRec << SA_VALUE("Interface", Face.Interface);
+				int32 VertCount = Face.Vertices.Num();
+				FStructuredArchive::FArray VertsArr = FaceRec.EnterArray("Vertices", VertCount);
+				if (Ar.IsLoading())
+				{
+					if (VertCount < 3)
+						return false;
+					Face.Vertices.SetNum(VertCount);
+				}
+				for (int32 VertIdx = 0; VertIdx < VertCount; ++VertIdx)
+					SerializeCutVertex(VertsArr.EnterElement(), Face.Vertices[VertIdx]);
+			}
+		}
+	}
+
+	if (Ar.IsLoading())
+	{
+		if (Ar.IsError() || !std::isfinite(Working.PositionTolerance) || Working.PositionTolerance < 0.0f ||
+			Working.NextInterface < 1 || Working.MaterialLayout.Sections.IsEmpty() ||
+			Working.MaterialLayout.MaterialSlots.IsEmpty())
+		{
+			return false;
+		}
+		for (const FStaticMeshSection& Sec : Working.MaterialLayout.Sections)
+		{
+			if (Sec.IndexCount % 3 != 0 ||
+				Sec.MaterialSlotIndex >= static_cast<uint32>(Working.MaterialLayout.MaterialSlots.Num()))
+			{
+				return false;
+			}
+		}
+		for (const FStaticMaterialSlot& MatSlot : Working.MaterialLayout.MaterialSlots)
+		{
+			if (!IsFiniteVec4(MatSlot.BaseColor))
+				return false;
+		}
+		const int32 MaxSection = Working.MaterialLayout.Sections.Num();
+		for (const TArray<FPolygon>& Cell : Working.Cells)
+		{
+			if (Cell.Num() < 4)
+				return false;
+			for (const FPolygon& Face : Cell)
+			{
+				if (Face.Vertices.Num() < 3 || Face.Section < 0 || Face.Section > MaxSection)
+					return false;
+				for (const FVertex& V : Face.Vertices)
+				{
+					if (!IsFiniteVertex(V))
+						return false;
+				}
+			}
+		}
+		Solid = std::make_shared<FMeshCutSolid>(std::move(Working));
+	}
+	return true;
 }

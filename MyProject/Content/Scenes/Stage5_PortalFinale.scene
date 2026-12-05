@@ -763,21 +763,8 @@
           "Name": "S5_Photo_DoorCut",
           "Properties": {
             "PhotoTitle": "Door Breach Photo",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
-            "CaptureLocation": {
-              "X": 0,
-              "Y": -12000,
-              "Z": 165
-            },
-            "CaptureRotation": {
-              "Pitch": 0,
-              "Yaw": 0,
-              "Roll": 0
-            },
-            "CaptureFOV": 60,
-            "CaptureMaxDepth": 600
+            "PhotoAssetPath": "Content/PhotoPuzzle/Stages/Stage5/DoorCut.kphoto",
+            "bCaptureFromScene": false
           },
           "Components": [
             {
@@ -1961,6 +1948,50 @@
                     "X": 1800,
                     "Y": 0,
                     "Z": 800
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_Stage5_DoorCut",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/Stages/Stage5/DoorCut.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 600,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "NearClip": 10.0,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -12000,
+                    "Z": 165
                   },
                   "Rotation": {
                     "Pitch": 0,
