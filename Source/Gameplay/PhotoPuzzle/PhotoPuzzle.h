@@ -80,6 +80,7 @@ struct FPhotoCapturedActor
 	FString PickupPhotoTitle;
 	FString PickupPhotoAssetPath;
 	TSharedPtr<const FPreCapturedPhoto> PickupPhoto;
+	bool bRepeatContainingPhoto = false;
 };
 
 struct FHeldPhotoSlot
@@ -92,6 +93,7 @@ struct FHeldPhotoSlot
 	FStaticMeshData BackdropMesh;
 	TSharedPtr<UTexture2D> Texture;
 	TSharedPtr<UTexture2D> BackdropTexture;
+	TSharedPtr<const FPreCapturedPhoto> SourceCapture;
 	FString PhotoAssetPath; // .kphoto 에셋에서 온 사진이면 그 경로
 	std::optional<float> RequiredPlacementRoll;
 	float Aspect = 1.5f;

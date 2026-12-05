@@ -167,6 +167,10 @@ public:
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = false;
 
+	// A captured copy of this pickup gives the player the photo that contains it.
+	UPROPERTY(EditAnywhere)
+	bool bRepeatContainingPhoto = false;
+
 	UPROPERTY(EditAnywhere)
 	bool bRequireUprightPlacement = false;
 

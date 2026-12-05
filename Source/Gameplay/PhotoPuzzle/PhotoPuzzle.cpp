@@ -758,15 +758,20 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				if (!Pickup->bPhotoCaptureTarget || Pickup->IsPickedUp() ||
 					!IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
 					continue;
-				if (Pickup->PhotoAssetPath.empty() && !Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())
+				if (!Pickup->bRepeatContainingPhoto && Pickup->PhotoAssetPath.empty() &&
+					!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())
 					continue;
 
 				FPhotoCapturedActor Cap;
 				Cap.Kind = ECapturedActorKind::PhotoPickup;
 				Cap.ActorInPhoto = GetComponentWorldTransform(*Pickup->GetRootComponent()).GetRelativeTransform(Anchor);
 				Cap.PickupPhotoTitle = Pickup->PhotoTitle;
-				Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
-				Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
+				Cap.bRepeatContainingPhoto = Pickup->bRepeatContainingPhoto;
+				if (!Cap.bRepeatContainingPhoto)
+				{
+					Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
+					Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
+				}
 				OutActors.Add(std::move(Cap));
 				if (OutSourceActors)
 					OutSourceActors->Add(Actor);
@@ -831,7 +836,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 	}
 }
 
-AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Cap, const FTransform& Anchor)
+AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Cap, const FTransform& Anchor,
+	const TSharedPtr<const FPreCapturedPhoto>& ContainingPhoto)
 {
 	const FTransform WorldPose = PlaceBox(Cap.ActorInPhoto, Anchor);
 	if (Cap.Kind == ECapturedActorKind::StaticMesh)
@@ -871,12 +877,16 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 	}
 	if (Cap.Kind == ECapturedActorKind::PhotoPickup)
 	{
+		if (Cap.bRepeatContainingPhoto && !ContainingPhoto)
+			return nullptr;
 		auto* Pickup = World.SpawnActor<APhotoPickupActor>(NAME_None, &WorldPose);
 		if (Pickup)
 		{
 			Pickup->PhotoTitle = Cap.PickupPhotoTitle;
 			Pickup->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
-			if (Cap.PickupPhotoAssetPath.empty())
+			if (Cap.bRepeatContainingPhoto)
+				Pickup->SetPreCapturedPhoto(ContainingPhoto);
+			else if (Cap.PickupPhotoAssetPath.empty())
 				Pickup->SetPreCapturedPhoto(Cap.PickupPhoto);
 			else
 				Pickup->SetPhotoAssetPath(Cap.PickupPhotoAssetPath);
@@ -2716,7 +2726,9 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			ClearInteractionFocus();
 			PushPhotoEvent({}, {}, Pickup);
 			Pickup->SetPickedUp(true);
-			AddPhotoToInventory(Data->Slot, true);
+			FHeldPhotoSlot Slot = Data->Slot;
+			Slot.SourceCapture = Data;
+			AddPhotoToInventory(std::move(Slot), true);
 			CaptureStatus = "Picked up " + Pickup->PhotoTitle;
 			KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {} ({} pieces, {} actors, inv={})",
 				Pickup->PhotoTitle, PhotoPieces.Num(), PhotoCapturedActors.Num(), PhotoInventory.Num());
@@ -3415,9 +3427,18 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	int32 SpawnedActorCount = 0;
 	TMap<FString, FString> SpawnedPowerTargetNames;
 	TArray<APhotoPowerPad*> SpawnedPowerPads;
+	TSharedPtr<const FPreCapturedPhoto> ContainingPhoto;
+	if (PhotoInventory.IsValidIndex(ActivePhotoIndex) &&
+		std::any_of(PhotoCapturedActors.begin(), PhotoCapturedActors.end(),
+			[](const FPhotoCapturedActor& Actor) { return Actor.bRepeatContainingPhoto; }))
+	{
+		const FHeldPhotoSlot& Slot = PhotoInventory[ActivePhotoIndex];
+		// Only inventory slots refer back to the source. Captured data never owns itself.
+		ContainingPhoto = Slot.SourceCapture ? Slot.SourceCapture : std::make_shared<FPreCapturedPhoto>(FPreCapturedPhoto{Slot});
+	}
 	for (const FPhotoCapturedActor& Cap : PhotoCapturedActors)
 	{
-		AActor* Cloned = SpawnCapturedActorFromPhoto(World, Cap, PlacementAnchor);
+		AActor* Cloned = SpawnCapturedActorFromPhoto(World, Cap, PlacementAnchor, ContainingPhoto);
 		if (!Cap.SourcePowerTargetName.empty())
 			SpawnedPowerTargetNames.Add(Cap.SourcePowerTargetName, Cloned ? Cloned->GetName() : FString{});
 		if (Cloned)
