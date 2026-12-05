@@ -2,6 +2,7 @@
 #include "Asset/FbxImporter/FbxMeshBake.h"
 #include "Render/GeometryGenerator.h"
 #include "Render/StaticMeshClipping.h"
+#include "ConcaveMeshFixtures.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,152 +12,7 @@
 #include <map>
 #include <tuple>
 
-namespace
-{
-using FPosition = std::tuple<float, float, float>;
-using FEdge = std::pair<FPosition, FPosition>;
-
-FPosition PositionKey(const FVector& P)
-{
-	return {P.X, P.Y, P.Z};
-}
-
-bool IsClosed(const FStaticMeshData& Mesh, bool bAllowSharedEdges = false)
-{
-	std::map<FEdge, std::pair<int, int>> Edges;
-	for (int32 Index = 0; Index < Mesh.Indices.Num(); Index += 3)
-	{
-		const FVector& A = Mesh.Vertices[Mesh.Indices[Index]].Position;
-		const FVector& B = Mesh.Vertices[Mesh.Indices[Index + 1]].Position;
-		const FVector& C = Mesh.Vertices[Mesh.Indices[Index + 2]].Position;
-		if (FVector::Cross(B - A, C - A).SizeSquared() == 0.0f)
-			return false;
-		const FPosition Keys[] = {PositionKey(A), PositionKey(B), PositionKey(C)};
-		for (int Edge = 0; Edge < 3; ++Edge)
-		{
-			const auto& From = Keys[Edge];
-			const auto& To = Keys[(Edge + 1) % 3];
-			const bool bForward = From < To;
-			auto& [Count, Direction] = Edges[std::minmax(From, To)];
-			++Count;
-			Direction += bForward ? 1 : -1;
-		}
-	}
-	return !Edges.empty() && std::all_of(Edges.begin(), Edges.end(), [bAllowSharedEdges](const auto& Item) {
-		return (bAllowSharedEdges || Item.second.first == 2) && Item.second.second == 0;
-	});
-}
-
-double ComputeMeshVolume(const FStaticMeshData& Mesh)
-{
-	double VolumeTimesSix = 0.0;
-	for (int32 Index = 0; Index < Mesh.Indices.Num(); Index += 3)
-	{
-		const FVector& A = Mesh.Vertices[Mesh.Indices[Index]].Position;
-		const FVector& B = Mesh.Vertices[Mesh.Indices[Index + 1]].Position;
-		const FVector& C = Mesh.Vertices[Mesh.Indices[Index + 2]].Position;
-		VolumeTimesSix += static_cast<double>(A.X) * (static_cast<double>(B.Y) * C.Z - static_cast<double>(B.Z) * C.Y) +
-			static_cast<double>(A.Y) * (static_cast<double>(B.Z) * C.X - static_cast<double>(B.X) * C.Z) +
-			static_cast<double>(A.Z) * (static_cast<double>(B.X) * C.Y - static_cast<double>(B.Y) * C.X);
-	}
-	return VolumeTimesSix / 6.0;
-}
-
-void AddTriangleWithSection(FStaticMeshData& Mesh, const FVector& A, const FVector& B, const FVector& C,
-	const FVector2& UVA, const FVector2& UVB, const FVector2& UVC)
-{
-	const FVector Normal = FVector::Cross(B - A, C - A).GetSafeNormal();
-	const uint32 Base = static_cast<uint32>(Mesh.Vertices.Num());
-	auto MakeVert = [&](const FVector& Pos, const FVector2& UV) {
-		FVertex V;
-		V.Position = Pos;
-		V.Normal = Normal;
-		V.UV = UV;
-		V.Color = FVector4(1, 1, 1, 1);
-		return V;
-	};
-	Mesh.Vertices.Add(MakeVert(A, UVA));
-	Mesh.Vertices.Add(MakeVert(B, UVB));
-	Mesh.Vertices.Add(MakeVert(C, UVC));
-	Mesh.Indices.Add(Base);
-	Mesh.Indices.Add(Base + 1);
-	Mesh.Indices.Add(Base + 2);
-}
-
-void AddQuadWithPlanarUV(FStaticMeshData& Mesh, const FVector& A, const FVector& B, const FVector& C, const FVector& D)
-{
-	auto UVOf = [](const FVector& P) {
-		return FVector2(P.X * 0.01f + 0.25f, (P.Y + P.Z) * 0.01f + 0.5f);
-	};
-	AddTriangleWithSection(Mesh, A, B, C, UVOf(A), UVOf(B), UVOf(C));
-	AddTriangleWithSection(Mesh, A, C, D, UVOf(A), UVOf(C), UVOf(D));
-}
-
-FStaticMeshData MakeLWallMesh()
-{
-	FStaticMeshData Mesh;
-	Mesh.MaterialSlots.Add({"WallA"});
-	Mesh.MaterialSlots.Add({"WallB"});
-	const FVector2 Profile[6] = {{0, 0}, {200, 0}, {200, 100}, {100, 100}, {100, 200}, {0, 200}};
-	auto UVOf = [](const FVector& P) {
-		return FVector2(P.X * 0.01f + 0.25f, (P.Y + P.Z) * 0.01f + 0.5f);
-	};
-
-	// Section 0: bottom + first 3 side faces
-	auto PBot = [&](int i) { return FVector(Profile[i].X, Profile[i].Y, 0.0f); };
-	auto PTop = [&](int i) { return FVector(Profile[i].X, Profile[i].Y, 100.0f); };
-	AddTriangleWithSection(Mesh, PBot(0), PBot(2), PBot(1), UVOf(PBot(0)), UVOf(PBot(2)), UVOf(PBot(1)));
-	AddTriangleWithSection(Mesh, PBot(0), PBot(3), PBot(2), UVOf(PBot(0)), UVOf(PBot(3)), UVOf(PBot(2)));
-	AddTriangleWithSection(Mesh, PBot(0), PBot(4), PBot(3), UVOf(PBot(0)), UVOf(PBot(4)), UVOf(PBot(3)));
-	AddTriangleWithSection(Mesh, PBot(0), PBot(5), PBot(4), UVOf(PBot(0)), UVOf(PBot(5)), UVOf(PBot(4)));
-	for (int i = 0; i < 3; ++i)
-		AddQuadWithPlanarUV(Mesh, PBot(i), PBot((i + 1) % 6), PTop((i + 1) % 6), PTop(i));
-	const uint32 Section0Count = static_cast<uint32>(Mesh.Indices.Num());
-	Mesh.Sections.Add({0, Section0Count, 0});
-
-	// Section 1: top + remaining 3 side faces
-	AddTriangleWithSection(Mesh, PTop(0), PTop(1), PTop(2), UVOf(PTop(0)), UVOf(PTop(1)), UVOf(PTop(2)));
-	AddTriangleWithSection(Mesh, PTop(0), PTop(2), PTop(3), UVOf(PTop(0)), UVOf(PTop(2)), UVOf(PTop(3)));
-	AddTriangleWithSection(Mesh, PTop(0), PTop(3), PTop(4), UVOf(PTop(0)), UVOf(PTop(3)), UVOf(PTop(4)));
-	AddTriangleWithSection(Mesh, PTop(0), PTop(4), PTop(5), UVOf(PTop(0)), UVOf(PTop(4)), UVOf(PTop(5)));
-	for (int i = 3; i < 6; ++i)
-		AddQuadWithPlanarUV(Mesh, PBot(i), PBot((i + 1) % 6), PTop((i + 1) % 6), PTop(i));
-	Mesh.Sections.Add({Section0Count, static_cast<uint32>(Mesh.Indices.Num()) - Section0Count, 1});
-	Mesh.AABB = {FVector(0, 0, 0), FVector(200, 200, 100)};
-	return Mesh;
-}
-
-FStaticMeshData MakeThroughPipeMesh()
-{
-	FStaticMeshData Mesh;
-	Mesh.MaterialSlots.Add({"PipeOuter"});
-	Mesh.MaterialSlots.Add({"PipeInner"});
-	const FVector2 Outer[4] = {{-100, -100}, {100, -100}, {100, 100}, {-100, 100}};
-	const FVector2 Inner[4] = {{-50, -50}, {50, -50}, {50, 50}, {-50, 50}};
-	auto OB = [&](int i) { return FVector(Outer[i].X, Outer[i].Y, 0.0f); };
-	auto OT = [&](int i) { return FVector(Outer[i].X, Outer[i].Y, 200.0f); };
-	auto IB = [&](int i) { return FVector(Inner[i].X, Inner[i].Y, 0.0f); };
-	auto IT = [&](int i) { return FVector(Inner[i].X, Inner[i].Y, 200.0f); };
-
-	for (int i = 0; i < 4; ++i)
-	{
-		const int n = (i + 1) % 4;
-		AddQuadWithPlanarUV(Mesh, OB(i), IB(i), IB(n), OB(n));
-		AddQuadWithPlanarUV(Mesh, OT(i), OT(n), IT(n), IT(i));
-		AddQuadWithPlanarUV(Mesh, OB(i), OB(n), OT(n), OT(i));
-	}
-	const uint32 Section0Count = static_cast<uint32>(Mesh.Indices.Num());
-	Mesh.Sections.Add({0, Section0Count, 0});
-	for (int i = 0; i < 4; ++i)
-	{
-		const int n = (i + 1) % 4;
-		AddQuadWithPlanarUV(Mesh, IB(n), IB(i), IT(i), IT(n));
-	}
-	Mesh.Sections.Add({Section0Count, static_cast<uint32>(Mesh.Indices.Num()) - Section0Count, 1});
-	Mesh.AABB = {FVector(-100, -100, 0), FVector(100, 100, 200)};
-	return Mesh;
-}
-}
+using namespace ConcaveMeshFixtures;
 
 int main()
 {
@@ -697,6 +553,88 @@ int main()
 					"Imported open/non-manifold asset must report explicit initialization error");
 			}
 		}
+	}
+
+	// Slice 4: initial solids shared by every instance of one source geometry
+	{
+		const FStaticMeshData LWall = MakeLWallMesh();
+		FMeshCutSolidCache Cache;
+		bPassed &= Check(!Cache.IsBuilt(), "A new cache must not build before first use");
+		const std::shared_ptr<const FMeshCutSolid> Shared = Cache.GetOrCreate(LWall).Solid;
+		bPassed &= Check(Cache.IsBuilt() && Shared && Cache.GetOrCreate(LWall).Solid == Shared,
+			"Repeated lookups must return the same immutable initial solid");
+
+		const FPlane CrossCut[] = {{{1, 0, 0}, -50}, {{-1, 0, 0}, 150}, {{0, 1, 0}, -20},
+			{{0, -1, 0}, 150}, {{0, 0, 1}, 10}, {{0, 0, -1}, 110}};
+		std::shared_ptr<const FMeshCutSolid> FirstInstance;
+		FStaticMeshData FirstMesh;
+		int32 FirstSlot = INDEX_NONE;
+		FStaticMeshData SharedMesh;
+		int32 SharedSlot = INDEX_NONE;
+		bPassed &= Check(Shared && SubtractVolumeFromMeshCutSolid(*Shared, CrossCut, 0.001f, FirstInstance, FirstMesh,
+			FirstSlot) == EMeshSubtractResult::Subtracted && FirstInstance != Shared &&
+			MeshCutSolidIntersectsVolume(*Cache.GetOrCreate(LWall).Solid, CrossCut, 0.001f) &&
+			BuildMeshFromMeshCutSolid(*Shared, SharedMesh, SharedSlot) &&
+			std::abs(ComputeMeshVolume(SharedMesh) - 3000000.0) < 1.0,
+			"Cutting one instance must leave the shared initial solid intact for other instances");
+
+		Cache.Invalidate();
+		bPassed &= Check(!Cache.IsBuilt(), "Invalidation must drop the cached solid");
+		const FMeshCutSolidInitResult& Updated = Cache.GetOrCreate(MakeThroughPipeMesh());
+		FStaticMeshData UpdatedMesh;
+		int32 UpdatedSlot = INDEX_NONE;
+		bPassed &= Check(Updated.IsValid() && Updated.Solid != Shared &&
+			BuildMeshFromMeshCutSolid(*Updated.Solid, UpdatedMesh, UpdatedSlot) &&
+			std::abs(ComputeMeshVolume(UpdatedMesh) - 6000000.0) < 1.0,
+			"After invalidation the cache must rebuild from the updated geometry");
+
+		Cache.Invalidate();
+		const FStaticMeshData Empty{};
+		const FMeshCutSolidInitResult& Failure = Cache.GetOrCreate(Empty);
+		bPassed &= Check(!Failure.IsValid() && Failure.Error == EMeshCutSolidInitError::InvalidMeshData &&
+			Cache.IsBuilt() && !Cache.GetOrCreate(Empty).IsValid(),
+			"Initialization failures must be cached with their reason until invalidated");
+
+		// Repeat orthogonal cutting on both captured piece and remainder while preserving hole and sibling instance
+		FMeshCutSolidCache PipeCache;
+		const FStaticMeshData Pipe = MakeThroughPipeMesh();
+		const std::shared_ptr<const FMeshCutSolid> PipeShared = PipeCache.GetOrCreate(Pipe).Solid;
+		const FPlane FirstCut{{1, 0, 0}, 0};
+		std::shared_ptr<const FMeshCutSolid> PipeRem1;
+		FStaticMeshData PipeRemMesh1;
+		int32 PipeSlot1 = INDEX_NONE;
+		FMeshCutIntersection PipeCap1;
+		bPassed &= Check(PipeShared && SubtractVolumeFromMeshCutSolid(*PipeShared, {&FirstCut, 1}, 0.001f, PipeRem1,
+			PipeRemMesh1, PipeSlot1, &PipeCap1) == EMeshSubtractResult::Subtracted &&
+			PipeCap1.Solid && IsClosed(PipeRemMesh1, true) && IsClosed(PipeCap1.Mesh, true) &&
+			std::abs(ComputeMeshVolume(PipeRemMesh1) - 3000000.0) < 1.0 &&
+			std::abs(ComputeMeshVolume(PipeCap1.Mesh) - 3000000.0) < 1.0,
+			"First cut on cached pipe solid must split piece and remainder cleanly");
+
+		const FPlane SecondOrthogonalCut{{0, 1, 0}, 0};
+		std::shared_ptr<const FMeshCutSolid> PipeRem2;
+		FStaticMeshData PipeRemMesh2;
+		int32 PipeSlot2 = INDEX_NONE;
+		std::shared_ptr<const FMeshCutSolid> PieceRem2;
+		FStaticMeshData PieceRemMesh2;
+		int32 PieceSlot2 = INDEX_NONE;
+		const FPlane InsideHole[] = {{{1, 0, 0}, 40}, {{-1, 0, 0}, 40}, {{0, 1, 0}, 40},
+			{{0, -1, 0}, 40}, {{0, 0, 1}, -10}, {{0, 0, -1}, 190}};
+		FStaticMeshData UntouchedPipeMesh;
+		int32 UntouchedPipeSlot = INDEX_NONE;
+		bPassed &= Check(SubtractVolumeFromMeshCutSolid(*PipeRem1, {&SecondOrthogonalCut, 1}, 0.001f, PipeRem2,
+			PipeRemMesh2, PipeSlot2) == EMeshSubtractResult::Subtracted &&
+			SubtractVolumeFromMeshCutSolid(*PipeCap1.Solid, {&SecondOrthogonalCut, 1}, 0.001f, PieceRem2,
+			PieceRemMesh2, PieceSlot2) == EMeshSubtractResult::Subtracted &&
+			IsClosed(PipeRemMesh2, true) && IsClosed(PieceRemMesh2, true) &&
+			std::abs(ComputeMeshVolume(PipeRemMesh2) - 1500000.0) < 1.0 &&
+			std::abs(ComputeMeshVolume(PieceRemMesh2) - 1500000.0) < 1.0 &&
+			!MeshCutSolidIntersectsVolume(*PipeRem2, InsideHole, 0.001f) &&
+			!MeshCutSolidIntersectsVolume(*PieceRem2, InsideHole, 0.001f) &&
+			PipeCache.GetOrCreate(Pipe).Solid == PipeShared &&
+			BuildMeshFromMeshCutSolid(*PipeShared, UntouchedPipeMesh, UntouchedPipeSlot) &&
+			std::abs(ComputeMeshVolume(UntouchedPipeMesh) - 6000000.0) < 1.0,
+			"Orthogonal re-cutting of remainder and piece must preserve previous hole and untouched sibling instance");
 	}
 	return bPassed ? 0 : 1;
 }

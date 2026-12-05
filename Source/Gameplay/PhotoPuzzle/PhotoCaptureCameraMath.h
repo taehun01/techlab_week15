@@ -17,6 +17,7 @@
 
 class UMaterial;
 struct FMeshCutSolid;
+struct FMeshCutSolidInitResult;
 
 namespace PhotoCaptureCameraMath
 {
@@ -30,6 +31,7 @@ namespace PhotoCaptureCameraMath
 	{
 		const FStaticMeshData* SourceMesh = nullptr;
 		const FMeshCutSolid* ExistingSolid = nullptr;
+		const FMeshCutSolidInitResult* InitialSolidResult = nullptr;
 		FBox LocalBounds{};
 		FMatrix MeshToWorld = FMatrix::Identity;
 		FTransform BoxToWorld{};

@@ -399,6 +399,8 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 			PhotoCaptureCameraMath::FPhotoCaptureCandidate Candidate;
 			Candidate.SourceMesh = &Source->GetMeshData();
 			Candidate.ExistingSolid = Platform->GetPhotoCutSolid();
+			if (!Candidate.ExistingSolid)
+				Candidate.InitialSolidResult = &Source->GetOrCreateInitialCutSolid();
 			Candidate.LocalBounds = Mesh.CalcLocalBounds();
 			Candidate.MeshToWorld = Mesh.GetWorldMatrix();
 			Candidate.BoxToWorld = FTransform(Box.GetWorldRotation(), Box.GetWorldLocation(), Box.GetWorldScale3D());

@@ -896,12 +896,33 @@ EMeshSubtractResult SubtractVolumeFromMeshCutSolid(const FStaticMeshData& Source
 
 	const FMeshCutSolidInitResult Init = CreateMeshCutSolidFromClosedMesh(Source);
 	if (!Init.IsValid())
-		return Init.Error == EMeshCutSolidInitError::DecompositionFailed
-			? EMeshSubtractResult::Failed
-			: EMeshSubtractResult::UnsupportedMesh;
+		return GetMeshCutSolidInitSubtractResult(Init.Error);
 
 	return SubtractVolumeFromMeshCutSolid(*Init.Solid, Planes, Tolerance, OutSolid, OutMesh, OutCutMaterialSlot,
 		OutIntersection);
+}
+
+const FMeshCutSolidInitResult& FMeshCutSolidCache::GetOrCreate(const FStaticMeshData& Source)
+{
+	if (!bBuilt)
+	{
+		Result = CreateMeshCutSolidFromClosedMesh(Source);
+		bBuilt = true;
+	}
+	return Result;
+}
+
+void FMeshCutSolidCache::Invalidate()
+{
+	Result = {};
+	bBuilt = false;
+}
+
+EMeshSubtractResult GetMeshCutSolidInitSubtractResult(EMeshCutSolidInitError Error)
+{
+	return Error == EMeshCutSolidInitError::DecompositionFailed
+		? EMeshSubtractResult::Failed
+		: EMeshSubtractResult::UnsupportedMesh;
 }
 
 bool BuildMeshFromMeshCutSolid(const FMeshCutSolid& Solid, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot)

@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "Render/GeometryGenerator.h"
 #include "Render/StaticMeshClipping.h"
+#include "ConcaveMeshFixtures.h"
 
 #include <cmath>
 #include <filesystem>
@@ -273,6 +274,91 @@ int main()
 			"Baked camera photo asset must round-trip cleanly through PhotoAsset::SaveToFile/LoadFromFile");
 
 		fs::remove_all(TempDir, Ec);
+	}
+
+	// 7. Concave mesh non-destructive extraction with separate MeshInBox local transform & repeat orthogonal cut
+	{
+		const FVector CamLoc(0.0f, 0.0f, 100.0f);
+		const FRotator CamRot(0.0f, 0.0f, 0.0f);
+		const float Aspect = 1.5f;
+		const float NearClip = 10.0f;
+		const float MaxDepth = 800.0f;
+		const float VFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+		const FMinimalViewInfo POV = PhotoCaptureCameraMath::BuildCaptureView(
+			CamLoc, CamRot, Aspect, NearClip, 100000.0f, VFov);
+		const FFrustumPlanes WorldVol = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, MaxDepth);
+		const FTransform Anchor(CamRot.Quaternion(), CamLoc);
+		const FMatrix WorldToAnchor = Anchor.GetLocalMatrix().Inverse();
+
+		const FStaticMeshData Pipe = ConcaveMeshFixtures::MakeThroughPipeMesh();
+		FMeshCutSolidCache PipeCache;
+		const std::shared_ptr<const FMeshCutSolid> SharedPipeSolid = PipeCache.GetOrCreate(Pipe).Solid;
+
+		FBodyInstance StaticBody;
+		StaticBody.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+		StaticBody.bSimulatePhysics = false;
+
+		PhotoCaptureCameraMath::FPhotoCaptureCandidate Candidate;
+		Candidate.SourceMesh = &Pipe;
+		Candidate.ExistingSolid = SharedPipeSolid.get();
+		Candidate.LocalBounds = Pipe.AABB;
+		Candidate.BoxToWorld = FTransform(FQuat::Identity(), FVector(350.0f, 40.0f, 100.0f), FVector(1.0f, 1.0f, 1.0f));
+		Candidate.MeshInBox = FTransform(FRotator(0.0f, 90.0f, 0.0f), FVector(10.0f, 0.0f, -100.0f), FVector(1.0f, 1.0f, 1.0f));
+		Candidate.MeshToWorld = Candidate.MeshInBox.GetLocalMatrix() * Candidate.BoxToWorld.GetLocalMatrix();
+		Candidate.BoxExtent = FVector(100.0f, 100.0f, 100.0f);
+		Candidate.Mobility = EComponentMobility::Static;
+		Candidate.Body = &StaticBody;
+		Candidate.bBodyValid = true;
+		Candidate.bSimulatePhysics = false;
+		Candidate.bPhotoCaptureTarget = true;
+		Candidate.bCanCapture = true;
+		Candidate.bShownInGame = true;
+
+		FPhotoPuzzlePiece Piece;
+		FString Err;
+		bPassed &= Check(SharedPipeSolid != nullptr &&
+			PhotoCaptureCameraMath::ExtractPieceNonDestructive(Candidate, Anchor, WorldToAnchor, WorldVol, Piece, &Err) ==
+			PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted,
+			"Concave through-pipe candidate with local MeshInBox offset must extract cleanly");
+		bPassed &= Check(Piece.CapturedSolid != nullptr && Piece.CapturedSolid != SharedPipeSolid &&
+			ConcaveMeshFixtures::IsClosed(Piece.CapturedMesh, true) &&
+			Piece.Mobility == EComponentMobility::Static &&
+			Piece.PhysicsSettings != nullptr && !Piece.PhysicsSettings->bSimulatePhysics &&
+			VecNearEqual(Piece.MeshInBox.Location, FVector(10.0f, 0.0f, -100.0f)) &&
+			VecNearEqual(Piece.BoxInPhoto.Location, FVector(350.0f, 40.0f, 0.0f)),
+			"Extracted concave piece must separate MeshInBox local transform from actor BoxToWorld and physics state");
+
+		// Cached initial solid failure must short-circuit extraction with the cached error
+		{
+			FMeshCutSolidCache BadCache;
+			const FStaticMeshData EmptyMesh{};
+			auto BadCandidate = Candidate;
+			BadCandidate.SourceMesh = &EmptyMesh;
+			BadCandidate.ExistingSolid = nullptr;
+			BadCandidate.InitialSolidResult = &BadCache.GetOrCreate(EmptyMesh);
+			FPhotoPuzzlePiece BadPiece;
+			FString BadErr;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				BadCandidate, Anchor, WorldToAnchor, WorldVol, BadPiece, &BadErr) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Failed && !BadErr.empty(),
+				"Cached initial solid failure must be honored without re-decomposing");
+		}
+
+		const FPlane OrthogonalZCut{{0, 0, 1}, -100.0f};
+		std::shared_ptr<const FMeshCutSolid> RecutPieceSolid;
+		FStaticMeshData RecutPieceMesh;
+		int32 RecutSlot = INDEX_NONE;
+		const FPlane InsideHole[] = {{{1, 0, 0}, 40}, {{-1, 0, 0}, 40}, {{0, 1, 0}, 40},
+			{{0, -1, 0}, 40}, {{0, 0, 1}, -10}, {{0, 0, -1}, 90}};
+		FStaticMeshData SharedRebuilt;
+		int32 SharedSlot = INDEX_NONE;
+		bPassed &= Check(SubtractVolumeFromMeshCutSolid(*Piece.CapturedSolid, {&OrthogonalZCut, 1}, 0.001f,
+			RecutPieceSolid, RecutPieceMesh, RecutSlot) == EMeshSubtractResult::Subtracted &&
+			ConcaveMeshFixtures::IsClosed(RecutPieceMesh, true) &&
+			!MeshCutSolidIntersectsVolume(*RecutPieceSolid, InsideHole, 0.001f) &&
+			BuildMeshFromMeshCutSolid(*SharedPipeSolid, SharedRebuilt, SharedSlot) &&
+			std::abs(ConcaveMeshFixtures::ComputeMeshVolume(SharedRebuilt) - 6000000.0) < 1.0,
+			"Re-cutting extracted concave piece from another direction must preserve hole and shared initial solid");
 	}
 
 	if (!bPassed)

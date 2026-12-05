@@ -221,6 +221,21 @@ EMeshSubtractResult CutPortalSurface(const UStaticMeshComponent& Source, const F
 		Local.Planes, CaptureClipTolerance, Result);
 }
 
+const FMeshCutSolid* ResolveCurrentCutSolid(const UStaticMesh& Source, const FMeshCutSolid* ExistingSolid,
+	EMeshSubtractResult* OutErrorStatus = nullptr)
+{
+	if (ExistingSolid)
+		return ExistingSolid;
+	const FMeshCutSolidInitResult& Init = Source.GetOrCreateInitialCutSolid();
+	if (!Init.IsValid())
+	{
+		if (OutErrorStatus)
+			*OutErrorStatus = GetMeshCutSolidInitSubtractResult(Init.Error);
+		return nullptr;
+	}
+	return Init.Solid.get();
+}
+
 struct FPreparedPhotoChange
 {
 	APhotoPuzzlePlatform* Target = nullptr;
@@ -247,12 +262,19 @@ public:
 	bool PrepareCut(APhotoPuzzlePlatform& Target, const FFrustumPlanes& WorldVolume)
 	{
 		const UStaticMeshComponent& Source = Target.GetMesh();
+		const UStaticMesh* StaticMesh = Source.GetStaticMesh();
+		if (!StaticMesh)
+			return true;
+		EMeshSubtractResult InitStatus = EMeshSubtractResult::UnsupportedMesh;
+		const FMeshCutSolid* CurrentSolid = ResolveCurrentCutSolid(*StaticMesh, Target.GetPhotoCutSolid(), &InitStatus);
+		if (!CurrentSolid)
+			return InitStatus == EMeshSubtractResult::UnsupportedMesh;
 		const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
 		FStaticMeshData Result;
 		int32 CutSlot = INDEX_NONE;
 		std::shared_ptr<const FMeshCutSolid> Solid;
-		const auto Status = SubtractVolumeFromMeshCutSolid(Source.GetStaticMesh()->GetMeshData(),
-			Target.GetPhotoCutSolid(), Local.Planes, CaptureClipTolerance, Solid, Result, CutSlot);
+		const auto Status = SubtractVolumeFromMeshCutSolid(*CurrentSolid, Local.Planes, CaptureClipTolerance, Solid,
+			Result, CutSlot);
 		if (Status == EMeshSubtractResult::Unchanged || Status == EMeshSubtractResult::UnsupportedMesh)
 			return true;
 		if (Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed)
@@ -525,14 +547,17 @@ bool APhotoPickupActor::CaptureFromWorld()
 			if (ClassifyBoxInFrustum(Mesh.CalcLocalBounds().GetWorldAABB(MeshToWorld), Volume, PlaneMask) == EFrustumTest::Outside)
 				continue;
 
+			const FMeshCutSolid* CurrentSolid = ResolveCurrentCutSolid(*Source, Platform->GetPhotoCutSolid());
+			if (!CurrentSolid)
+				continue;
+
 			const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
 			std::shared_ptr<const FMeshCutSolid> UnusedRemainingSolid;
 			FStaticMeshData UnusedRemainingMesh;
 			int32 UnusedCutSlot = INDEX_NONE;
 			FMeshCutIntersection Intersection;
-			const auto Status = SubtractVolumeFromMeshCutSolid(Source->GetMeshData(), Platform->GetPhotoCutSolid(),
-				Local.Planes, CaptureClipTolerance, UnusedRemainingSolid, UnusedRemainingMesh,
-				UnusedCutSlot, &Intersection);
+			const auto Status = SubtractVolumeFromMeshCutSolid(*CurrentSolid, Local.Planes, CaptureClipTolerance,
+				UnusedRemainingSolid, UnusedRemainingMesh, UnusedCutSlot, &Intersection);
 			if (Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed)
 				continue;
 
@@ -1578,13 +1603,19 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 				continue;
 			}
 
+			const FMeshCutSolid* CurrentSolid = ResolveCurrentCutSolid(*Source, Platform->GetPhotoCutSolid());
+			if (!CurrentSolid)
+			{
+				CaptureStatus = "Capture failed - unsupported geometry";
+				return;
+			}
+
 			const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
 
 			FPendingCapture::FTarget Target;
 			FMeshCutIntersection Intersection;
-			const auto Result = SubtractVolumeFromMeshCutSolid(Source->GetMeshData(), Platform->GetPhotoCutSolid(),
-				Local.Planes, CaptureClipTolerance, Target.RemainingSolid, Target.RemainingMesh,
-				Target.CutMaterialSlot, &Intersection);
+			const auto Result = SubtractVolumeFromMeshCutSolid(*CurrentSolid, Local.Planes, CaptureClipTolerance,
+				Target.RemainingSolid, Target.RemainingMesh, Target.CutMaterialSlot, &Intersection);
 			if (Result == EMeshSubtractResult::Unchanged)
 				continue;
 			if (Result != EMeshSubtractResult::Subtracted && Result != EMeshSubtractResult::Removed)
@@ -3085,17 +3116,18 @@ bool APhotoPuzzlePlatform::IntersectsPhotoVolume(const FFrustumPlanes& WorldVolu
 	if (PhotoCutSolid && !PhotoResultComponent)
 		return false;
 	const UStaticMeshComponent& Source = GetMesh();
-	if (!Source.GetStaticMesh() || (!Source.IsShown(true) && !Box->IsQueryCollisionEnabled()))
+	const UStaticMesh* StaticMesh = Source.GetStaticMesh();
+	if (!StaticMesh || (!Source.IsShown(true) && !Box->IsQueryCollisionEnabled()))
 		return false;
 
 	if (!VolumeMayIntersectBounds(WorldVolume, Source))
 		return false;
 
+	const FMeshCutSolid* CurrentSolid = ResolveCurrentCutSolid(*StaticMesh, PhotoCutSolid.get());
+	if (!CurrentSolid)
+		return false;
 	const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
-	if (PhotoCutSolid)
-		return MeshCutSolidIntersectsVolume(*PhotoCutSolid, Local.Planes, CaptureClipTolerance);
-	return TestClosedConvexMeshVolume(Source.GetStaticMesh()->GetMeshData(), Local.Planes, CaptureClipTolerance) !=
-		EMeshClipResult::Empty;
+	return MeshCutSolidIntersectsVolume(*CurrentSolid, Local.Planes, CaptureClipTolerance);
 }
 
 UStaticMeshComponent* APhotoPuzzlePlatform::StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform,

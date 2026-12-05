@@ -44,10 +44,16 @@ size_t UStaticMesh::FMaterialSlotsHash::operator()(const std::vector<UMaterial*>
 
 void UStaticMesh::RebuildRenderData()
 {
+	InitialCutSolidCache.Invalidate();
 	RenderBounds = MeshData.AABB;
 	RenderStates.clear();
 	for (FPrimitiveSceneProxy* Proxy : RenderProxies)
 		Proxy->OnMeshRenderDataChanged();
+}
+
+const FMeshCutSolidInitResult& UStaticMesh::GetOrCreateInitialCutSolid() const
+{
+	return InitialCutSolidCache.GetOrCreate(MeshData);
 }
 
 TSharedPtr<const FMeshRenderState> UStaticMesh::GetRenderState(const std::vector<UMaterial*>& Materials)

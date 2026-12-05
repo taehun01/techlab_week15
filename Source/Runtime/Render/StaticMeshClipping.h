@@ -63,6 +63,23 @@ struct FMeshCutSolidInitResult
 	bool IsValid() const { return Solid != nullptr && Error == EMeshCutSolidInitError::None; }
 };
 
+// Builds the initial solid of one source geometry on first use and shares it with every caller until
+// the owner invalidates it after changing that geometry. Failures are kept with their reason as well.
+class FMeshCutSolidCache
+{
+public:
+	const FMeshCutSolidInitResult& GetOrCreate(const FStaticMeshData& Source);
+	void Invalidate();
+	bool IsBuilt() const { return bBuilt; }
+
+private:
+	FMeshCutSolidInitResult Result;
+	bool bBuilt = false;
+};
+
+// Maps an initialization failure to the cut result reported when no solid could be built.
+EMeshSubtractResult GetMeshCutSolidInitSubtractResult(EMeshCutSolidInitError Error);
+
 TArray<TArray<FVector>> GetMeshCutSolidConvexHulls(const FMeshCutSolid& Solid);
 int32 GetMeshCutSolidCellCount(const FMeshCutSolid& Solid);
 

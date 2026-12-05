@@ -157,12 +157,23 @@ namespace PhotoCaptureCameraMath
 		}
 
 		const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Candidate.MeshToWorld);
+		const FMeshCutSolid* CurrentSolid = Candidate.ExistingSolid;
+		const FMeshCutSolidInitResult* InitResult = Candidate.InitialSolidResult;
+		FMeshCutSolidInitResult FallbackInit;
+		if (!CurrentSolid)
+		{
+			if (!InitResult)
+			{
+				FallbackInit = CreateMeshCutSolidFromClosedMesh(*Candidate.SourceMesh);
+				InitResult = &FallbackInit;
+			}
+			CurrentSolid = InitResult->IsValid() ? InitResult->Solid.get() : nullptr;
+		}
+
 		if (Candidate.bHasDebugCut)
 		{
-			const bool bIntersects = Candidate.ExistingSolid
-				? MeshCutSolidIntersectsVolume(*Candidate.ExistingSolid, Local.Planes, CaptureClipTolerance)
-				: (TestClosedConvexMeshVolume(*Candidate.SourceMesh, Local.Planes, CaptureClipTolerance) !=
-					EMeshClipResult::Empty);
+			const bool bIntersects = CurrentSolid &&
+				MeshCutSolidIntersectsVolume(*CurrentSolid, Local.Planes, CaptureClipTolerance);
 			if (bIntersects)
 			{
 				if (OutError)
@@ -172,13 +183,21 @@ namespace PhotoCaptureCameraMath
 			return EPhotoExtractStatus::Outside;
 		}
 
+		if (!CurrentSolid)
+		{
+			if (OutError)
+				*OutError = (InitResult && !InitResult->ErrorMessage.empty())
+					? InitResult->ErrorMessage
+					: "Capture failed - unsupported geometry";
+			return EPhotoExtractStatus::Failed;
+		}
+
 		std::shared_ptr<const FMeshCutSolid> UnusedRemainingSolid;
 		FStaticMeshData UnusedRemainingMesh;
 		int32 UnusedCutSlot = INDEX_NONE;
 		FMeshCutIntersection Intersection;
-		const auto Result = SubtractVolumeFromMeshCutSolid(*Candidate.SourceMesh, Candidate.ExistingSolid,
-			Local.Planes, CaptureClipTolerance, UnusedRemainingSolid, UnusedRemainingMesh, UnusedCutSlot,
-			&Intersection);
+		const auto Result = SubtractVolumeFromMeshCutSolid(*CurrentSolid, Local.Planes, CaptureClipTolerance,
+			UnusedRemainingSolid, UnusedRemainingMesh, UnusedCutSlot, &Intersection);
 		if (Result == EMeshSubtractResult::Unchanged)
 			return EPhotoExtractStatus::Outside;
 		if (Result != EMeshSubtractResult::Subtracted && Result != EMeshSubtractResult::Removed)
