@@ -1,9 +1,13 @@
 #include "EnginePCH.h"
+#include "Asset/FbxImporter/FbxMeshBake.h"
 #include "Render/GeometryGenerator.h"
 #include "Render/StaticMeshClipping.h"
 
 #include <algorithm>
+#include <cmath>
+#include <filesystem>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <tuple>
 
@@ -41,6 +45,116 @@ bool IsClosed(const FStaticMeshData& Mesh, bool bAllowSharedEdges = false)
 	return !Edges.empty() && std::all_of(Edges.begin(), Edges.end(), [bAllowSharedEdges](const auto& Item) {
 		return (bAllowSharedEdges || Item.second.first == 2) && Item.second.second == 0;
 	});
+}
+
+double ComputeMeshVolume(const FStaticMeshData& Mesh)
+{
+	double VolumeTimesSix = 0.0;
+	for (int32 Index = 0; Index < Mesh.Indices.Num(); Index += 3)
+	{
+		const FVector& A = Mesh.Vertices[Mesh.Indices[Index]].Position;
+		const FVector& B = Mesh.Vertices[Mesh.Indices[Index + 1]].Position;
+		const FVector& C = Mesh.Vertices[Mesh.Indices[Index + 2]].Position;
+		VolumeTimesSix += static_cast<double>(A.X) * (static_cast<double>(B.Y) * C.Z - static_cast<double>(B.Z) * C.Y) +
+			static_cast<double>(A.Y) * (static_cast<double>(B.Z) * C.X - static_cast<double>(B.X) * C.Z) +
+			static_cast<double>(A.Z) * (static_cast<double>(B.X) * C.Y - static_cast<double>(B.Y) * C.X);
+	}
+	return VolumeTimesSix / 6.0;
+}
+
+void AddTriangleWithSection(FStaticMeshData& Mesh, const FVector& A, const FVector& B, const FVector& C,
+	const FVector2& UVA, const FVector2& UVB, const FVector2& UVC)
+{
+	const FVector Normal = FVector::Cross(B - A, C - A).GetSafeNormal();
+	const uint32 Base = static_cast<uint32>(Mesh.Vertices.Num());
+	auto MakeVert = [&](const FVector& Pos, const FVector2& UV) {
+		FVertex V;
+		V.Position = Pos;
+		V.Normal = Normal;
+		V.UV = UV;
+		V.Color = FVector4(1, 1, 1, 1);
+		return V;
+	};
+	Mesh.Vertices.Add(MakeVert(A, UVA));
+	Mesh.Vertices.Add(MakeVert(B, UVB));
+	Mesh.Vertices.Add(MakeVert(C, UVC));
+	Mesh.Indices.Add(Base);
+	Mesh.Indices.Add(Base + 1);
+	Mesh.Indices.Add(Base + 2);
+}
+
+void AddQuadWithPlanarUV(FStaticMeshData& Mesh, const FVector& A, const FVector& B, const FVector& C, const FVector& D)
+{
+	auto UVOf = [](const FVector& P) {
+		return FVector2(P.X * 0.01f + 0.25f, (P.Y + P.Z) * 0.01f + 0.5f);
+	};
+	AddTriangleWithSection(Mesh, A, B, C, UVOf(A), UVOf(B), UVOf(C));
+	AddTriangleWithSection(Mesh, A, C, D, UVOf(A), UVOf(C), UVOf(D));
+}
+
+FStaticMeshData MakeLWallMesh()
+{
+	FStaticMeshData Mesh;
+	Mesh.MaterialSlots.Add({"WallA"});
+	Mesh.MaterialSlots.Add({"WallB"});
+	const FVector2 Profile[6] = {{0, 0}, {200, 0}, {200, 100}, {100, 100}, {100, 200}, {0, 200}};
+	auto UVOf = [](const FVector& P) {
+		return FVector2(P.X * 0.01f + 0.25f, (P.Y + P.Z) * 0.01f + 0.5f);
+	};
+
+	// Section 0: bottom + first 3 side faces
+	auto PBot = [&](int i) { return FVector(Profile[i].X, Profile[i].Y, 0.0f); };
+	auto PTop = [&](int i) { return FVector(Profile[i].X, Profile[i].Y, 100.0f); };
+	AddTriangleWithSection(Mesh, PBot(0), PBot(2), PBot(1), UVOf(PBot(0)), UVOf(PBot(2)), UVOf(PBot(1)));
+	AddTriangleWithSection(Mesh, PBot(0), PBot(3), PBot(2), UVOf(PBot(0)), UVOf(PBot(3)), UVOf(PBot(2)));
+	AddTriangleWithSection(Mesh, PBot(0), PBot(4), PBot(3), UVOf(PBot(0)), UVOf(PBot(4)), UVOf(PBot(3)));
+	AddTriangleWithSection(Mesh, PBot(0), PBot(5), PBot(4), UVOf(PBot(0)), UVOf(PBot(5)), UVOf(PBot(4)));
+	for (int i = 0; i < 3; ++i)
+		AddQuadWithPlanarUV(Mesh, PBot(i), PBot((i + 1) % 6), PTop((i + 1) % 6), PTop(i));
+	const uint32 Section0Count = static_cast<uint32>(Mesh.Indices.Num());
+	Mesh.Sections.Add({0, Section0Count, 0});
+
+	// Section 1: top + remaining 3 side faces
+	AddTriangleWithSection(Mesh, PTop(0), PTop(1), PTop(2), UVOf(PTop(0)), UVOf(PTop(1)), UVOf(PTop(2)));
+	AddTriangleWithSection(Mesh, PTop(0), PTop(2), PTop(3), UVOf(PTop(0)), UVOf(PTop(2)), UVOf(PTop(3)));
+	AddTriangleWithSection(Mesh, PTop(0), PTop(3), PTop(4), UVOf(PTop(0)), UVOf(PTop(3)), UVOf(PTop(4)));
+	AddTriangleWithSection(Mesh, PTop(0), PTop(4), PTop(5), UVOf(PTop(0)), UVOf(PTop(4)), UVOf(PTop(5)));
+	for (int i = 3; i < 6; ++i)
+		AddQuadWithPlanarUV(Mesh, PBot(i), PBot((i + 1) % 6), PTop((i + 1) % 6), PTop(i));
+	Mesh.Sections.Add({Section0Count, static_cast<uint32>(Mesh.Indices.Num()) - Section0Count, 1});
+	Mesh.AABB = {FVector(0, 0, 0), FVector(200, 200, 100)};
+	return Mesh;
+}
+
+FStaticMeshData MakeThroughPipeMesh()
+{
+	FStaticMeshData Mesh;
+	Mesh.MaterialSlots.Add({"PipeOuter"});
+	Mesh.MaterialSlots.Add({"PipeInner"});
+	const FVector2 Outer[4] = {{-100, -100}, {100, -100}, {100, 100}, {-100, 100}};
+	const FVector2 Inner[4] = {{-50, -50}, {50, -50}, {50, 50}, {-50, 50}};
+	auto OB = [&](int i) { return FVector(Outer[i].X, Outer[i].Y, 0.0f); };
+	auto OT = [&](int i) { return FVector(Outer[i].X, Outer[i].Y, 200.0f); };
+	auto IB = [&](int i) { return FVector(Inner[i].X, Inner[i].Y, 0.0f); };
+	auto IT = [&](int i) { return FVector(Inner[i].X, Inner[i].Y, 200.0f); };
+
+	for (int i = 0; i < 4; ++i)
+	{
+		const int n = (i + 1) % 4;
+		AddQuadWithPlanarUV(Mesh, OB(i), IB(i), IB(n), OB(n));
+		AddQuadWithPlanarUV(Mesh, OT(i), OT(n), IT(n), IT(i));
+		AddQuadWithPlanarUV(Mesh, OB(i), OB(n), OT(n), OT(i));
+	}
+	const uint32 Section0Count = static_cast<uint32>(Mesh.Indices.Num());
+	Mesh.Sections.Add({0, Section0Count, 0});
+	for (int i = 0; i < 4; ++i)
+	{
+		const int n = (i + 1) % 4;
+		AddQuadWithPlanarUV(Mesh, IB(n), IB(i), IT(i), IT(n));
+	}
+	Mesh.Sections.Add({Section0Count, static_cast<uint32>(Mesh.Indices.Num()) - Section0Count, 1});
+	Mesh.AABB = {FVector(-100, -100, 0), FVector(100, 100, 200)};
+	return Mesh;
 }
 }
 
@@ -295,5 +409,294 @@ int main()
 	Cube->Indices.Pop();
 	bPassed &= Check(SubtractVolumeFromClosedConvexMesh(*Cube, InteriorBox, 0.001f, Output, CutSlot) ==
 		EMeshSubtractResult::UnsupportedMesh, "An open source must report unsupported geometry");
+
+	// Slice 1: CreateMeshCutSolidFromClosedMesh initialization errors & convex fast path
+	{
+		auto ClosedCube = FGeometryGenerator::CreateCube(100.0f, FVector4(1, 1, 1, 1));
+		ClosedCube->MaterialSlots.Add({"First"});
+		ClosedCube->Sections.Add({0, 36, 0});
+		const FMeshCutSolidInitResult ConvexInit = CreateMeshCutSolidFromClosedMesh(*ClosedCube);
+		bPassed &= Check(ConvexInit.IsValid() && ConvexInit.Error == EMeshCutSolidInitError::None &&
+			ConvexInit.bUsedSingleConvexCell && GetMeshCutSolidCellCount(*ConvexInit.Solid) == 1,
+			"Convex closed mesh must use single-cell fast path");
+
+		const FMeshCutSolidInitResult OpenInit = CreateMeshCutSolidFromClosedMesh(*Cube);
+		bPassed &= Check(!OpenInit.IsValid() && OpenInit.Error == EMeshCutSolidInitError::OpenOrNonManifold &&
+			!OpenInit.ErrorMessage.empty(), "Open mesh must report OpenOrNonManifold with reason");
+
+		FStaticMeshData InvertedCube = *ClosedCube;
+		for (int32 i = 0; i < InvertedCube.Indices.Num(); i += 3)
+			std::swap(InvertedCube.Indices[i + 1], InvertedCube.Indices[i + 2]);
+		const FMeshCutSolidInitResult InvertedInit = CreateMeshCutSolidFromClosedMesh(InvertedCube);
+		bPassed &= Check(!InvertedInit.IsValid() && InvertedInit.Error == EMeshCutSolidInitError::NonPositiveVolume &&
+			!InvertedInit.ErrorMessage.empty(), "Inverted mesh must report NonPositiveVolume with reason");
+
+		FStaticMeshData DegenerateMesh = *ClosedCube;
+		DegenerateMesh.Vertices[DegenerateMesh.Indices[1]].Position = DegenerateMesh.Vertices[DegenerateMesh.Indices[0]].Position;
+		const FMeshCutSolidInitResult DegenerateInit = CreateMeshCutSolidFromClosedMesh(DegenerateMesh);
+		bPassed &= Check(!DegenerateInit.IsValid() && DegenerateInit.Error == EMeshCutSolidInitError::DegenerateTriangle &&
+			!DegenerateInit.ErrorMessage.empty(), "Degenerate triangle must report DegenerateTriangle with reason");
+
+		FStaticMeshData NonFiniteMesh = *ClosedCube;
+		NonFiniteMesh.Vertices[0].Position.X = std::numeric_limits<float>::quiet_NaN();
+		const FMeshCutSolidInitResult NonFiniteInit = CreateMeshCutSolidFromClosedMesh(NonFiniteMesh);
+		bPassed &= Check(!NonFiniteInit.IsValid() && NonFiniteInit.Error == EMeshCutSolidInitError::NonFiniteVertex &&
+			!NonFiniteInit.ErrorMessage.empty(), "Non-finite vertex must report NonFiniteVertex with reason");
+
+		FStaticMeshData EmptyMesh;
+		const FMeshCutSolidInitResult EmptyInit = CreateMeshCutSolidFromClosedMesh(EmptyMesh);
+		bPassed &= Check(!EmptyInit.IsValid() && EmptyInit.Error == EMeshCutSolidInitError::InvalidMeshData &&
+			!EmptyInit.ErrorMessage.empty(), "Empty mesh must report InvalidMeshData with reason");
+	}
+
+	// Slice 2: L-wall, through-pipe, and disconnected chunks decomposition + cutting
+	{
+		const FStaticMeshData LWall = MakeLWallMesh();
+		const FMeshCutSolidInitResult LInit = CreateMeshCutSolidFromClosedMesh(LWall);
+		bPassed &= Check(LInit.IsValid() && !LInit.bUsedSingleConvexCell && GetMeshCutSolidCellCount(*LInit.Solid) >= 2,
+			"L-shaped wall must decompose into multiple convex cells");
+		if (LInit.IsValid())
+		{
+			FStaticMeshData Rebuilt;
+			int32 RebuiltCutSlot = INDEX_NONE;
+			bPassed &= Check(BuildMeshFromMeshCutSolid(*LInit.Solid, Rebuilt, RebuiltCutSlot) &&
+				RebuiltCutSlot == INDEX_NONE && IsClosed(Rebuilt) &&
+				std::abs(ComputeMeshVolume(Rebuilt) - 3000000.0) < 1.0 &&
+				Rebuilt.MaterialSlots.Num() >= 2 && Rebuilt.MaterialSlots[0].Name == "WallA" &&
+				Rebuilt.MaterialSlots[1].Name == "WallB",
+				"Rebuilt L-wall must stay closed, preserve volume/materials, and expose no internal faces");
+
+			const FPlane NotchEmpty[] = {{{1, 0, 0}, -110}, {{-1, 0, 0}, 190}, {{0, 1, 0}, -110},
+				{{0, -1, 0}, 190}, {{0, 0, 1}, -10}, {{0, 0, -1}, 90}};
+			std::shared_ptr<const FMeshCutSolid> RemSolid;
+			FStaticMeshData RemMesh;
+			int32 RemCutSlot = INDEX_NONE;
+			bPassed &= Check(!MeshCutSolidIntersectsVolume(*LInit.Solid, NotchEmpty, 0.001f) &&
+				SubtractVolumeFromMeshCutSolid(*LInit.Solid, NotchEmpty, 0.001f, RemSolid, RemMesh, RemCutSlot) ==
+				EMeshSubtractResult::Unchanged,
+				"Cutting empty space in the L-wall notch must be unchanged");
+
+			const FPlane TouchingBoundary{{1, 0, 0}, -200};
+			bPassed &= Check(!MeshCutSolidIntersectsVolume(*LInit.Solid, {&TouchingBoundary, 1}, 0.001f) &&
+				SubtractVolumeFromMeshCutSolid(*LInit.Solid, {&TouchingBoundary, 1}, 0.001f, RemSolid, RemMesh, RemCutSlot) ==
+				EMeshSubtractResult::Unchanged,
+				"Boundary-touching volume on L-wall must be unchanged");
+
+			const FPlane CrossCut[] = {{{1, 0, 0}, -50}, {{-1, 0, 0}, 150}, {{0, 1, 0}, -20},
+				{{0, -1, 0}, 150}, {{0, 0, 1}, 10}, {{0, 0, -1}, 110}};
+			FMeshCutIntersection Capture;
+			bPassed &= Check(SubtractVolumeFromMeshCutSolid(*LInit.Solid, CrossCut, 0.001f, RemSolid, RemMesh,
+				RemCutSlot, &Capture) == EMeshSubtractResult::Subtracted &&
+				IsClosed(RemMesh) && IsClosed(Capture.Mesh) &&
+				std::abs(ComputeMeshVolume(RemMesh) - 1950000.0) < 1.0 &&
+				std::abs(ComputeMeshVolume(Capture.Mesh) - 1050000.0) < 1.0 &&
+				RemMesh.MaterialSlots[0].Name == "WallA" && RemMesh.MaterialSlots[1].Name == "WallB" &&
+				Capture.Mesh.MaterialSlots[0].Name == "WallA" && Capture.Mesh.MaterialSlots[1].Name == "WallB",
+				"L-wall cut must produce closed intersection and remainder with exact volume sum and materials");
+
+			bool bHasExactUV = false;
+			for (const FVertex& V : Capture.Mesh.Vertices)
+				if ((V.Position - FVector(50, 20, 0)).SizeSquared() < 0.01f &&
+					std::abs(V.UV.X - 0.75f) < 0.001f && std::abs(V.UV.Y - 0.70f) < 0.001f)
+					bHasExactUV = true;
+			bPassed &= Check(bHasExactUV, "L-wall cut must interpolate and preserve original surface UVs");
+		}
+
+		const FStaticMeshData Pipe = MakeThroughPipeMesh();
+		const FMeshCutSolidInitResult PipeInit = CreateMeshCutSolidFromClosedMesh(Pipe);
+		bPassed &= Check(PipeInit.IsValid() && !PipeInit.bUsedSingleConvexCell &&
+			GetMeshCutSolidCellCount(*PipeInit.Solid) >= 2,
+			"Through-pipe must decompose into convex cells");
+		if (PipeInit.IsValid())
+		{
+			FStaticMeshData RebuiltPipe;
+			int32 PipeCutSlot = INDEX_NONE;
+			bPassed &= Check(BuildMeshFromMeshCutSolid(*PipeInit.Solid, RebuiltPipe, PipeCutSlot) &&
+				PipeCutSlot == INDEX_NONE && IsClosed(RebuiltPipe) &&
+				std::abs(ComputeMeshVolume(RebuiltPipe) - 6000000.0) < 1.0,
+				"Rebuilt pipe must keep through-hole, closed boundary, and exact volume");
+
+			const FPlane InsideHole[] = {{{1, 0, 0}, 40}, {{-1, 0, 0}, 40}, {{0, 1, 0}, 40},
+				{{0, -1, 0}, 40}, {{0, 0, 1}, 10}, {{0, 0, -1}, 210}};
+			std::shared_ptr<const FMeshCutSolid> RemPipe;
+			FStaticMeshData RemPipeMesh;
+			int32 RemPipeSlot = INDEX_NONE;
+			bPassed &= Check(!MeshCutSolidIntersectsVolume(*PipeInit.Solid, InsideHole, 0.001f) &&
+				SubtractVolumeFromMeshCutSolid(*PipeInit.Solid, InsideHole, 0.001f, RemPipe, RemPipeMesh, RemPipeSlot) ==
+				EMeshSubtractResult::Unchanged,
+				"Volume passing only through pipe hole must be unchanged");
+
+			const FPlane PipeSlice[] = {{{1, 0, 0}, 120}, {{-1, 0, 0}, 120}, {{0, 1, 0}, 30},
+				{{0, -1, 0}, 30}, {{0, 0, 1}, -60}, {{0, 0, -1}, 140}};
+			FMeshCutIntersection PipeCap;
+			bPassed &= Check(SubtractVolumeFromMeshCutSolid(*PipeInit.Solid, PipeSlice, 0.001f, RemPipe, RemPipeMesh,
+				RemPipeSlot, &PipeCap) == EMeshSubtractResult::Subtracted &&
+				IsClosed(RemPipeMesh) && IsClosed(PipeCap.Mesh) &&
+				std::abs(ComputeMeshVolume(RemPipeMesh) - 5520000.0) < 1.0 &&
+				std::abs(ComputeMeshVolume(PipeCap.Mesh) - 480000.0) < 1.0 &&
+				!MeshCutSolidIntersectsVolume(*RemPipe, InsideHole, 0.001f),
+				"Transverse pipe cut must preserve through-hole and volume sum");
+
+			const FPlane SecondPipeCut[] = {{{1, 0, 0}, -60}, {{-1, 0, 0}, 90}, {{0, 1, 0}, 80},
+				{{0, -1, 0}, 80}, {{0, 0, 1}, -100}, {{0, 0, -1}, 180}};
+			std::shared_ptr<const FMeshCutSolid> RemPipe2;
+			FStaticMeshData RemPipeMesh2;
+			bPassed &= Check(SubtractVolumeFromMeshCutSolid(*RemPipe, SecondPipeCut, 0.001f, RemPipe2, RemPipeMesh2,
+				RemPipeSlot) == EMeshSubtractResult::Subtracted &&
+				IsClosed(RemPipeMesh2) &&
+				std::abs(ComputeMeshVolume(RemPipeMesh2) - (5520000.0 - 312000.0)) < 1.0 &&
+				!MeshCutSolidIntersectsVolume(*RemPipe2, InsideHole, 0.001f),
+				"Repeated pipe cut must preserve existing through-hole and previous cut");
+		}
+
+		// Disconnected closed chunks: L-wall + cube sitting in its notch without touching
+		FStaticMeshData Chunks = LWall;
+		auto NotchCube = FGeometryGenerator::CreateCube(60.0f, FVector4(1, 1, 1, 1));
+		NotchCube->Translate(FVector(150.0f, 150.0f, 50.0f));
+		const uint32 PrevIndices = static_cast<uint32>(Chunks.Indices.Num());
+		Chunks.Append(*NotchCube);
+		Chunks.MaterialSlots.Add({"NotchCube"});
+		Chunks.Sections.Add({PrevIndices, static_cast<uint32>(NotchCube->Indices.Num()), 2});
+		Chunks.AABB = {FVector(0, 0, 0), FVector(200, 200, 100)};
+
+		const FMeshCutSolidInitResult ChunkInit = CreateMeshCutSolidFromClosedMesh(Chunks);
+		bPassed &= Check(ChunkInit.IsValid() && !ChunkInit.bUsedSingleConvexCell,
+			"Disconnected chunks must initialize into valid multi-cell solid");
+		if (ChunkInit.IsValid())
+		{
+			FStaticMeshData RebuiltChunks;
+			int32 ChunksCutSlot = INDEX_NONE;
+			bPassed &= Check(BuildMeshFromMeshCutSolid(*ChunkInit.Solid, RebuiltChunks, ChunksCutSlot) &&
+				ChunksCutSlot == INDEX_NONE && IsClosed(RebuiltChunks) &&
+				std::abs(ComputeMeshVolume(RebuiltChunks) - (3000000.0 + 216000.0)) < 1.0,
+				"Disconnected chunks must preserve total volume and closed boundary");
+
+			const FPlane GapPlane[] = {{{1, 0, 0}, -102}, {{-1, 0, 0}, 118}, {{0, 1, 0}, -102},
+				{{0, -1, 0}, 118}, {{0, 0, 1}, -10}, {{0, 0, -1}, 90}};
+			std::shared_ptr<const FMeshCutSolid> RemChunks;
+			FStaticMeshData RemChunksMesh;
+			int32 RemChunksSlot = INDEX_NONE;
+			bPassed &= Check(!MeshCutSolidIntersectsVolume(*ChunkInit.Solid, GapPlane, 0.001f) &&
+				SubtractVolumeFromMeshCutSolid(*ChunkInit.Solid, GapPlane, 0.001f, RemChunks, RemChunksMesh,
+					RemChunksSlot) == EMeshSubtractResult::Unchanged,
+				"Cutting empty gap between disconnected chunks must be unchanged");
+
+			const FPlane CutCubeOnly[] = {{{1, 0, 0}, -105}, {{-1, 0, 0}, 150}, {{0, 1, 0}, -105},
+				{{0, -1, 0}, 190}, {{0, 0, 1}, 0}, {{0, 0, -1}, 100}};
+			FMeshCutIntersection ChunkCap;
+			bPassed &= Check(SubtractVolumeFromMeshCutSolid(*ChunkInit.Solid, CutCubeOnly, 0.001f, RemChunks,
+				RemChunksMesh, RemChunksSlot, &ChunkCap) == EMeshSubtractResult::Subtracted &&
+				IsClosed(RemChunksMesh) && IsClosed(ChunkCap.Mesh) &&
+				std::abs(ComputeMeshVolume(RemChunksMesh) - (3000000.0 + 216000.0 - 30.0 * 60.0 * 60.0)) < 1.0 &&
+				std::abs(ComputeMeshVolume(ChunkCap.Mesh) - 30.0 * 60.0 * 60.0) < 1.0,
+				"Cutting one disconnected chunk must keep exact volume sum and closed boundaries");
+		}
+
+		// Direct overload SubtractVolumeFromMeshCutSolid(Source, nullptr, ...) on concave input
+		{
+			std::shared_ptr<const FMeshCutSolid> DirectSolid;
+			FStaticMeshData DirectMesh;
+			int32 DirectCutSlot = INDEX_NONE;
+			const FPlane DirectCut{{1, 0, 0}, -50};
+			bPassed &= Check(SubtractVolumeFromMeshCutSolid(LWall, nullptr, {&DirectCut, 1}, 0.001f, DirectSolid,
+				DirectMesh, DirectCutSlot) == EMeshSubtractResult::Subtracted && DirectSolid &&
+				IsClosed(DirectMesh) && std::abs(ComputeMeshVolume(DirectMesh) - 1000000.0) < 1.0,
+				"Direct overload with nullptr solid must initialize and cut concave source mesh");
+		}
+	}
+
+	// Slice 3: Representative imported .fbx.bin assets
+	{
+		auto ResolveAssetPath = [](const char* RelativePath) -> FString {
+			for (const char* Prefix : {"", "../../"})
+			{
+				const std::filesystem::path Candidate = std::filesystem::path(Prefix) / RelativePath;
+				if (std::filesystem::exists(Candidate))
+					return Candidate.string();
+			}
+			return {};
+		};
+
+		for (const char* AssetRelPath : {
+			"EngineResources/Models/Stage1Props/Prop_TVModern_Static.fbx.bin",
+			"EngineResources/Models/Stage1Props/Prop_Books_Static.fbx.bin"})
+		{
+			const FString AssetPath = ResolveAssetPath(AssetRelPath);
+			bPassed &= Check(!AssetPath.empty(), "Representative imported asset file must exist");
+			if (AssetPath.empty())
+				continue;
+
+			FFbxBakedMesh Baked;
+			FString ReadError;
+			bPassed &= Check(FFbxMeshBake::Read(AssetPath, Baked, ReadError),
+				"Representative imported asset must load via FFbxMeshBake::Read");
+			if (!Baked.StaticMesh.Vertices.IsEmpty())
+			{
+				const double SourceVolume = ComputeMeshVolume(Baked.StaticMesh);
+				const FMeshCutSolidInitResult Init = CreateMeshCutSolidFromClosedMesh(Baked.StaticMesh);
+				bPassed &= Check(Init.IsValid() && !Init.bUsedSingleConvexCell &&
+					GetMeshCutSolidCellCount(*Init.Solid) >= 2,
+					"Imported concave asset must decompose into multiple convex cells");
+				if (Init.IsValid())
+				{
+					FStaticMeshData Rebuilt;
+					int32 RebuiltCutSlot = INDEX_NONE;
+					bPassed &= Check(BuildMeshFromMeshCutSolid(*Init.Solid, Rebuilt, RebuiltCutSlot) &&
+						RebuiltCutSlot == INDEX_NONE && IsClosed(Rebuilt, true) &&
+						std::abs(ComputeMeshVolume(Rebuilt) - SourceVolume) < 1.0 &&
+						Rebuilt.MaterialSlots.Num() >= Baked.StaticMesh.MaterialSlots.Num(),
+						"Rebuilt imported asset must preserve closed volume, materials, and hide internal faces");
+
+					const FVector Center = (Baked.StaticMesh.AABB.Min + Baked.StaticMesh.AABB.Max) * 0.5f;
+					const FPlane MidCut{{0, 1, 0}, -Center.Y};
+					std::shared_ptr<const FMeshCutSolid> RemSolid;
+					FStaticMeshData RemMesh;
+					int32 RemCutSlot = INDEX_NONE;
+					FMeshCutIntersection Inter;
+					bPassed &= Check(SubtractVolumeFromMeshCutSolid(*Init.Solid, {&MidCut, 1}, 0.001f, RemSolid,
+						RemMesh, RemCutSlot, &Inter) == EMeshSubtractResult::Subtracted &&
+						IsClosed(RemMesh, true) && IsClosed(Inter.Mesh, true) &&
+						std::abs((ComputeMeshVolume(RemMesh) + ComputeMeshVolume(Inter.Mesh)) - SourceVolume) < 1.0 &&
+						RemMesh.MaterialSlots.Num() >= Baked.StaticMesh.MaterialSlots.Num() &&
+						Inter.Mesh.MaterialSlots.Num() >= Baked.StaticMesh.MaterialSlots.Num(),
+						"Cutting imported concave asset must preserve volume sum, closed surfaces, and material slots");
+
+					const FPlane TouchingBottom{{0, 0, -1}, Baked.StaticMesh.AABB.Min.Z};
+					bPassed &= Check(!MeshCutSolidIntersectsVolume(*Init.Solid, {&TouchingBottom, 1}, 0.001f) &&
+						SubtractVolumeFromMeshCutSolid(*Init.Solid, {&TouchingBottom, 1}, 0.001f, RemSolid, RemMesh,
+							RemCutSlot) == EMeshSubtractResult::Unchanged,
+						"Boundary-touching plane on imported asset must be unchanged");
+				}
+			}
+		}
+
+		const FString RugPath = ResolveAssetPath("EngineResources/Models/Stage1Props/Prop_RugRect_Static.fbx.bin");
+		if (!RugPath.empty())
+		{
+			FFbxBakedMesh RugBaked;
+			FString ReadError;
+			if (FFbxMeshBake::Read(RugPath, RugBaked, ReadError))
+			{
+				const FMeshCutSolidInitResult RugInit = CreateMeshCutSolidFromClosedMesh(RugBaked.StaticMesh);
+				bPassed &= Check(RugInit.IsValid() && RugInit.bUsedSingleConvexCell &&
+					GetMeshCutSolidCellCount(*RugInit.Solid) == 1,
+					"Imported convex asset must use single-cell fast path");
+			}
+		}
+
+		const FString OpenAssetPath = ResolveAssetPath("EngineResources/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin");
+		if (!OpenAssetPath.empty())
+		{
+			FFbxBakedMesh OpenBaked;
+			FString ReadError;
+			if (FFbxMeshBake::Read(OpenAssetPath, OpenBaked, ReadError))
+			{
+				const FMeshCutSolidInitResult OpenInit = CreateMeshCutSolidFromClosedMesh(OpenBaked.StaticMesh);
+				bPassed &= Check(!OpenInit.IsValid() && OpenInit.Error == EMeshCutSolidInitError::OpenOrNonManifold &&
+					!OpenInit.ErrorMessage.empty(),
+					"Imported open/non-manifold asset must report explicit initialization error");
+			}
+		}
+	}
 	return bPassed ? 0 : 1;
 }
