@@ -1,10 +1,13 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
+#include "Gameplay/PhotoPuzzle/PhotoBackdropCapture.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "Render/GeometryGenerator.h"
 #include "Render/StaticMeshClipping.h"
+#include "Render/Texture2D.h"
 #include "ConcaveMeshFixtures.h"
 
 #include <cmath>
@@ -512,6 +515,120 @@ int main()
 				PhotoCaptureCameraMath::EPhotoExtractStatus::Outside &&
 				EmptyMetrics.IntersectionCells == 0,
 				"Outside candidate must yield Outside and zero intersection cells for empty photo");
+		}
+	}
+
+	// 9. Foreground actor collection, RAII visibility restoration, and empty-photo backdrop shortcut
+	{
+		AActor* ActorA = NewObject<AActor>();
+		AActor* ActorB = NewObject<AActor>();
+		AActor* ActorC = NewObject<AActor>();
+
+		auto* CompVisible = Cast<UStaticMeshComponent>(
+			ActorA->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+		auto* CompInvisible = Cast<UStaticMeshComponent>(
+			ActorA->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+		auto* CompHiddenInGame = Cast<UStaticMeshComponent>(
+			ActorB->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+		auto* CompBothHidden = Cast<UStaticMeshComponent>(
+			ActorC->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+
+		CompVisible->SetVisibility(true);
+		CompVisible->SetHiddenInGame(false);
+
+		CompInvisible->SetVisibility(false);
+		CompInvisible->SetHiddenInGame(false);
+
+		CompHiddenInGame->SetVisibility(true);
+		CompHiddenInGame->SetHiddenInGame(true);
+
+		CompBothHidden->SetVisibility(false);
+		CompBothHidden->SetHiddenInGame(true);
+
+		// 9a. CollectForegroundActors deduplicates and filters null weak pointers
+		TArray<TWeakObjectPtr<AActor>> RawActors;
+		RawActors.Add(nullptr);
+		RawActors.Add(ActorA);
+		RawActors.Add(ActorB);
+		RawActors.Add(ActorA); // duplicate
+		RawActors.Add(ActorC);
+
+		const TArray<AActor*> Collected = PhotoBackdropCapture::CollectForegroundActors(nullptr, RawActors);
+		bPassed &= Check(Collected.Num() == 3 &&
+			Collected[0] == ActorA && Collected[1] == ActorB && Collected[2] == ActorC,
+			"CollectForegroundActors must deduplicate actors and skip null pointers while preserving order");
+
+		// 9b. FScopedHideForegroundActors hides all primitives in scope and restores exact prior flags (even with duplicates)
+		TArray<AActor*> WithDuplicate;
+		WithDuplicate.Add(ActorA);
+		WithDuplicate.Add(ActorA);
+		WithDuplicate.Add(ActorB);
+		WithDuplicate.Add(ActorC);
+		{
+			PhotoBackdropCapture::FScopedHideForegroundActors HideScope(nullptr, WithDuplicate);
+			bPassed &= Check(!CompVisible->IsVisible() && CompVisible->IsHiddenInGame() &&
+				!CompInvisible->IsVisible() && CompInvisible->IsHiddenInGame() &&
+				!CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame() &&
+				!CompBothHidden->IsVisible() && CompBothHidden->IsHiddenInGame(),
+				"FScopedHideForegroundActors must hide all primitive components while in scope");
+		}
+		bPassed &= Check(CompVisible->IsVisible() && !CompVisible->IsHiddenInGame(),
+			"FScopedHideForegroundActors must restore originally visible component");
+		bPassed &= Check(!CompInvisible->IsVisible() && !CompInvisible->IsHiddenInGame(),
+			"FScopedHideForegroundActors must preserve originally invisible component");
+		bPassed &= Check(CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame(),
+			"FScopedHideForegroundActors must preserve originally hidden-in-game component");
+		bPassed &= Check(!CompBothHidden->IsVisible() && CompBothHidden->IsHiddenInGame(),
+			"FScopedHideForegroundActors must preserve component that had both flags hidden");
+
+		// 9c. Empty foreground list skips offscreen render pass and reuses primary texture
+		const TSharedPtr<UTexture2D> PrimaryTex(NewObject<UTexture2D>());
+		const TSharedPtr<UTexture2D> OffscreenTex(NewObject<UTexture2D>());
+		{
+			TArray<TWeakObjectPtr<AActor>> EmptyForeground;
+			int32 PassCalls = 0;
+			const TSharedPtr<UTexture2D> Result = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+				nullptr, EmptyForeground, PrimaryTex,
+				[&]() -> TSharedPtr<UTexture2D>
+				{
+					++PassCalls;
+					return OffscreenTex;
+				});
+			bPassed &= Check(PassCalls == 0 && Result == PrimaryTex,
+				"Empty foreground photo must skip offscreen backdrop pass and reuse PrimaryTexture");
+		}
+
+		// 9d. Non-empty foreground hides actors during offscreen pass, restores after, and returns rendered backdrop
+		{
+			int32 PassCalls = 0;
+			bool bHiddenDuringPass = false;
+			const TSharedPtr<UTexture2D> Result = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+				nullptr, RawActors, PrimaryTex,
+				[&]() -> TSharedPtr<UTexture2D>
+				{
+					++PassCalls;
+					bHiddenDuringPass =
+						!CompVisible->IsVisible() && CompVisible->IsHiddenInGame() &&
+						!CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame();
+					return OffscreenTex;
+				});
+			bPassed &= Check(PassCalls == 1 && bHiddenDuringPass && Result == OffscreenTex &&
+				CompVisible->IsVisible() && !CompVisible->IsHiddenInGame() &&
+				!CompInvisible->IsVisible() && !CompInvisible->IsHiddenInGame() &&
+				CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame() &&
+				!CompBothHidden->IsVisible() && CompBothHidden->IsHiddenInGame(),
+				"ResolveBackdropWithHiddenForeground must hide during pass, return backdrop, and restore visibility");
+		}
+
+		// 9e. Failed offscreen pass (returns nullptr) still restores visibility and falls back to PrimaryTexture
+		{
+			const TSharedPtr<UTexture2D> Result = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+				nullptr, RawActors, PrimaryTex,
+				[]() -> TSharedPtr<UTexture2D> { return nullptr; });
+			bPassed &= Check(Result == PrimaryTex &&
+				CompVisible->IsVisible() && !CompVisible->IsHiddenInGame() &&
+				CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame(),
+				"Failed offscreen backdrop pass must restore visibility and fall back to PrimaryTexture");
 		}
 	}
 

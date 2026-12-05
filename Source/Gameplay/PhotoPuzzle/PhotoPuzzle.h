@@ -446,8 +446,6 @@ private:
 	bool bVerifyShotsDone = false;
 	TSharedPtr<UTexture2D> CapturedTexture;
 	TSharedPtr<UTexture2D> BackdropTexture;
-	uint32 CaptureGeneration = 0;
-	bool bBackdropCapturePending = false;
 	FString CurrentPhotoAssetPath;
 	FString CaptureStatus;
 	FString PlacementStatus;

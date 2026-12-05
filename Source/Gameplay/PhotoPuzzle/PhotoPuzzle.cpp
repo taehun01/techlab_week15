@@ -1,6 +1,7 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
 #include "Gameplay/PhotoPuzzle/PerspectivePhoto.h"
+#include "Gameplay/PhotoPuzzle/PhotoBackdropCapture.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoGimmicks.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
@@ -689,7 +690,8 @@ FTransform GetComponentWorldTransform(const USceneComponent& Comp)
 }
 
 void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
-	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors)
+	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
+	TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr)
 {
 	OutActors.Reset();
 	for (ULevel* Level : World.GetLevels())
@@ -725,6 +727,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				for (int32 Slot = 0; Slot < MeshComp->GetNumMaterials(); ++Slot)
 					Cap.Materials.Add(ApplyFilterStyleToMaterial(MeshComp->GetMaterial(Slot), FilterStyle));
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* Battery = Cast<APhotoPuzzleBattery>(Actor))
 			{
@@ -739,6 +743,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.ActorInPhoto = GetComponentWorldTransform(*Battery->GetRootComponent()).GetRelativeTransform(Anchor);
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* Pad = Cast<APhotoPowerPad>(Actor))
 			{
@@ -752,6 +758,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.PoweredTargetNames = Pad->PoweredTargetNames;
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 			else if (auto* TV = Cast<APhotoTVActor>(Actor))
 			{
@@ -766,6 +774,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.bRequiresPower = TV->bRequiresPower;
 				Cap.bPhotoCaptureTarget = true;
 				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
 			}
 		}
 	}
@@ -1123,7 +1133,10 @@ struct APhotoPuzzlePlayerController::FPendingCapture
 	TSharedPtr<UTexture2D> Texture;
 	TArray<FPhotoPuzzlePiece> Pieces;
 	TArray<FPhotoCapturedActor> CapturedActors;
+	TArray<TWeakObjectPtr<AActor>> ForegroundActors;
 	TArray<TWeakObjectPtr<AActor>> BlockedActors;
+	FSceneView CaptureView{};
+	FPhotoFrame CaptureFrame{};
 	FFrustumPlanes PhotoVolume;
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
@@ -1686,8 +1699,6 @@ void APhotoPuzzlePlayerController::EndPlay()
 		HeldPhotoPictureMaterial->SetBaseColorTexture(nullptr);
 	PendingCapture.reset();
 	bCapturePending = false;
-	bBackdropCapturePending = false;
-	++CaptureGeneration;
 	ClearPreviews();
 	PhotoPolicy.reset();
 	if (PhotoHUD)
@@ -2103,9 +2114,6 @@ void APhotoPuzzlePlayerController::UpdateHeldPhotoTransform(APhotoPuzzleCharacte
 
 void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath)
 {
-	++CaptureGeneration;
-	bBackdropCapturePending = false;
-
 	// .kphoto 에셋을 인벤토리 사진 한 장으로 만든다
 	FHeldPhotoSlot Slot;
 	Slot.Pieces = Asset.Pieces;
@@ -2636,12 +2644,15 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 			StatTarget.BoundaryBuildMs = ExtractMetrics.BoundaryBuildMs;
 
 			Capture->Pieces.Add(std::move(Piece));
+			Capture->ForegroundActors.Add(Platform);
 		}
 
-	CollectCapturedActorsInVolume(World, Volume, Anchor, ActiveCameraFilter, Capture->CapturedActors);
+	CollectCapturedActorsInVolume(World, Volume, Anchor, ActiveCameraFilter, Capture->CapturedActors, &Capture->ForegroundActors);
 
 	// The render callback snapshots the intact scene. Finalize capture on the next world tick.
 	Capture->Texture = std::move(NewTexture);
+	Capture->CaptureView = View;
+	Capture->CaptureFrame = Frame;
 	Capture->PhotoVolume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	Capture->PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(View.ViewForward).GetSafeNormal();
@@ -2677,6 +2688,10 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	}
 
 	UWorld& World = *GetWorld();
+	TSharedPtr<UTexture2D> PrimaryTexture = std::move(Capture->Texture);
+	TSharedPtr<UTexture2D> CleanBackdrop = PhotoBackdropCapture::CaptureOffscreenBackdrop(
+		World, Capture->CaptureView, Capture->CaptureFrame, Capture->ForegroundActors, PrimaryTexture);
+
 	auto BeforeAction = CaptureRewindMarker("Capture", Cast<APhotoPuzzleCharacter>(GetPawn()));
 	PushPhotoEvent({}, {}, nullptr, nullptr, std::move(BeforeAction), EPhotoRewindAction::Capture, {});
 	if (RemainingFilm > 0)
@@ -2695,11 +2710,10 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	NewSlot.Volume = Capture->PhotoVolume;
 	NewSlot.PhotoToClip = Capture->PhotoToClip;
 	NewSlot.BackdropMesh = std::move(Capture->BackdropMesh);
-	NewSlot.Texture = std::move(Capture->Texture);
-	NewSlot.BackdropTexture = NewSlot.Texture;
+	NewSlot.Texture = std::move(PrimaryTexture);
+	NewSlot.BackdropTexture = CleanBackdrop ? std::move(CleanBackdrop) : NewSlot.Texture;
 	NewSlot.Aspect = CapturedAspect;
 	NewSlot.ThumbnailSize = FVector2(ThumbW, ThumbH);
-	++CaptureGeneration;
 	AddPhotoToInventory(std::move(NewSlot), false);
 	CaptureStatus = (PhotoPieces.IsEmpty() && PhotoCapturedActors.IsEmpty())
 		? "Photo captured (no geometry)" : "Photo captured";
@@ -3308,8 +3322,6 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	CapturedTexture = Ev.Texture;
 	CurrentPhotoAssetPath = Ev.PhotoAssetPath;
 	BackdropTexture = Ev.BackdropTexture;
-	++CaptureGeneration;
-	bBackdropCapturePending = false;
 	CaptureStatus = Ev.Status;
 	bHasPhoto = Ev.bHasPhoto;
 	HoldState = EPhotoHoldState::None;
@@ -4155,7 +4167,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		}
 	}
 	else if (Key == static_cast<int32>(EKeyCode::Q) &&
-		HeldState != EHeldObjectState::Item && !PhotoInventory.IsEmpty() && !bCapturePending && !bBackdropCapturePending)
+		HeldState != EHeldObjectState::Item && !PhotoInventory.IsEmpty() && !bCapturePending)
 	{
 		CycleHeldPhoto();
 		if (IsPhotoHeld())
@@ -4170,7 +4182,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		PhotoFrame->FilmAspect = PhotoFrame->FilmAspect == FPhotoCameraState::FilmAspect ?
 			FPhotoCameraState::HalfFrameAspect : FPhotoCameraState::FilmAspect;
 	}
-	else if (Key == static_cast<int32>(EKeyCode::F) && HeldState == EHeldObjectState::None && !bCapturePending && !bBackdropCapturePending)
+	else if (Key == static_cast<int32>(EKeyCode::F) && HeldState == EHeldObjectState::None && !bCapturePending)
 	{
 		if (!bInstantCameraUnlocked)
 		{
@@ -4230,7 +4242,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 			PlaceHoldTime = 0.0f;
 			PhotoRollAngle = 0.0f;
 		}
-		else if (HeldState != EHeldObjectState::Item && bHasPhoto && !bPhotoUsed && !bCapturePending && !bBackdropCapturePending)
+		else if (HeldState != EHeldObjectState::Item && bHasPhoto && !bPhotoUsed && !bCapturePending)
 		{
 			SetPhotoHeld(!bHeld);
 			if (!bHeld)
