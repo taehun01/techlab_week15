@@ -672,5 +672,154 @@ int main()
 		bPassed &= Check(bHullsValid && bHoleClear,
 			"Compound convex hulls of repeatedly cut concave pipe must be valid and keep the internal hole clear");
 	}
+
+	// Slice 5: CDT preprocessing, convex cell merging, .kcutsolid round-trip, and high-poly imported assets
+	{
+		// 5a. Seam vertex welding + cleanable degenerate triangle + greedy merge cell count
+		FStaticMeshData DirtyLWall = MakeLWallMesh();
+		DirtyLWall.Vertices[DirtyLWall.Indices[0]].Position.X += 1e-5f;
+		const uint32 DegA = DirtyLWall.Indices[DirtyLWall.Sections[1].StartIndex];
+		const uint32 DegB = DirtyLWall.Indices[DirtyLWall.Sections[1].StartIndex + 1];
+		DirtyLWall.Indices.Add(DegA);
+		DirtyLWall.Indices.Add(DegA);
+		DirtyLWall.Indices.Add(DegB);
+		DirtyLWall.Sections[1].IndexCount += 3;
+
+		const FMeshCutSolidInitResult DirtyInit = CreateMeshCutSolidFromClosedMesh(DirtyLWall);
+		bPassed &= Check(DirtyInit.IsValid() && !DirtyInit.bUsedSingleConvexCell &&
+			GetMeshCutSolidCellCount(*DirtyInit.Solid) >= 2 &&
+			GetMeshCutSolidCellCount(*DirtyInit.Solid) <= 6,
+			"CDT preprocessing + greedy cell merging must clean seam/degenerate L-wall into <= 6 convex cells");
+		if (DirtyInit.IsValid())
+		{
+			FStaticMeshData RebuiltDirty;
+			int32 DirtySlot = INDEX_NONE;
+			bPassed &= Check(BuildMeshFromMeshCutSolid(*DirtyInit.Solid, RebuiltDirty, DirtySlot) &&
+				IsClosed(RebuiltDirty) && std::abs(ComputeMeshVolume(RebuiltDirty) - 3000000.0) < 1.0,
+				"Preprocessed L-wall solid must preserve closed volume");
+
+			const FPlane CrossCut[] = {{{1, 0, 0}, -50}, {{-1, 0, 0}, 150}, {{0, 1, 0}, -20},
+				{{0, -1, 0}, 150}, {{0, 0, 1}, 10}, {{0, 0, -1}, 110}};
+			std::shared_ptr<const FMeshCutSolid> RemSolid;
+			FStaticMeshData RemMesh;
+			int32 RemSlot = INDEX_NONE;
+			FMeshCutIntersection Capture;
+			bPassed &= Check(SubtractVolumeFromMeshCutSolid(*DirtyInit.Solid, CrossCut, 0.001f, RemSolid, RemMesh,
+				RemSlot, &Capture) == EMeshSubtractResult::Subtracted &&
+				IsClosed(RemMesh) && IsClosed(Capture.Mesh) &&
+				std::abs((ComputeMeshVolume(RemMesh) + ComputeMeshVolume(Capture.Mesh)) - 3000000.0) < 1.0,
+				"Preprocessed CDT solid must slice accurately with exact volume sum");
+		}
+
+		// Through-pipe greedy cell merging must stay compact
+		const FMeshCutSolidInitResult PipeMergedInit = CreateMeshCutSolidFromClosedMesh(MakeThroughPipeMesh());
+		bPassed &= Check(PipeMergedInit.IsValid() && GetMeshCutSolidCellCount(*PipeMergedInit.Solid) <= 12,
+			"Through-pipe greedy convex cell merging must produce <= 12 cells");
+
+		// 5b. Binary .kcutsolid save / peek / load / hash invalidation round-trip
+		if (DirtyInit.IsValid())
+		{
+			const std::filesystem::path BakePath = std::filesystem::temp_directory_path() / "kurisu_test_lwall.kcutsolid";
+			std::error_code EC;
+			std::filesystem::remove(BakePath, EC);
+
+			const uint64 Hash = ComputeMeshCutGeometryHash(DirtyLWall);
+			bPassed &= Check(SaveBakedMeshCutSolid(BakePath, *DirtyInit.Solid, Hash),
+				"SaveBakedMeshCutSolid must write binary .kcutsolid file");
+
+			int32 PeekCells = 0;
+			bool bIsStale = true;
+			bPassed &= Check(PeekBakedMeshCutSolidHeader(BakePath, Hash, PeekCells, bIsStale) &&
+				!bIsStale && PeekCells == GetMeshCutSolidCellCount(*DirtyInit.Solid),
+				"PeekBakedMeshCutSolidHeader must report valid non-stale cell count");
+
+			std::shared_ptr<const FMeshCutSolid> LoadedSolid;
+			bPassed &= Check(LoadBakedMeshCutSolid(BakePath, Hash, DirtyLWall, LoadedSolid) && LoadedSolid &&
+				GetMeshCutSolidCellCount(*LoadedSolid) == GetMeshCutSolidCellCount(*DirtyInit.Solid),
+				"LoadBakedMeshCutSolid must restore exact cell count");
+
+			if (LoadedSolid)
+			{
+				FStaticMeshData LoadedRebuilt;
+				int32 LoadedSlot = INDEX_NONE;
+				std::shared_ptr<const FMeshCutSolid> CutLoaded;
+				FStaticMeshData CutLoadedMesh;
+				int32 CutLoadedSlot = INDEX_NONE;
+				const FPlane HalfCut{{1, 0, 0}, -100};
+				bPassed &= Check(BuildMeshFromMeshCutSolid(*LoadedSolid, LoadedRebuilt, LoadedSlot) &&
+					IsClosed(LoadedRebuilt) && std::abs(ComputeMeshVolume(LoadedRebuilt) - 3000000.0) < 1.0 &&
+					SubtractVolumeFromMeshCutSolid(*LoadedSolid, {&HalfCut, 1}, 0.001f, CutLoaded,
+						CutLoadedMesh, CutLoadedSlot) == EMeshSubtractResult::Subtracted &&
+					IsClosed(CutLoadedMesh),
+					"Loaded .kcutsolid must rebuild closed boundary and support runtime slicing");
+			}
+
+			FStaticMeshData MutatedLWall = DirtyLWall;
+			MutatedLWall.Vertices[0].Position.Z += 1.0f;
+			const uint64 MutatedHash = ComputeMeshCutGeometryHash(MutatedLWall);
+			std::shared_ptr<const FMeshCutSolid> RejectedSolid;
+			bPassed &= Check(MutatedHash != Hash &&
+				PeekBakedMeshCutSolidHeader(BakePath, MutatedHash, PeekCells, bIsStale) && bIsStale &&
+				!LoadBakedMeshCutSolid(BakePath, MutatedHash, MutatedLWall, RejectedSolid) && !RejectedSolid,
+				"Mutated geometry hash must mark .kcutsolid stale and reject loading");
+
+			std::filesystem::remove(BakePath, EC);
+		}
+
+		// 5c. High-poly / curved imported .fbx.bin assets
+		auto ResolveAssetPath = [](const char* RelativePath) -> FString {
+			for (const char* Prefix : {"", "../../"})
+			{
+				const std::filesystem::path Candidate = std::filesystem::path(Prefix) / RelativePath;
+				if (std::filesystem::exists(Candidate))
+					return Candidate.string();
+			}
+			return {};
+		};
+
+		for (const char* HighPolyAsset : {
+			"EngineResources/Models/Teleporter/Teleporter_Box_Static.fbx.bin",
+			"EngineResources/Models/Teleporter/Teleporter_Static.fbx.bin",
+			"EngineResources/Models/ArchWall/ArchWall_Static.fbx.bin"})
+		{
+			const FString AssetPath = ResolveAssetPath(HighPolyAsset);
+			bPassed &= Check(!AssetPath.empty(), HighPolyAsset);
+			if (AssetPath.empty())
+				continue;
+
+			FFbxBakedMesh Baked;
+			FString ReadError;
+			if (!Check(FFbxMeshBake::Read(AssetPath, Baked, ReadError), HighPolyAsset))
+			{
+				bPassed = false;
+				continue;
+			}
+			const FMeshCutSolidInitResult Init = CreateMeshCutSolidFromClosedMesh(Baked.StaticMesh);
+			if (!Init.IsValid())
+			{
+				std::cerr << "High-poly CDT init failed for " << HighPolyAsset
+					<< " (Error=" << static_cast<int>(Init.Error) << "): " << Init.ErrorMessage << '\n';
+				bPassed = false;
+				continue;
+			}
+			std::cout << "[CDT] " << HighPolyAsset << ": tris=" << (Baked.StaticMesh.Indices.Num() / 3)
+				<< ", cells=" << GetMeshCutSolidCellCount(*Init.Solid) << '\n';
+
+			FStaticMeshData Rebuilt;
+			int32 RebuiltSlot = INDEX_NONE;
+			const FVector Center = (Baked.StaticMesh.AABB.Min + Baked.StaticMesh.AABB.Max) * 0.5f;
+			const FPlane MidCut{{0, 0, 1}, -Center.Z};
+			std::shared_ptr<const FMeshCutSolid> RemSolid;
+			FStaticMeshData RemMesh;
+			int32 RemSlot = INDEX_NONE;
+			FMeshCutIntersection Inter;
+			bPassed &= Check(BuildMeshFromMeshCutSolid(*Init.Solid, Rebuilt, RebuiltSlot) &&
+				IsClosed(Rebuilt, true) &&
+				SubtractVolumeFromMeshCutSolid(*Init.Solid, {&MidCut, 1}, 0.001f, RemSolid,
+					RemMesh, RemSlot, &Inter) == EMeshSubtractResult::Subtracted &&
+				IsClosed(RemMesh, true) && IsClosed(Inter.Mesh, true),
+				HighPolyAsset);
+		}
+	}
 	return bPassed ? 0 : 1;
 }

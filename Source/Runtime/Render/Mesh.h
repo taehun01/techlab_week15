@@ -7,6 +7,7 @@
 #include "Render/MeshRenderData.h"
 #include "Render/VertexFactory.h"
 #include "UObject/WeakObjectPtr.h"
+#include <filesystem>
 #include <unordered_map>
 #include <vector>
 #include "Mesh.generated.h"
@@ -51,6 +52,10 @@ public:
 	void RebuildRenderData();
 	const FMeshCutSolidInitResult& GetOrCreateInitialCutSolid() const;
 	bool HasInitialCutSolidCache() const { return InitialCutSolidCache.IsBuilt(); }
+	std::filesystem::path GetBakedCutSolidPath() const;
+	bool BakeInitialCutSolid(FString* OutErrorMessage = nullptr, int32* OutCellCount = nullptr,
+		bool bSkipSingleConvex = false, bool* OutSkippedSingleConvex = nullptr);
+	bool ClearBakedCutSolid();
 	const FBox& GetRenderBounds() const { return RenderBounds; }
 	TSharedPtr<const FMeshRenderState> GetRenderState(const std::vector<UMaterial*>& Materials);
 	void RegisterProxy(FPrimitiveSceneProxy* Proxy);

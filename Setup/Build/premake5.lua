@@ -69,6 +69,7 @@ IncludeDir["DDSLoader"] = ProjectRoot .. "/Source/ThirdParty/DDSLoader"
 IncludeDir["lua"]   = ProjectRoot .. "/Source/ThirdParty/lua/src"
 IncludeDir["sol2"]  = ProjectRoot .. "/Source/ThirdParty/sol2/include"
 IncludeDir["miniaudio"]  = ProjectRoot .. "/Source/ThirdParty/miniaudio"
+IncludeDir["TetGen"] = ProjectRoot .. "/Source/ThirdParty/TetGen"
 
 -- CPU-only PhysX 4.1.2 (the study guide's 4.1 branch). Core/Cooking are DLLs.
 local PhysXSdkRoot = path.join(ProjectRoot, "Source/ThirdParty/PhysX")
@@ -254,6 +255,9 @@ project "KurisuEngine"
 		ProjectRoot .. "/Source/Runtime/**.cpp",
 		"%{IncludeDir.DDSLoader}/*.h",
 		"%{IncludeDir.DDSLoader}/*.cpp",
+		"%{IncludeDir.TetGen}/tetgen.h",
+		"%{IncludeDir.TetGen}/tetgen.cxx",
+		"%{IncludeDir.TetGen}/predicates.cxx",
 	}
 
 	includedirs
@@ -266,6 +270,7 @@ project "KurisuEngine"
 		"%{IncludeDir.miniaudio}",
 		"%{IncludeDir.lua}",
 		"%{IncludeDir.sol2}",
+		"%{IncludeDir.TetGen}",
 	}
 
 	-- Lua는 엔진에 포함한다. 인터프리터/컴파일러 실행 파일의 main은 제외한다.
@@ -278,7 +283,13 @@ project "KurisuEngine"
 		["Runtime/*"] = ProjectRoot .. "/Source/Runtime/**",
 		["ThirdParty/DDSLoader/*"] = "%{IncludeDir.DDSLoader}/**",
 		["ThirdParty/Lua/*"] = "%{IncludeDir.lua}/*",
+		["ThirdParty/TetGen/*"] = "%{IncludeDir.TetGen}/*",
 	}
+	filter "files:**/TetGen/**.cxx"
+		enablepch "Off"
+		defines { "TETLIBRARY", "_CRT_SECURE_NO_WARNINGS" }
+		warnings "Off"
+	filter {}
 	filter "files:**/lua/src/**.c"
 		compileas "C"
 		enablepch "Off"

@@ -328,6 +328,7 @@ private:
 	void SaveCurrentScene();
 	void SaveSceneAs();
 	void BuildNavigation();
+	void BakeSceneCutSolids();
 	void ProcessNavMeshShortcut();
 	void OpenNavigationSettings();
 	void DrawNavigationSettings();

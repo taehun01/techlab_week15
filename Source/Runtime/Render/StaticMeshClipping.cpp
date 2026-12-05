@@ -1,11 +1,14 @@
 #include "EnginePCH.h"
 #include "Core/Windows/WindowsPlatformTime.h"
+#include "Render/MeshCutCDT.h"
 #include "Render/StaticMeshClipping.h"
 #include "Serialization/MathSerialization.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
+#include <fstream>
 #include <limits>
 #include <map>
 #include <queue>
@@ -496,6 +499,25 @@ bool IsValidCutVolume(std::span<const FPlane> Planes, float Tolerance)
 // both sides before triangulation, then verify the resulting directed boundary edges.
 bool ConformBoundary(TArray<FPolygon>& Polygons, float Tolerance, bool bAllowSharedEdges = false)
 {
+	std::map<FEdge, FEdgeUse> InitialEdges;
+	for (const FPolygon& Polygon : Polygons)
+	{
+		for (int32 Index = 0; Index < Polygon.Vertices.Num(); ++Index)
+		{
+			const FVector& A = Polygon.Vertices[Index].Position;
+			const FVector& B = Polygon.Vertices[(Index + 1) % Polygon.Vertices.Num()].Position;
+			if ((B - A).SizeSquared() <= 0.0f)
+				return false;
+			AddEdge(InitialEdges, A, B);
+		}
+	}
+	if (std::all_of(InitialEdges.begin(), InitialEdges.end(), [bAllowSharedEdges](const auto& Item) {
+			return (Item.second.Count == 2 || bAllowSharedEdges) && Item.second.Direction == 0;
+		}))
+	{
+		return true;
+	}
+
 	std::map<FPosition, FVector> Positions;
 	for (const FPolygon& Polygon : Polygons)
 		for (const FVertex& Corner : Polygon.Vertices)
@@ -523,6 +545,13 @@ bool ConformBoundary(TArray<FPolygon>& Polygons, float Tolerance, bool bAllowSha
 				return false;
 
 			Conformed.Add(A);
+			const FPosition KeyA = PositionKey(A.Position);
+			const FPosition KeyB = PositionKey(B.Position);
+			const FEdge EdgeKey = KeyA < KeyB ? FEdge(KeyA, KeyB) : FEdge(KeyB, KeyA);
+			const auto EdgeIt = InitialEdges.find(EdgeKey);
+			if (EdgeIt != InitialEdges.end() && EdgeIt->second.Count == 2 && EdgeIt->second.Direction == 0)
+				continue;
+
 			const float MinX = std::min(A.Position.X, B.Position.X) - Tolerance;
 			const float MaxX = std::max(A.Position.X, B.Position.X) + Tolerance;
 			const float MinY = std::min(A.Position.Y, B.Position.Y) - Tolerance;
@@ -930,6 +959,12 @@ const FMeshCutSolidInitResult& FMeshCutSolidCache::GetOrCreate(const FStaticMesh
 		bBuilt = true;
 	}
 	return Result;
+}
+
+void FMeshCutSolidCache::Set(FMeshCutSolidInitResult InResult)
+{
+	Result = std::move(InResult);
+	bBuilt = true;
 }
 
 void FMeshCutSolidCache::Invalidate()
@@ -2005,8 +2040,103 @@ FMeshCutSolidInitResult CreateMeshCutSolidFromClosedMesh(const FStaticMeshData& 
 {
 	FMeshCutSolidInitResult InitResult;
 	TArray<FPolygon> Original;
-	if (!ReadPolygonsWithReason(Source, Original, InitResult.Error, InitResult.ErrorMessage))
+	const bool bReadPolygonsOk = ReadPolygonsWithReason(Source, Original, InitResult.Error, InitResult.ErrorMessage);
+	if (!bReadPolygonsOk && (InitResult.Error == EMeshCutSolidInitError::InvalidMeshData ||
+		InitResult.Error == EMeshCutSolidInitError::NonFiniteVertex))
+	{
 		return InitResult;
+	}
+
+	if (bReadPolygonsOk)
+	{
+		const float PositionTolerance = GetPositionTolerance(Original);
+		std::vector<double> ComponentVolumes;
+		TArray<TArray<FPolygon>> Components = SplitConnectedComponents(Original, ComponentVolumes);
+		if (Components.Num() == 1 && IsConvex(Components[0], PositionTolerance))
+		{
+			auto Solid = std::make_shared<FMeshCutSolid>();
+			Solid->PositionTolerance = PositionTolerance;
+			Solid->MaterialLayout.Sections = Source.Sections;
+			Solid->MaterialLayout.MaterialSlots = Source.MaterialSlots;
+			Solid->Cells.Add(std::move(Components[0]));
+			InitResult.Solid = std::move(Solid);
+			InitResult.Error = EMeshCutSolidInitError::None;
+			InitResult.ErrorMessage.clear();
+			InitResult.bUsedSingleConvexCell = true;
+			return InitResult;
+		}
+		// Restore Original polygons by re-moving from Components if needed, or just reuse Components below.
+		Original.Empty();
+		for (TArray<FPolygon>& Comp : Components)
+			for (FPolygon& Poly : Comp)
+				Original.Add(std::move(Poly));
+	}
+
+	const FMeshCutCDTResult CDTResult = DecomposeClosedMeshWithCDT(Source);
+	if (CDTResult.IsValid())
+	{
+		auto Solid = std::make_shared<FMeshCutSolid>();
+		Solid->PositionTolerance = CDTResult.PositionTolerance;
+		Solid->NextInterface = CDTResult.NextInterface;
+		Solid->MaterialLayout.Sections = Source.Sections;
+		Solid->MaterialLayout.MaterialSlots = Source.MaterialSlots;
+		Solid->Cells.Reserve(CDTResult.Cells.Num());
+		for (const TArray<FMeshCutCDTFace>& CDTCell : CDTResult.Cells)
+		{
+			TArray<FPolygon>& OutCell = Solid->Cells.Emplace_GetRef();
+			OutCell.Reserve(CDTCell.Num());
+			for (const FMeshCutCDTFace& Face : CDTCell)
+			{
+				FPolygon Poly;
+				Poly.Vertices = Face.Vertices;
+				Poly.Section = Face.Section;
+				Poly.Interface = Face.Interface;
+				OutCell.Add(std::move(Poly));
+			}
+		}
+
+		const float SplitTolerance = std::max(Solid->PositionTolerance * 4.0f, 1e-7f);
+		const float CellConformTol = std::max(SplitTolerance, 1e-7f);
+		bool bValid = !Solid->Cells.IsEmpty() && ReconcileCellInterfaces(*Solid, SplitTolerance);
+		if (bValid)
+		{
+			for (int32 c = 0; c < Solid->Cells.Num(); ++c)
+			{
+				if (!ConformBoundary(Solid->Cells[c], CellConformTol, true))
+				{
+					bValid = false;
+					break;
+				}
+			}
+		}
+		if (bValid)
+		{
+			InitResult.Solid = std::move(Solid);
+			InitResult.Error = EMeshCutSolidInitError::None;
+			InitResult.ErrorMessage.clear();
+			InitResult.bUsedSingleConvexCell = (InitResult.Solid->Cells.Num() == 1);
+			return InitResult;
+		}
+	}
+	else if (CDTResult.Error != EMeshCutSolidInitError::DecompositionFailed)
+	{
+		if (bReadPolygonsOk || InitResult.Error == EMeshCutSolidInitError::None)
+		{
+			InitResult.Error = CDTResult.Error;
+			InitResult.ErrorMessage = CDTResult.ErrorMessage;
+		}
+		return InitResult;
+	}
+
+	if (!bReadPolygonsOk)
+	{
+		InitResult.Error = CDTResult.Error != EMeshCutSolidInitError::None
+			? CDTResult.Error
+			: EMeshCutSolidInitError::DecompositionFailed;
+		if (!CDTResult.ErrorMessage.empty())
+			InitResult.ErrorMessage = CDTResult.ErrorMessage;
+		return InitResult;
+	}
 
 	const float PositionTolerance = GetPositionTolerance(Original);
 	const float SplitTolerance = std::max(PositionTolerance * 4.0f, 1e-7f);
@@ -2018,14 +2148,6 @@ FMeshCutSolidInitResult CreateMeshCutSolidFromClosedMesh(const FStaticMeshData& 
 	std::vector<double> ComponentVolumes;
 	TArray<TArray<FPolygon>> Components = SplitConnectedComponents(Original, ComponentVolumes);
 	const int32 CapSection = Source.Sections.Num();
-
-	if (Components.Num() == 1 && IsConvex(Components[0], PositionTolerance))
-	{
-		Solid->Cells.Add(std::move(Components[0]));
-		InitResult.Solid = std::move(Solid);
-		InitResult.bUsedSingleConvexCell = true;
-		return InitResult;
-	}
 
 	int32 SplitBudget = 1024;
 	const bool bAllPositive = std::all_of(ComponentVolumes.begin(), ComponentVolumes.end(), [](double V) {
@@ -2079,6 +2201,8 @@ FMeshCutSolidInitResult CreateMeshCutSolidFromClosedMesh(const FStaticMeshData& 
 	}
 
 	InitResult.Solid = std::move(Solid);
+	InitResult.Error = EMeshCutSolidInitError::None;
+	InitResult.ErrorMessage.clear();
 	InitResult.bUsedSingleConvexCell = false;
 	return InitResult;
 }
@@ -2262,5 +2386,205 @@ bool SerializeMeshCutSolid(FStructuredArchive::FSlot Slot, std::shared_ptr<const
 		}
 		Solid = std::make_shared<FMeshCutSolid>(std::move(Working));
 	}
+	return true;
+}
+
+namespace
+{
+constexpr uint32 BakedCutSolidMagic = 0x444C534Bu; // "KSLD"
+constexpr uint32 BakedCutSolidFormatVersion = 1;
+constexpr uint32 BakedCutSolidDecompositionVersion = 1;
+
+struct FBakedCutSolidHeader
+{
+	uint32 Magic = BakedCutSolidMagic;
+	uint32 FormatVersion = BakedCutSolidFormatVersion;
+	uint32 DecompositionVersion = BakedCutSolidDecompositionVersion;
+	uint32 Reserved = 0;
+	uint64 GeometryHash = 0;
+	float PositionTolerance = 0.0f;
+	int32 NextInterface = 1;
+	int32 CellCount = 0;
+	int32 Reserved2 = 0;
+};
+
+void HashBytes(uint64& State, const void* Data, size_t Size)
+{
+	const auto* Bytes = static_cast<const uint8*>(Data);
+	for (size_t i = 0; i < Size; ++i)
+	{
+		State ^= Bytes[i];
+		State *= 1099511628211ull;
+	}
+}
+
+template <typename T>
+void HashValue(uint64& State, const T& Value)
+{
+	HashBytes(State, &Value, sizeof(T));
+}
+} // namespace
+
+uint64 ComputeMeshCutGeometryHash(const FStaticMeshData& Source)
+{
+	uint64 Hash = 14695981039346656037ull;
+	const uint32 VertCount = static_cast<uint32>(Source.Vertices.Num());
+	const uint32 IndexCount = static_cast<uint32>(Source.Indices.Num());
+	const uint32 SectionCount = static_cast<uint32>(Source.Sections.Num());
+	const uint32 SlotCount = static_cast<uint32>(Source.MaterialSlots.Num());
+	HashValue(Hash, VertCount);
+	HashValue(Hash, IndexCount);
+	HashValue(Hash, SectionCount);
+	HashValue(Hash, SlotCount);
+
+	for (const FVertex& V : Source.Vertices)
+	{
+		HashValue(Hash, V.Position);
+		HashValue(Hash, V.Normal);
+		HashValue(Hash, V.Tangent);
+		HashValue(Hash, V.UV);
+		HashValue(Hash, V.Color);
+	}
+	if (!Source.Indices.IsEmpty())
+		HashBytes(Hash, Source.Indices.GetData(), Source.Indices.Num() * sizeof(uint32));
+	for (const FStaticMeshSection& Sec : Source.Sections)
+	{
+		HashValue(Hash, Sec.StartIndex);
+		HashValue(Hash, Sec.IndexCount);
+		HashValue(Hash, Sec.MaterialSlotIndex);
+	}
+	return Hash;
+}
+
+bool SaveBakedMeshCutSolid(const std::filesystem::path& FilePath, const FMeshCutSolid& Solid, uint64 GeometryHash)
+{
+	if (FilePath.empty() || Solid.Cells.IsEmpty())
+		return false;
+
+	std::error_code EC;
+	if (FilePath.has_parent_path())
+		std::filesystem::create_directories(FilePath.parent_path(), EC);
+
+	std::ofstream Out(FilePath, std::ios::binary | std::ios::trunc);
+	if (!Out.is_open())
+		return false;
+
+	FBakedCutSolidHeader Header;
+	Header.GeometryHash = GeometryHash;
+	Header.PositionTolerance = Solid.PositionTolerance;
+	Header.NextInterface = Solid.NextInterface;
+	Header.CellCount = Solid.Cells.Num();
+	Out.write(reinterpret_cast<const char*>(&Header), sizeof(Header));
+
+	for (const TArray<FPolygon>& Cell : Solid.Cells)
+	{
+		const int32 FaceCount = Cell.Num();
+		Out.write(reinterpret_cast<const char*>(&FaceCount), sizeof(FaceCount));
+		for (const FPolygon& Face : Cell)
+		{
+			const int32 VertCount = Face.Vertices.Num();
+			Out.write(reinterpret_cast<const char*>(&Face.Section), sizeof(Face.Section));
+			Out.write(reinterpret_cast<const char*>(&Face.Interface), sizeof(Face.Interface));
+			Out.write(reinterpret_cast<const char*>(&VertCount), sizeof(VertCount));
+			if (VertCount > 0)
+				Out.write(reinterpret_cast<const char*>(Face.Vertices.GetData()),
+					static_cast<std::streamsize>(VertCount) * sizeof(FVertex));
+		}
+	}
+
+	Out.flush();
+	return !Out.fail();
+}
+
+bool LoadBakedMeshCutSolid(const std::filesystem::path& FilePath, uint64 ExpectedGeometryHash,
+	const FStaticMeshData& Source, std::shared_ptr<const FMeshCutSolid>& OutSolid)
+{
+	OutSolid.reset();
+	if (FilePath.empty() || Source.Sections.IsEmpty() || Source.MaterialSlots.IsEmpty())
+		return false;
+
+	std::ifstream In(FilePath, std::ios::binary);
+	if (!In.is_open())
+		return false;
+
+	FBakedCutSolidHeader Header;
+	In.read(reinterpret_cast<char*>(&Header), sizeof(Header));
+	if (In.fail() || Header.Magic != BakedCutSolidMagic ||
+		Header.FormatVersion != BakedCutSolidFormatVersion ||
+		Header.DecompositionVersion != BakedCutSolidDecompositionVersion ||
+		Header.GeometryHash != ExpectedGeometryHash ||
+		!std::isfinite(Header.PositionTolerance) || Header.PositionTolerance < 0.0f ||
+		Header.NextInterface < 1 || Header.CellCount <= 0)
+	{
+		return false;
+	}
+
+	auto Loaded = std::make_shared<FMeshCutSolid>();
+	Loaded->PositionTolerance = Header.PositionTolerance;
+	Loaded->NextInterface = Header.NextInterface;
+	Loaded->MaterialLayout.Sections = Source.Sections;
+	Loaded->MaterialLayout.MaterialSlots = Source.MaterialSlots;
+	Loaded->Cells.SetNum(Header.CellCount);
+
+	const int32 MaxSection = Source.Sections.Num();
+	for (int32 CellIdx = 0; CellIdx < Header.CellCount; ++CellIdx)
+	{
+		int32 FaceCount = 0;
+		In.read(reinterpret_cast<char*>(&FaceCount), sizeof(FaceCount));
+		if (In.fail() || FaceCount < 4)
+			return false;
+
+		TArray<FPolygon>& Cell = Loaded->Cells[CellIdx];
+		Cell.SetNum(FaceCount);
+		for (int32 FaceIdx = 0; FaceIdx < FaceCount; ++FaceIdx)
+		{
+			FPolygon& Face = Cell[FaceIdx];
+			int32 VertCount = 0;
+			In.read(reinterpret_cast<char*>(&Face.Section), sizeof(Face.Section));
+			In.read(reinterpret_cast<char*>(&Face.Interface), sizeof(Face.Interface));
+			In.read(reinterpret_cast<char*>(&VertCount), sizeof(VertCount));
+			if (In.fail() || VertCount < 3 || Face.Section < 0 || Face.Section > MaxSection)
+				return false;
+
+			Face.Vertices.SetNum(VertCount);
+			In.read(reinterpret_cast<char*>(Face.Vertices.GetData()),
+				static_cast<std::streamsize>(VertCount) * sizeof(FVertex));
+			if (In.fail())
+				return false;
+
+			for (const FVertex& V : Face.Vertices)
+			{
+				if (!IsFiniteVertex(V))
+					return false;
+			}
+		}
+	}
+
+	OutSolid = std::move(Loaded);
+	return true;
+}
+
+bool PeekBakedMeshCutSolidHeader(const std::filesystem::path& FilePath, uint64 ExpectedGeometryHash,
+	int32& OutCellCount, bool& OutIsStale)
+{
+	OutCellCount = 0;
+	OutIsStale = false;
+	if (FilePath.empty())
+		return false;
+
+	std::ifstream In(FilePath, std::ios::binary);
+	if (!In.is_open())
+		return false;
+
+	FBakedCutSolidHeader Header;
+	In.read(reinterpret_cast<char*>(&Header), sizeof(Header));
+	if (In.fail() || Header.Magic != BakedCutSolidMagic)
+		return false;
+
+	OutCellCount = Header.CellCount;
+	OutIsStale = Header.FormatVersion != BakedCutSolidFormatVersion ||
+		Header.DecompositionVersion != BakedCutSolidDecompositionVersion ||
+		Header.GeometryHash != ExpectedGeometryHash ||
+		Header.CellCount <= 0;
 	return true;
 }

@@ -5,6 +5,7 @@
 #include "Serialization/StructuredArchiveSlots.h"
 
 #include <span>
+#include <filesystem>
 #include <memory>
 
 enum class EMeshClipResult : uint8
@@ -69,6 +70,7 @@ class FMeshCutSolidCache
 {
 public:
 	const FMeshCutSolidInitResult& GetOrCreate(const FStaticMeshData& Source);
+	void Set(FMeshCutSolidInitResult InResult);
 	void Invalidate();
 	bool IsBuilt() const { return bBuilt; }
 
@@ -101,6 +103,13 @@ bool BuildMeshFromMeshCutSolid(const FMeshCutSolid& Solid, FStaticMeshData& OutM
 std::shared_ptr<const FMeshCutSolid> CreateMeshCutSolidFromClosedConvexMesh(const FStaticMeshData& Source);
 FMeshCutSolidInitResult CreateMeshCutSolidFromClosedMesh(const FStaticMeshData& Source);
 bool SerializeMeshCutSolid(FStructuredArchive::FSlot Slot, std::shared_ptr<const FMeshCutSolid>& Solid);
+
+uint64 ComputeMeshCutGeometryHash(const FStaticMeshData& Source);
+bool SaveBakedMeshCutSolid(const std::filesystem::path& FilePath, const FMeshCutSolid& Solid, uint64 GeometryHash);
+bool LoadBakedMeshCutSolid(const std::filesystem::path& FilePath, uint64 ExpectedGeometryHash,
+	const FStaticMeshData& Source, std::shared_ptr<const FMeshCutSolid>& OutSolid);
+bool PeekBakedMeshCutSolidHeader(const std::filesystem::path& FilePath, uint64 ExpectedGeometryHash,
+	int32& OutCellCount, bool& OutIsStale);
 
 // A successful cut returns the remaining convex cells together with their exterior mesh.
 // Removed returns an empty solid. Other results leave the input solid untouched.

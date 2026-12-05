@@ -31,11 +31,13 @@ public:
 	TDelegate<EFbxImportMode> OnImportFbx;
 	TDelegate<> OnBuildNavigation;
 	TDelegate<> OnOpenNavigationSettings;
+	TDelegate<> OnBakeSceneCutSolids;
 	TDelegate<> OnPackageGame;
 	TDelegate<const FString&> OnLevelLoaded;
 
 	void SetIsPackagingQuery(std::function<bool()> InQuery) { IsPackaging = std::move(InQuery); }
 	void SetCanBuildNavigationQuery(std::function<bool()> InQuery) { CanBuildNavigation = std::move(InQuery); }
+	void SetCanBakeSceneCutSolidsQuery(std::function<bool()> InQuery) { CanBakeSceneCutSolids = std::move(InQuery); }
 	void SetUndoQueries(std::function<bool()> InCanUndo, std::function<bool()> InCanRedo,
 	                    std::function<const char*()> InUndoLabel = {}, std::function<const char*()> InRedoLabel = {})
 	{
@@ -73,6 +75,7 @@ public:
 private:
 	std::function<bool()> IsPackaging;
 	std::function<bool()> CanBuildNavigation;
+	std::function<bool()> CanBakeSceneCutSolids;
 	std::function<bool()> CanUndoQuery;
 	std::function<bool()> CanRedoQuery;
 	std::function<const char*()> GetUndoLabelQuery;

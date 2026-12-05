@@ -4,8 +4,10 @@
 #include "Editor/Details/PropertyEditor.h"
 #include "Physics/BodySetup.h"
 #include "Render/Mesh.h"
+#include "Render/StaticMeshClipping.h"
 #include "UObject/Property.h"
 #include "imgui.h"
+#include <filesystem>
 
 namespace
 {
@@ -213,5 +215,79 @@ void FStaticMeshDetailsPanel::DrawContent()
 		// 형상 배열을 직접 바꿨으므로 쿠킹 캐시와 이 메시를 쓰는 바디를 다시 만든다.
 		Setup->InvalidatePhysicsData();
 		Editor.NotifyCollisionChanged();
+	}
+
+	if (LastCutSolidMeshPath != Mesh->GetPath())
+	{
+		LastCutSolidMeshPath = Mesh->GetPath();
+		CutSolidActionMessage.clear();
+		bCutSolidActionError = false;
+	}
+
+	if (ImGui::CollapsingHeader("Cut Solid Bake", ImGuiTreeNodeFlags_DefaultOpen))
+	{
+		const std::filesystem::path BakedPath = Mesh->GetBakedCutSolidPath();
+		if (BakedPath.empty())
+		{
+			ImGui::TextDisabled("Status: Unavailable (no project-relative asset path)");
+		}
+		else
+		{
+			const uint64 ExpectedHash = ComputeMeshCutGeometryHash(Mesh->MeshData);
+			int32 BakedCells = 0;
+			bool bIsStale = false;
+			std::error_code EC;
+			const bool bExists = std::filesystem::exists(BakedPath, EC);
+			const bool bHeaderOk = bExists && PeekBakedMeshCutSolidHeader(BakedPath, ExpectedHash, BakedCells, bIsStale);
+
+			if (bHeaderOk && !bIsStale)
+				ImGui::TextColored(ImVec4(0.45f, 0.9f, 0.45f, 1.0f), "Status: Baked (%d cells)", BakedCells);
+			else if (bHeaderOk && bIsStale)
+				ImGui::TextColored(ImVec4(0.95f, 0.78f, 0.30f, 1.0f), "Status: Stale (Hash mismatch, %d cells)", BakedCells);
+			else if (bExists)
+				ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "Status: Invalid Bake File");
+			else
+				ImGui::TextDisabled("Status: Not Baked");
+
+			if (ImGui::Button("Bake Cut Solid"))
+			{
+				FString ErrorMsg;
+				int32 CellCount = 0;
+				if (Mesh->BakeInitialCutSolid(&ErrorMsg, &CellCount))
+				{
+					CutSolidActionMessage = "Baked " + std::to_string(CellCount) + " convex cells.";
+					bCutSolidActionError = false;
+				}
+				else
+				{
+					CutSolidActionMessage = ErrorMsg.empty() ? "Bake failed." : ErrorMsg;
+					bCutSolidActionError = true;
+				}
+			}
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!bExists);
+			if (ImGui::Button("Clear Bake"))
+			{
+				if (Mesh->ClearBakedCutSolid())
+				{
+					CutSolidActionMessage = "Cleared baked cut solid.";
+					bCutSolidActionError = false;
+				}
+				else
+				{
+					CutSolidActionMessage = "Failed to remove baked cut solid file.";
+					bCutSolidActionError = true;
+				}
+			}
+			ImGui::EndDisabled();
+
+			if (!CutSolidActionMessage.empty())
+			{
+				const ImVec4 Color = bCutSolidActionError
+					? ImVec4(1.0f, 0.4f, 0.4f, 1.0f)
+					: ImVec4(0.6f, 0.9f, 0.6f, 1.0f);
+				ImGui::TextColored(Color, "%s", CutSolidActionMessage.c_str());
+			}
+		}
 	}
 }

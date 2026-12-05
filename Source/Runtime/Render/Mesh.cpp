@@ -53,6 +53,27 @@ void UStaticMesh::RebuildRenderData()
 
 const FMeshCutSolidInitResult& UStaticMesh::GetOrCreateInitialCutSolid() const
 {
+	if (!InitialCutSolidCache.IsBuilt())
+	{
+		const std::filesystem::path BakedPath = GetBakedCutSolidPath();
+		if (!BakedPath.empty())
+		{
+			std::error_code EC;
+			if (std::filesystem::exists(BakedPath, EC))
+			{
+				const uint64 GeometryHash = ComputeMeshCutGeometryHash(MeshData);
+				std::shared_ptr<const FMeshCutSolid> LoadedSolid;
+				if (LoadBakedMeshCutSolid(BakedPath, GeometryHash, MeshData, LoadedSolid) && LoadedSolid)
+				{
+					FMeshCutSolidInitResult LoadedResult;
+					LoadedResult.Solid = std::move(LoadedSolid);
+					LoadedResult.Error = EMeshCutSolidInitError::None;
+					LoadedResult.bUsedSingleConvexCell = (GetMeshCutSolidCellCount(*LoadedResult.Solid) == 1);
+					InitialCutSolidCache.Set(std::move(LoadedResult));
+				}
+			}
+		}
+	}
 	return InitialCutSolidCache.GetOrCreate(MeshData);
 }
 
@@ -100,6 +121,85 @@ namespace
 		Path += ".bodysetup";
 		return Path;
 	}
+
+	std::filesystem::path BakedCutSolidPath(const UStaticMesh& Mesh)
+	{
+		const auto Key = FPaths::FromUtf8(Mesh.GetPath());
+		if (!FPaths::HasProject() || Key.empty() || Key.is_absolute() || Key.has_root_name())
+			return {};
+		for (const auto& Part : Key)
+			if (Part == "..")
+				return {};
+		auto Path = FPaths::ProjectContentDir() / "BakedCutSolids" / Key;
+		Path += ".kcutsolid";
+		return Path;
+	}
+}
+
+std::filesystem::path UStaticMesh::GetBakedCutSolidPath() const
+{
+	return BakedCutSolidPath(*this);
+}
+
+bool UStaticMesh::BakeInitialCutSolid(FString* OutErrorMessage, int32* OutCellCount,
+	bool bSkipSingleConvex, bool* OutSkippedSingleConvex)
+{
+	if (OutErrorMessage)
+		OutErrorMessage->clear();
+	if (OutCellCount)
+		*OutCellCount = 0;
+	if (OutSkippedSingleConvex)
+		*OutSkippedSingleConvex = false;
+
+	const std::filesystem::path BakedPath = GetBakedCutSolidPath();
+	if (BakedPath.empty())
+	{
+		if (OutErrorMessage)
+			*OutErrorMessage = "Mesh has no valid project-relative asset path for baking.";
+		return false;
+	}
+
+	const FMeshCutSolidInitResult InitResult = CreateMeshCutSolidFromClosedMesh(MeshData);
+	if (!InitResult.IsValid())
+	{
+		if (OutErrorMessage)
+			*OutErrorMessage = InitResult.ErrorMessage.empty() ? "Failed to initialize cut solid." : InitResult.ErrorMessage;
+		return false;
+	}
+
+	if (bSkipSingleConvex && InitResult.bUsedSingleConvexCell)
+	{
+		if (OutSkippedSingleConvex)
+			*OutSkippedSingleConvex = true;
+		if (OutCellCount)
+			*OutCellCount = 1;
+		InitialCutSolidCache.Set(InitResult);
+		return true;
+	}
+
+	const uint64 GeometryHash = ComputeMeshCutGeometryHash(MeshData);
+	if (!SaveBakedMeshCutSolid(BakedPath, *InitResult.Solid, GeometryHash))
+	{
+		if (OutErrorMessage)
+			*OutErrorMessage = "Failed to write baked cut solid file.";
+		return false;
+	}
+
+	if (OutCellCount)
+		*OutCellCount = GetMeshCutSolidCellCount(*InitResult.Solid);
+	InitialCutSolidCache.Set(InitResult);
+	return true;
+}
+
+bool UStaticMesh::ClearBakedCutSolid()
+{
+	InitialCutSolidCache.Invalidate();
+	const std::filesystem::path BakedPath = GetBakedCutSolidPath();
+	if (BakedPath.empty())
+		return false;
+	std::error_code EC;
+	const bool bRemoved = std::filesystem::remove(BakedPath, EC);
+	return bRemoved && !EC;
 }
 
 namespace
