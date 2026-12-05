@@ -1291,8 +1291,8 @@
           "Properties": {
             "bUseTeleporterMesh": true,
             "bRequireInteractToExit": true,
-            "ClearMessage": "Hub Complete - Entering Chapter 2!",
-            "NextMapPath": "Content/Scenes/VF_05_Ch2FixedCamPower.scene",
+            "ClearMessage": "Stage 4 Cleared!",
+            "NextMapPath": "Content/Scenes/VF_StageHub.scene",
             "bRequiresPower": true,
             "RequiredPowerSources": 2
           },

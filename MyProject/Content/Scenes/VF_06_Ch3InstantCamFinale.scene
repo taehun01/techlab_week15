@@ -1787,8 +1787,8 @@
           "Properties": {
             "bUseTeleporterMesh": true,
             "bRequireInteractToExit": true,
-            "ClearMessage": "Viewfinder Campaign Complete - All 6 Stages Cleared!",
-            "NextMapPath": "",
+            "ClearMessage": "Stage 6 Cleared!",
+            "NextMapPath": "Content/Scenes/VF_StageHub.scene",
             "bRequiresPower": true,
             "RequiredPowerSources": 1
           },

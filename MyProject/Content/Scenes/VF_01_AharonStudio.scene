@@ -4376,7 +4376,7 @@
             "bUseTeleporterMesh": true,
             "bRequireInteractToExit": true,
             "ClearMessage": "Stage 1-1 Cleared!",
-            "NextMapPath": "Content/Scenes/VF_02_RotationCourtyard.scene",
+            "NextMapPath": "Content/Scenes/VF_StageHub.scene",
             "bRequiresPower": false,
             "RequiredPowerSources": 1
           },

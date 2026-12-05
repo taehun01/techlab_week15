@@ -905,8 +905,8 @@
           "Properties": {
             "bUseTeleporterMesh": true,
             "bRequireInteractToExit": true,
-            "ClearMessage": "Chapter 2 Cleared - Entering Chapter 3!",
-            "NextMapPath": "Content/Scenes/VF_06_Ch3InstantCamFinale.scene",
+            "ClearMessage": "Stage 5 Cleared!",
+            "NextMapPath": "Content/Scenes/VF_StageHub.scene",
             "bRequiresPower": true,
             "RequiredPowerSources": 2
           },
