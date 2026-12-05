@@ -4,21 +4,17 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
-#include "Physics/BodyInstance.h"
 #include "Math/Frustum.h"
 #include "Render/Material.h"
 #include "Render/StaticMeshData.h"
 #include "UI/Image.h"
 #include "UObject/WeakObjectPtr.h"
 
-#include <memory>
-
 #include "PhotoPuzzle.generated.h"
 
 class APhotoPickupActor;
 class APerspectivePhotoActor;
 class UBoxComponent;
-struct FBodyInstance;
 class UCameraComponent;
 class UCameraModifier_Photo;
 class UInteractableComponent;
@@ -32,7 +28,6 @@ class UTextBlock;
 class UTexture2D;
 class UUserWidget;
 class UPauseMenuWidget;
-class APhotoPuzzlePlatform;
 class APortalActor;
 class UPhotoCuttableComponent;
 struct FPhotoFrame;
@@ -539,76 +534,6 @@ class APhotoPuzzleGameMode : public AGameModeBase
 
 public:
 	APhotoPuzzleGameMode();
-};
-
-UCLASS()
-class APhotoPuzzlePlatform : public AActor
-{
-	GENERATED_BODY()
-
-public:
-	APhotoPuzzlePlatform();
-	~APhotoPuzzlePlatform() override;
-	void BeginPlay() override;
-	void EndPlay() override;
-	UBoxComponent& GetBox() { return *Box; }
-	const UBoxComponent& GetBox() const { return *Box; }
-	const UStaticMeshComponent& GetMesh() const;
-	UStaticMeshComponent* StagePhotoMesh(UStaticMesh& Result, const FTransform& RelativeTransform,
-		const FBodyInstance* Settings, const FMeshCutSolid* MovableSolid);
-	void CommitPhotoMesh(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Result,
-		std::shared_ptr<const FMeshCutSolid> Solid, bool bCut, bool bUseBoxPhysics);
-	void UndoPhotoCut();
-	void DiscardOldestPhotoCut();
-	bool IntersectsPhotoVolume(const FFrustumPlanes& WorldVolume, bool* OutSolidInitFailed = nullptr,
-		FString* OutFailureReason = nullptr) const;
-	bool HasDebugPhotoCut() const { return DebugSourceMesh != nullptr; }
-	const FMeshCutSolid* GetPhotoCutSolid() const { return PhotoCutSolid.get(); }
-	bool IsPlacedPhotoPiece() const { return bPlacedPhotoPiece; }
-	void SetPhotoPieceCaptureMetadata(const FPhotoPuzzlePiece& Piece)
-	{
-		bPlacedPhotoPiece = true;
-		bPhotoCaptureTarget = Piece.bPhotoCaptureTarget;
-	}
-	bool IsSimulatingPhysics() const;
-
-	UPROPERTY(EditAnywhere)
-	bool bPhotoCaptureTarget = false;
-
-private:
-	UPROPERTY(EditAnywhere)
-	FVector DebugCutHalfExtent = FVector(0, 0, 0);
-
-	UPROPERTY(EditAnywhere)
-	bool bDebugShowCavity = false;
-
-	UStaticMesh* DebugSourceMesh = nullptr;
-	FBodyInstance DebugSourceBoxSettings;
-	bool bDebugBoxUsedDefaultCollision = false;
-	EComponentMobility DebugSourceMeshMobility = EComponentMobility::Movable;
-	TUniquePtr<UMaterial> DebugShellMaterial;
-	TUniquePtr<UMaterial> DebugCutMaterial;
-	TUniquePtr<UStaticMesh> DebugResultMesh;
-
-	struct FPhotoCutState
-	{
-		std::shared_ptr<const FMeshCutSolid> PreviousSolid;
-		TUniquePtr<UStaticMesh> PreviousMesh;
-		UStaticMeshComponent* PreviousComponent = nullptr;
-		FBodyInstance SourceCollision;
-		FBodyInstance BoxCollision;
-		bool bSourceUsedDefaultCollision = false;
-		bool bBoxUsedDefaultCollision = false;
-		bool bSourceVisible = false;
-	};
-	TArray<TUniquePtr<FPhotoCutState>> PhotoCutHistory;
-	std::shared_ptr<const FMeshCutSolid> PhotoCutSolid;
-	TUniquePtr<UStaticMesh> PhotoResultMesh;
-	UStaticMeshComponent* PhotoResultComponent = nullptr;
-	bool bPlacedPhotoPiece = false;
-
-	UBoxComponent* Box = nullptr;
-	UStaticMeshComponent* Mesh = nullptr;
 };
 
 UCLASS()
