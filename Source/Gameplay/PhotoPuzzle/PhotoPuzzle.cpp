@@ -47,7 +47,6 @@
 
 namespace
 {
-constexpr float PlacementGrid = 50.0f;
 constexpr float CaptureClipTolerance = 0.001f;
 constexpr float RewindSampleInterval = 0.05f;
 constexpr double RewindVisualFadeSeconds = 0.24;
@@ -215,22 +214,6 @@ float LerpAngle(float A, float B, float Alpha)
 	return A + Delta * Alpha;
 }
 
-struct FPhotoDefinition
-{
-	const char* ImagePath;
-	const char* MeshPath;
-	FTransform PlatformInPhoto;
-};
-
-const FPhotoDefinition& GetBridgePhoto()
-{
-	// Built-in Cube and PlatformBox are both 100 cm on each side before scaling.
-	static const FPhotoDefinition Photo{
-		"Content/PhotoPuzzle/BridgePhoto.png", "Cube",
-		FTransform(FRotator(0, 0, 0), FVector(0, 0, -14), FVector(8.9f, 2.0f, 0.3f))};
-	return Photo;
-}
-
 float Snap(float Value, float Grid)
 {
 	return std::round(Value / Grid) * Grid;
@@ -244,25 +227,14 @@ float SnapAngle(float Degrees, float AngleSnap)
 
 // 사진 조각의 기준 좌표계. 찍을 때와 놓을 때 반드시 같은 함수로 만들어야
 // "놓을 월드 행렬 = 조각의 앵커 상대 행렬 x 지금 앵커" 가 찍은 모양 그대로 재현된다
-FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, bool bCaptured, float AngleSnap,
-	float RollOffsetDeg = 0.0f, float FloorZ = 0.0f)
+FTransform GetPhotoAnchor(const FVector& Eye, const FRotator& ViewRotation, float AngleSnap, float RollOffsetDeg = 0.0f)
 {
 	// 2D 화면(Y-down)의 시계 방향(+) 회전과 맞추기 위해 3D Roll은 반대 부호로 적용한다
 	const FQuat RollQuat = std::abs(RollOffsetDeg) > KINDA_SMALL_NUMBER
 		? FRotator(0.0f, 0.0f, -RollOffsetDeg).Quaternion()
 		: FQuat::Identity();
 
-	if (!bCaptured)
-	{
-		// 준비된 사진(다리·계단 방·아치 통로)은 플레이어 발 높이의 바닥에 수평으로, 15도·격자 단위로 놓는다
-		const float Yaw = ViewRotation.Yaw;
-		const FVector Origin = Eye + FRotator(0, Yaw, 0).Quaternion().GetForwardVector() * 575.0f;
-		const float AnchorZ = std::abs(FloorZ) < 10.0f ? 0.0f : Snap(FloorZ, 20.0f);
-		return FTransform(FRotator(0, Snap(Yaw, 15.0f), 0).Quaternion() * RollQuat,
-			FVector(Snap(Origin.X, PlacementGrid), Snap(Origin.Y, PlacementGrid), AnchorZ));
-	}
-
-	// 찍은 사진은 카메라 시점(위치, pitch, yaw, roll) 그대로 따라간다.
+	// 카메라 시점(위치, pitch, yaw, roll) 그대로 따라간다.
 	// 위치는 끊지 않는다. 끊으면 같은 시점에서도 사진 전체가 격자만큼 밀린다
 	const FRotator Rotation(SnapAngle(ViewRotation.Pitch, AngleSnap), SnapAngle(ViewRotation.Yaw, AngleSnap),
 		SnapAngle(ViewRotation.Roll, AngleSnap));
@@ -287,39 +259,10 @@ FMatrix GetCroppedViewProjection(const FSceneView& View, const FPhotoFrame& Fram
 	return View.ViewProjectionMatrix * Crop;
 }
 
-FPlane ToLocalPlane(const FPlane& Plane, const FMatrix& LocalToWorld)
+// Moved shared plane/frustum/backdrop helpers to PhotoAsset.h/.cpp
+TSharedPtr<UTexture2D> MakeNonOwningTexturePtr(UTexture2D* Texture)
 {
-	// Keep signed distances in world units even when the mesh has nonuniform scale.
-	const FVector& N = Plane.Normal;
-	return {{FVector::Dot(N, LocalToWorld.TransformVector(XAxisVector)),
-		FVector::Dot(N, LocalToWorld.TransformVector(YAxisVector)),
-		FVector::Dot(N, LocalToWorld.TransformVector(ZAxisVector))},
-		FVector::Dot(N, LocalToWorld.TransformPosition(ZeroVector)) + Plane.Distance};
-}
-
-FFrustumPlanes ToLocalVolume(const FFrustumPlanes& Volume, const FMatrix& LocalToWorld)
-{
-	FFrustumPlanes Local;
-	for (int32 Index = 0; Index < 6; ++Index)
-		Local.Planes[Index] = ToLocalPlane(Volume.Planes[Index], LocalToWorld);
-	return Local;
-}
-
-// Box 변환(위치·회전·스케일) + 반크기 Extent로 만든 박스를 6평면 볼륨으로 만든다 (안쪽이 양의 반공간)
-FFrustumPlanes MakeBoxVolume(const FTransform& Box, const FVector& Extent)
-{
-	const FVector Half = Extent * Box.Scale.GetAbs();
-	const FVector Axes[3] = {Box.Rotation.RotateVector(XAxisVector), Box.Rotation.RotateVector(YAxisVector),
-		Box.Rotation.RotateVector(ZAxisVector)};
-	const float Halves[3] = {Half.X, Half.Y, Half.Z};
-	FFrustumPlanes Volume{};
-	for (int32 Axis = 0; Axis < 3; ++Axis)
-	{
-		const float Center = FVector::Dot(Axes[Axis], Box.Location);
-		Volume.Planes[Axis * 2] = {Axes[Axis], Halves[Axis] - Center};
-		Volume.Planes[Axis * 2 + 1] = {-Axes[Axis], Halves[Axis] + Center};
-	}
-	return Volume;
+	return Texture ? TSharedPtr<UTexture2D>(Texture, [](UTexture2D*) {}) : TSharedPtr<UTexture2D>{};
 }
 
 bool VolumeMayIntersectBounds(const FFrustumPlanes& Volume, const UPrimitiveComponent& Component)
@@ -357,8 +300,14 @@ TUniquePtr<UStaticMesh> MakePhotoMesh(UObject* Owner, FStaticMeshData Data,
 	Mesh->IndexBuffer = std::move(Indices);
 	Mesh->Materials = Materials;
 	Mesh->Materials.SetNum(Mesh->MeshData.MaterialSlots.Num());
-	if (CutSlot != INDEX_NONE && !Materials.IsEmpty())
-		Mesh->Materials[CutSlot] = Materials[0];
+	UMaterial* FallbackMat = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial");
+	for (int32 Slot = 0; Slot < Mesh->Materials.Num(); ++Slot)
+	{
+		if (!Mesh->Materials[Slot])
+			Mesh->Materials[Slot] = FallbackMat;
+	}
+	if (CutSlot != INDEX_NONE && !Mesh->Materials.IsEmpty())
+		Mesh->Materials[CutSlot] = Mesh->Materials[0];
 	Mesh->RebuildRenderData();
 	return Mesh;
 }
@@ -375,76 +324,6 @@ UMaterial* MakePhotoMaterial(const FVector4& Color, EMaterialBlendMode BlendMode
 	Material->ShadingModel = EMaterialShadingModel::Unlit;
 	Material->SyncLegacyStates();
 	return Material;
-}
-
-// 촬영 절두체 Far 평면의 배경판(단면 쿼드 1장) 메시를 사진 로컬 공간에서 생성한다.
-FStaticMeshData BuildPhotoBackdropMeshData(const FMatrix& PhotoToClip, const FVector& LocalForward, float FarDepth)
-{
-	FStaticMeshData Data;
-	const FMatrix ClipToPhoto = PhotoToClip.Inverse();
-	const FVector Forward = LocalForward.GetSafeNormal();
-	if (Forward.SizeSquared() <= SMALL_NUMBER || FarDepth <= KINDA_SMALL_NUMBER)
-		return Data;
-
-	const FVector2 NdcCorners[4] = {
-		FVector2(-1.0f,  1.0f), // TL (0, 0)
-		FVector2( 1.0f,  1.0f), // TR (1, 0)
-		FVector2( 1.0f, -1.0f), // BR (1, 1)
-		FVector2(-1.0f, -1.0f), // BL (0, 1)
-	};
-	const FVector2 UvCorners[4] = {
-		FVector2(0.0f, 0.0f),
-		FVector2(1.0f, 0.0f),
-		FVector2(1.0f, 1.0f),
-		FVector2(0.0f, 1.0f),
-	};
-
-	FVector FarPts[4];
-	for (int32 i = 0; i < 4; ++i)
-	{
-		const FVector4 Unproj = ClipToPhoto.TransformFVector4(FVector4(NdcCorners[i].X, NdcCorners[i].Y, 0.5f, 1.0f));
-		if (std::abs(Unproj.W) <= KINDA_SMALL_NUMBER)
-			return Data;
-		const FVector RayPoint(Unproj.X / Unproj.W, Unproj.Y / Unproj.W, Unproj.Z / Unproj.W);
-		const float Depth = FVector::Dot(Forward, RayPoint);
-		if (Depth <= KINDA_SMALL_NUMBER)
-			return Data;
-		FarPts[i] = RayPoint * (FarDepth / Depth);
-	}
-
-	const FVector Normal = FVector::Cross(FarPts[1] - FarPts[0], FarPts[2] - FarPts[0]).GetSafeNormal();
-	for (int32 i = 0; i < 4; ++i)
-	{
-		FVertex V;
-		V.Position = FarPts[i];
-		V.Normal = Normal;
-		V.UV = UvCorners[i];
-		V.Color = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
-		Data.Vertices.Add(V);
-	}
-	// Far 면 (카메라 쪽에서 바라봤을 때 D3D11 CW 와인딩)
-	Data.Indices.Add(0); Data.Indices.Add(1); Data.Indices.Add(2);
-	Data.Indices.Add(0); Data.Indices.Add(2); Data.Indices.Add(3);
-
-	FStaticMeshSection Section;
-	Section.StartIndex = 0;
-	Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
-	Section.MaterialSlotIndex = 0;
-	Data.Sections.Add(Section);
-
-	FStaticMaterialSlot Slot;
-	Slot.BaseColor = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
-	Data.MaterialSlots.Add(Slot);
-
-	FVector MinP = Data.Vertices[0].Position;
-	FVector MaxP = Data.Vertices[0].Position;
-	for (const FVertex& V : Data.Vertices)
-	{
-		MinP.X = std::min(MinP.X, V.Position.X); MinP.Y = std::min(MinP.Y, V.Position.Y); MinP.Z = std::min(MinP.Z, V.Position.Z);
-		MaxP.X = std::max(MaxP.X, V.Position.X); MaxP.Y = std::max(MaxP.Y, V.Position.Y); MaxP.Z = std::max(MaxP.Z, V.Position.Z);
-	}
-	Data.AABB = FBox(MinP, MaxP);
-	return Data;
 }
 
 bool CanCutPortal(const APortalActor& Portal, const FLuaScriptInstance& Policy, bool bCapture)
@@ -465,7 +344,7 @@ EMeshSubtractResult CutPortalSurface(const UStaticMeshComponent& Source, const F
 	if (Determinant == 0.0f || !std::isfinite(Determinant))
 		return EMeshSubtractResult::Failed;
 
-	const FFrustumPlanes Local = ToLocalVolume(Volume, MeshToWorld);
+	const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
 	return SubtractVolumeFromMeshSurface(Source.GetStaticMesh()->GetMeshData(),
 		Local.Planes, CaptureClipTolerance, Result);
 }
@@ -496,7 +375,7 @@ public:
 	bool PrepareCut(APhotoPuzzlePlatform& Target, const FFrustumPlanes& WorldVolume)
 	{
 		const UStaticMeshComponent& Source = Target.GetMesh();
-		const FFrustumPlanes Local = ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
+		const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
 		FStaticMeshData Result;
 		int32 CutSlot = INDEX_NONE;
 		std::shared_ptr<const FMeshCutSolid> Solid;
@@ -947,7 +826,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 
 	TSharedPtr<UTexture2D> NewTexture(CapturedTexRaw);
 	const float FarDepth = std::min(MaxDepth, SceneView.FarClip);
-	const FTransform Anchor = GetPhotoAnchor(SceneView.ViewLocation, SceneView.ViewRotation, true, 0.0f);
+	const FTransform Anchor = GetPhotoAnchor(SceneView.ViewLocation, SceneView.ViewRotation, 0.0f);
 	const FMatrix AnchorMatrix = Anchor.GetLocalMatrix();
 	const FMatrix WorldToAnchor = AnchorMatrix.Inverse();
 	const FMatrix CroppedViewProjection = GetCroppedViewProjection(SceneView, CapturedFrame);
@@ -980,7 +859,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 			if (ClassifyBoxInFrustum(Mesh.CalcLocalBounds().GetWorldAABB(MeshToWorld), Volume, PlaneMask) == EFrustumTest::Outside)
 				continue;
 
-			const FFrustumPlanes Local = ToLocalVolume(Volume, MeshToWorld);
+			const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
 			std::shared_ptr<const FMeshCutSolid> UnusedRemainingSolid;
 			FStaticMeshData UnusedRemainingMesh;
 			int32 UnusedCutSlot = INDEX_NONE;
@@ -1020,11 +899,11 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 
 	OutSlot.Texture = NewTexture;
 	OutSlot.BackdropTexture = NewTexture;
-	OutSlot.Volume = ToLocalVolume(Volume, AnchorMatrix);
+	OutSlot.Volume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	OutSlot.PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(SceneView.ViewForward).GetSafeNormal();
 	const float BackdropDepth = std::max(FarDepth, SceneView.FarClip * 0.5f);
-	OutSlot.BackdropMesh = BuildPhotoBackdropMeshData(OutSlot.PhotoToClip, LocalForward, BackdropDepth);
+	OutSlot.BackdropMesh = PhotoAsset::BuildBackdropMeshData(OutSlot.PhotoToClip, LocalForward, BackdropDepth);
 	OutSlot.Aspect = static_cast<float>(CapturedFrame.Width) / static_cast<float>(CapturedFrame.Height);
 	const float ThumbW = 300.0f * std::min(1.0f, OutSlot.Aspect);
 	OutSlot.ThumbnailSize = FVector2(ThumbW, ThumbW / OutSlot.Aspect);
@@ -1584,17 +1463,6 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	BlockedPreviewMaterial = MakePhotoMaterial(FVector4(1.0f, 0.12f, 0.08f, 0.57f), EMaterialBlendMode::Translucent);
 	CreateHeldPhotoCard();
 
-	bool bHasWorldPhotoPickup = false;
-	if (UWorld* World = GetWorld())
-	{
-		for (ULevel* Level : World->GetLevels())
-			for (AActor* Actor : Level->GetActors())
-				if (Cast<APhotoPickupActor>(Actor) || Cast<AFixedCameraStandActor>(Actor) || Cast<AInstantCameraPickupActor>(Actor))
-				{
-					bHasWorldPhotoPickup = true;
-					break;
-				}
-	}
 	ApplyStageSettings();
 	// 텔레포터로 넘어온 게 아니면 새 게임이라 도움말을 처음부터 다시 보여 준다
 	if (!GArrivedByTeleporter)
@@ -1604,8 +1472,6 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	StageElapsed = 0.0f;
 	VerifyShotFrameDelay = 6;
 	bVerifyShotsDone = false;
-	if (!bHasWorldPhotoPickup)
-		GrantStarterBridgePhoto(GetBridgePhoto().ImagePath);
 
 	PhotoHUD = NewObject<UUserWidget>();
 	auto* Canvas = NewObject<UCanvasPanel>(PhotoHUD);
@@ -1616,8 +1482,6 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	Canvas->AddChild(PhotoFrame);
 
 	PhotoImage = NewObject<UPhotoPuzzleImage>(Canvas);
-	PhotoImage->TexturePath = GetBridgePhoto().ImagePath;
-	PhotoImage->OnLoaded();
 	PhotoImage->Anchors = FVector4(0, 0, 1, 1);
 	PhotoImage->Offsets = FVector4(0, 0, 0, 0);
 	PhotoImage->SetThumbnailSize(FVector2(300.0f, 188.0f));
@@ -1707,6 +1571,7 @@ void APhotoPuzzlePlayerController::EndPlay()
 	SubtitleIndex = -1;
 	SubtitleTimer = 0.0f;
 	ActiveKeyHint = -1;
+	CurrentPhotoAssetPath.clear();
 	CapturedTexture.reset();
 	BackdropTexture.reset();
 	Super::EndPlay();
@@ -1741,7 +1606,7 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 		PhotoCapturedActors.Reset();
 		CapturedTexture.reset();
 		BackdropTexture.reset();
-		StarterPhotoImagePath.clear();
+		CurrentPhotoAssetPath.clear();
 		PhotoBackdropMesh = FStaticMeshData{};
 		bHasPhoto = false;
 		bPhotoUsed = true;
@@ -1758,7 +1623,7 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 	PhotoBackdropMesh = Slot.BackdropMesh;
 	CapturedTexture = Slot.Texture;
 	BackdropTexture = Slot.BackdropTexture ? Slot.BackdropTexture : Slot.Texture;
-	StarterPhotoImagePath = Slot.StarterImagePath;
+	CurrentPhotoAssetPath = Slot.PhotoAssetPath;
 	bHasPhoto = true;
 	bPhotoUsed = false;
 	bPhotoPreviewDirty = true;
@@ -1772,18 +1637,6 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 			PhotoImage->SetTexture(CapturedTexture.get());
 			PhotoImage->SetThumbnailSize(Slot.ThumbnailSize);
 			PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
-		}
-	}
-	else if (!StarterPhotoImagePath.empty())
-	{
-		UTexture2D* StarterTex = UAssetManager::Get().LoadTexture(StarterPhotoImagePath, false);
-		UpdateHeldPhotoVisual(StarterTex, Slot.Aspect);
-		if (PhotoImage)
-		{
-			PhotoImage->TexturePath = StarterPhotoImagePath;
-			PhotoImage->OnLoaded();
-			PhotoImage->SetThumbnailSize(Slot.ThumbnailSize);
-			PhotoImage->SetMeshOverlay({}, FMatrix());
 		}
 	}
 }
@@ -2106,97 +1959,36 @@ void APhotoPuzzlePlayerController::UpdateHeldPhotoTransform(APhotoPuzzleCharacte
 	HeldPhotoRoot->SetTransform(FTransform(CamQuat * HandTilt, Location, FVector(1.0f, 1.0f, 1.0f)));
 }
 
-void APhotoPuzzlePlayerController::GrantStarterBridgePhoto(const FString& ImagePath)
+void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath)
 {
-	GrantPresetPhoto("Bridge", ImagePath);
-}
+	++CaptureGeneration;
+	bBackdropCapturePending = false;
 
-void APhotoPuzzlePlayerController::GrantPresetPhoto(const FString& PresetName, const FString& ImagePath)
-{
-	PhotoPieces.Reset();
-	const UStaticMesh* CubeMesh = UAssetManager::GetAssetByPath<UStaticMesh>(GetBridgePhoto().MeshPath);
-	const auto AddBoxPiece = [&](const FTransform& BoxInPhoto, const FVector4& Color)
-	{
-		FPhotoPuzzlePiece& Piece = PhotoPieces.Emplace_GetRef();
-		if (CubeMesh)
-			Piece.CapturedMesh = CubeMesh->GetMeshData();
-		Piece.Materials.Add(MakePhotoMaterial(Color, EMaterialBlendMode::Opaque));
-		Piece.BoxInPhoto = BoxInPhoto;
-		Piece.CapturedMeshInPhoto = BoxInPhoto.GetLocalMatrix();
-	};
-
-	if (PresetName == "AharonStairRoom")
-	{
-		// 아하론 테라스 흑백 사진 #1: 진입 바닥 + 4단 계단(+120cm) + 상단 실내 바닥 + 좌우 벽 + 천장 들보
-		const FVector4 BwLight(0.84f, 0.84f, 0.84f, 1.0f);
-		const FVector4 BwMid(0.56f, 0.56f, 0.56f, 1.0f);
-		const FVector4 BwDark(0.24f, 0.24f, 0.24f, 1.0f);
-		const FVector4 BwStep(0.74f, 0.74f, 0.74f, 1.0f);
-
-		// 진입 평지 바닥 (X: -430 ~ -210, 상단 Z = 0)
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-320, 0, -15), FVector(2.2f, 3.0f, 0.30f)), BwLight);
-		// 4단 계단 (각 단 높이 30cm -> 총 +120cm, X: -210 ~ +50)
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-177.5f, 0, 15), FVector(0.65f, 3.0f, 0.30f)), BwStep);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-112.5f, 0, 30), FVector(0.65f, 3.0f, 0.60f)), BwStep);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-47.5f, 0, 45), FVector(0.65f, 3.0f, 0.90f)), BwStep);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(17.5f, 0, 60), FVector(0.65f, 3.0f, 1.20f)), BwStep);
-		// 상단 실내 바닥 (X: +50 ~ +430, 상단 Z = 120)
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(240, 0, 105), FVector(3.8f, 3.0f, 0.30f)), BwMid);
-		// 왼쪽 화단 난간 벽 & 오른쪽 벽 + 선반
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(0, -165, 110), FVector(8.6f, 0.30f, 2.2f)), BwDark);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(0, 165, 165), FVector(8.6f, 0.30f, 3.3f)), BwLight);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-60, 135, 165), FVector(1.8f, 0.30f, 0.90f)), BwDark);
-		// 오픈 슬릿 천장 들보 2개
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-120, 0, 325), FVector(1.6f, 3.6f, 0.25f)), BwLight);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(160, 0, 325), FVector(1.8f, 3.6f, 0.25f)), BwLight);
-
-		VolumeInPhoto = MakeBoxVolume(FTransform(FRotator(0, 0, 0), FVector(0, 0, 155), FVector(8.6f, 3.6f, 3.7f)),
-			FVector(50.0f, 50.0f, 50.0f));
-	}
-	else if (PresetName == "AharonArchPassage")
-	{
-		// 아하론 테라스 흑백 사진 #2: 어두운 진입 바닥 + 아치 문 벽 + 밝은 통로 바닥 + 좌측 수납장
-		const FVector4 BwLight(0.86f, 0.86f, 0.86f, 1.0f);
-		const FVector4 BwMid(0.58f, 0.58f, 0.58f, 1.0f);
-		const FVector4 BwDark(0.22f, 0.22f, 0.22f, 1.0f);
-
-		// 진입 어두운 바닥 (X: -420 ~ 0, 상단 Z = 0) & 통과 후 밝은 바닥 (X: 0 ~ +420)
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-210, 0, -15), FVector(4.2f, 3.4f, 0.30f)), BwDark);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(210, 0, -15), FVector(4.2f, 3.4f, 0.30f)), BwLight);
-		// 아치 문 좌·우 벽 (중앙 개구부 Y: -75 ~ +75, 높이 220cm)
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(20, -125, 145), FVector(0.55f, 1.0f, 2.9f)), BwMid);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(20, 125, 145), FVector(0.55f, 1.0f, 2.9f)), BwMid);
-		// 아치 상인방 + 좌·우 모서리 45도 보강 블록
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(20, 0, 255), FVector(0.55f, 1.5f, 0.70f)), BwLight);
-		AddBoxPiece(FTransform(FRotator(0, 0, 45), FVector(20, -62, 212), FVector(0.50f, 0.32f, 0.32f)), BwMid);
-		AddBoxPiece(FTransform(FRotator(0, 0, -45), FVector(20, 62, 212), FVector(0.50f, 0.32f, 0.32f)), BwMid);
-		// 좌측 낮은 수납장 & 우측 테라스 난간
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(-45, -125, 40), FVector(0.55f, 0.85f, 0.80f)), BwDark);
-		AddBoxPiece(FTransform(FRotator(0, 0, 0), FVector(230, 155, 55), FVector(3.8f, 0.25f, 1.1f)), BwMid);
-
-		VolumeInPhoto = MakeBoxVolume(FTransform(FRotator(0, 0, 0), FVector(0, 0, 140), FVector(8.4f, 3.6f, 3.4f)),
-			FVector(50.0f, 50.0f, 50.0f));
-	}
-	else
-	{
-		// 기본 다리 사진 ("Bridge")
-		AddBoxPiece(GetBridgePhoto().PlatformInPhoto, FVector4(0.12f, 0.55f, 0.5f, 1.0f));
-		VolumeInPhoto = MakeBoxVolume(PhotoPieces[0].BoxInPhoto, PhotoPieces[0].BoxExtent);
-	}
-
-	PhotoToClip = FMatrix();
-	PhotoBackdropMesh = FStaticMeshData{};
-	CapturedTexture.reset();
-	BackdropTexture.reset();
-	StarterPhotoImagePath = ImagePath.empty() ? GetBridgePhoto().ImagePath : ImagePath;
+	// .kphoto 에셋을 인벤토리 사진 한 장으로 만든다
 	FHeldPhotoSlot Slot;
-	Slot.Title = PresetName.empty() ? "Bridge Photo" : PresetName;
-	Slot.Pieces = PhotoPieces;
-	Slot.Volume = VolumeInPhoto;
-	Slot.StarterImagePath = StarterPhotoImagePath;
-	Slot.Aspect = 300.0f / 188.0f;
-	Slot.ThumbnailSize = FVector2(300.0f, 188.0f);
-	AddPhotoToInventory(std::move(Slot), false);
+	Slot.Pieces = Asset.Pieces;
+	Slot.Volume = Asset.VolumeInPhoto;
+	Slot.PhotoToClip = Asset.PhotoToClip;
+	Slot.PhotoAssetPath = PhotoAsset::NormalizeAssetPath(AssetPath);
+
+	UTexture2D* ThumbTex = Asset.ThumbnailPath.empty()
+		? nullptr
+		: UAssetManager::Get().LoadTexture(Asset.ThumbnailPath, false);
+	Slot.Texture = MakeNonOwningTexturePtr(ThumbTex);
+
+	if (Asset.bIncludeBackdrop)
+	{
+		Slot.BackdropMesh = Asset.BackdropMesh;
+		UTexture2D* BgTex = Asset.BackdropTexturePath.empty()
+			? nullptr
+			: UAssetManager::Get().LoadTexture(Asset.BackdropTexturePath, false);
+		Slot.BackdropTexture = BgTex ? MakeNonOwningTexturePtr(BgTex) : Slot.Texture;
+	}
+
+	Slot.Aspect = std::clamp(Asset.Aspect, 0.25f, 4.0f);
+	const float ThumbW = 300.0f * std::min(1.0f, Slot.Aspect);
+	Slot.ThumbnailSize = FVector2(ThumbW, ThumbW / Slot.Aspect);
+	AddPhotoToInventory(std::move(Slot), true);
 }
 
 void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
@@ -2396,36 +2188,54 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		auto* Pickup = Cast<APhotoPickupActor>(&Target);
 		if (!Pickup || Pickup->IsPickedUp())
 			return;
-		ClearInteractionFocus();
 
-		PushPhotoEvent({}, {}, Pickup);
-		Pickup->SetPickedUp(true);
+		if (!Pickup->PhotoAssetPath.empty())
+		{
+			FPhotoAssetData LoadedAsset;
+			FString LoadError;
+			if (!PhotoAsset::LoadFromFile(Pickup->PhotoAssetPath, LoadedAsset, &LoadError))
+			{
+				CaptureStatus = "Failed to load photo";
+				KRS_LOG(Warning, "[PhotoPuzzle] Failed to load photo asset '{}': {}",
+					Pickup->PhotoAssetPath, LoadError);
+				return;
+			}
+
+			ClearInteractionFocus();
+			PushPhotoEvent({}, {}, Pickup);
+			Pickup->SetPickedUp(true);
+			ApplyLoadedPhotoAsset(LoadedAsset, Pickup->PhotoAssetPath);
+			PhotoInventory.Last().Title = Pickup->PhotoTitle;
+			CaptureStatus = "Picked up " + Pickup->PhotoTitle;
+			KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {} ({})", Pickup->PhotoTitle, Pickup->PhotoAssetPath);
+			return;
+		}
+
 		if (Pickup->bCaptureFromScene)
 		{
 			if (!Pickup->HasCapturedPhotoData())
 				Pickup->CaptureFromWorld();
-			if (const FPreCapturedPhoto* Data = Pickup->GetPreCapturedPhoto())
+			const FPreCapturedPhoto* Data = Pickup->GetPreCapturedPhoto();
+			if (!Data)
 			{
-				AddPhotoToInventory(Data->Slot, true);
+				CaptureStatus = "Failed to capture photo";
+				KRS_LOG(Warning, "[PhotoPuzzle] Failed to studio-capture pickup '{}'", Pickup->PhotoTitle);
+				return;
 			}
-			else if (Pickup->bUseStarterBridgePhoto)
-			{
-				GrantPresetPhoto(Pickup->PhotoPreset, Pickup->ImagePath);
-			}
+
+			ClearInteractionFocus();
+			PushPhotoEvent({}, {}, Pickup);
+			Pickup->SetPickedUp(true);
+			AddPhotoToInventory(Data->Slot, true);
+			CaptureStatus = "Picked up " + Pickup->PhotoTitle;
+			KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {} ({} pieces, {} actors, inv={})",
+				Pickup->PhotoTitle, PhotoPieces.Num(), PhotoCapturedActors.Num(), PhotoInventory.Num());
+			return;
 		}
-		else if (Pickup->bUseStarterBridgePhoto)
-			GrantPresetPhoto(Pickup->PhotoPreset, Pickup->ImagePath);
-		else
-		{
-			FHeldPhotoSlot Slot;
-			Slot.Title = Pickup->PhotoTitle;
-			Slot.StarterImagePath = Pickup->ImagePath;
-			Slot.Aspect = 300.0f / 188.0f;
-			AddPhotoToInventory(std::move(Slot), true);
-		}
-		CaptureStatus = "Picked up " + Pickup->PhotoTitle;
-		KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {} ({} pieces, {} actors, inv={})",
-			Pickup->PhotoTitle, PhotoPieces.Num(), PhotoCapturedActors.Num(), PhotoInventory.Num());
+
+		CaptureStatus = "Failed to load photo";
+		KRS_LOG(Warning, "[PhotoPuzzle] Pickup '{}' has neither PhotoAssetPath nor bCaptureFromScene enabled",
+			Pickup->PhotoTitle);
 	}
 }
 
@@ -2551,7 +2361,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 
 	UWorld& World = *GetWorld();
 	auto Capture = std::make_unique<FPendingCapture>();
-	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation, true, PlacementAngleSnap);
+	const FTransform Anchor = GetPhotoAnchor(View.ViewLocation, View.ViewRotation, PlacementAngleSnap);
 	const FMatrix AnchorMatrix = Anchor.GetLocalMatrix();
 	const FMatrix WorldToAnchor = AnchorMatrix.Inverse();
 	const FMatrix CroppedViewProjection = GetCroppedViewProjection(View, Frame);
@@ -2622,7 +2432,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 				continue;
 			}
 
-			const FFrustumPlanes Local = ToLocalVolume(Volume, MeshToWorld);
+			const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(Volume, MeshToWorld);
 
 			FPendingCapture::FTarget Target;
 			FMeshCutIntersection Intersection;
@@ -2671,12 +2481,12 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 
 	// The render callback snapshots the intact scene. Apply changes on the next world tick.
 	Capture->Texture = std::move(NewTexture);
-	Capture->PhotoVolume = ToLocalVolume(Volume, AnchorMatrix);
+	Capture->PhotoVolume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	Capture->PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(View.ViewForward).GetSafeNormal();
 	// 배경판은 절삭 볼륨(CaptureMaxDepth)과 분리해 카메라 FarClip의 절반 위치(0.5배)에 배치해 이동 시 Far 클리핑을 방지한다
 	const float BackdropDepth = std::max(FarDepth, View.FarClip * 0.5f);
-	Capture->BackdropMesh = BuildPhotoBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
+	Capture->BackdropMesh = PhotoAsset::BuildBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;
 	PendingCapture = std::move(Capture);
@@ -2847,13 +2657,9 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 {
 	FMinimalViewInfo View;
 	Character.CalcCamera(0.0f, View);
-	float FloorZ = 0.0f;
-	if (Character.CapsuleComponent)
-		FloorZ = Character.CapsuleComponent->GetWorldLocation().Z - Character.CapsuleComponent->GetScaledCapsuleHalfHeight();
-	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, CapturedTexture != nullptr,
-		PlacementAngleSnap, PhotoRollAngle, FloorZ);
+	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, PlacementAngleSnap, PhotoRollAngle);
 	PlacementAnchor = Anchor;
-	PlacementVolume = ToLocalVolume(VolumeInPhoto, Anchor.GetLocalMatrix().Inverse());
+	PlacementVolume = PhotoAsset::ToLocalVolume(VolumeInPhoto, Anchor.GetLocalMatrix().Inverse());
 
 	// 겹치는 물체는 배치를 막지 않는다 (놓을 때 잘라내거나 겹친다)
 	bCanPlace = !PhotoPieces.IsEmpty() || !PhotoCapturedActors.IsEmpty() ||
@@ -3259,7 +3065,7 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.PhotoToClip = PhotoToClip;
 	Ev.BackdropMesh = PhotoBackdropMesh;
 	Ev.Texture = CapturedTexture;
-	Ev.StarterImagePath = StarterPhotoImagePath;
+	Ev.PhotoAssetPath = CurrentPhotoAssetPath;
 	Ev.BackdropTexture = BackdropTexture;
 	if (PhotoImage)
 		Ev.ImageSize = PhotoImage->GetThumbnailSize();
@@ -3311,8 +3117,8 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	PhotoPieces = Ev.Pieces;
 	PhotoCapturedActors = Ev.CapturedActors;
 	CapturedTexture = Ev.Texture;
-	StarterPhotoImagePath = Ev.StarterImagePath;
-	BackdropTexture = Ev.BackdropTexture ? Ev.BackdropTexture : Ev.Texture;
+	CurrentPhotoAssetPath = Ev.PhotoAssetPath;
+	BackdropTexture = Ev.BackdropTexture;
 	++CaptureGeneration;
 	bBackdropCapturePending = false;
 	CaptureStatus = Ev.Status;
@@ -3331,33 +3137,27 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	else if (HeldState == EHeldObjectState::Photo && !IsPhotoHeld())
 		HeldState = HeldActor.IsValid() ? EHeldObjectState::Item : EHeldObjectState::None;
 
-	if (CapturedTexture)
+	if (bHasPhoto)
 	{
 		const float Aspect = Ev.ImageSize.Y > 1.0f ? (Ev.ImageSize.X / Ev.ImageSize.Y) : (300.0f / 188.0f);
 		UpdateHeldPhotoVisual(CapturedTexture.get(), Aspect);
 		if (PhotoImage)
 		{
+			PhotoImage->TexturePath.clear();
 			PhotoImage->SetTexture(CapturedTexture.get());
 			PhotoImage->SetThumbnailSize(Ev.ImageSize);
 			PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
 		}
 	}
-	else if (bHasPhoto)
-	{
-		const FString Path = StarterPhotoImagePath.empty() ? GetBridgePhoto().ImagePath : StarterPhotoImagePath;
-		UTexture2D* StarterTex = UAssetManager::Get().LoadTexture(Path, false);
-		UpdateHeldPhotoVisual(StarterTex, 300.0f / 188.0f);
-		if (PhotoImage)
-		{
-			PhotoImage->TexturePath = Path;
-			PhotoImage->OnLoaded();
-			PhotoImage->SetThumbnailSize(FVector2(300.0f, 188.0f));
-			PhotoImage->SetMeshOverlay({}, FMatrix());
-		}
-	}
 	else
 	{
 		UpdateHeldPhotoVisual(nullptr, 300.0f / 188.0f);
+		if (PhotoImage)
+		{
+			PhotoImage->TexturePath.clear();
+			PhotoImage->SetTexture(nullptr);
+			PhotoImage->SetMeshOverlay({}, FMatrix());
+		}
 	}
 }
 
@@ -4172,7 +3972,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		if (IsPhotoHeld())
 			MarkKeyHintLearned(KeyHint_HoldPhoto);
 	}
-	else if (Key == static_cast<int32>(EKeyCode::G) && bHeld && CapturedTexture && PhotoImage)
+	else if (Key == static_cast<int32>(EKeyCode::G) && bHeld && bHasPhoto && PhotoImage)
 	{
 		PhotoImage->ToggleMeshOverlay();
 	}
@@ -4288,7 +4088,7 @@ bool APhotoPuzzlePlatform::IntersectsPhotoVolume(const FFrustumPlanes& WorldVolu
 	if (!VolumeMayIntersectBounds(WorldVolume, Source))
 		return false;
 
-	const FFrustumPlanes Local = ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
+	const FFrustumPlanes Local = PhotoAsset::ToLocalVolume(WorldVolume, Source.GetWorldMatrix());
 	if (PhotoCutSolid)
 		return MeshCutSolidIntersectsVolume(*PhotoCutSolid, Local.Planes, CaptureClipTolerance);
 	return TestClosedConvexMeshVolume(Source.GetStaticMesh()->GetMeshData(), Local.Planes, CaptureClipTolerance) !=

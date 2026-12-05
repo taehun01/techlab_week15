@@ -38,6 +38,13 @@ public:
 	// 오프스크린 렌더 타겟 텍스처를 즉시 PNG 파일로 저장한다 (시각 검증·디버그용)
 	static bool SaveTextureToPNG(FTexture2D* FinalColor, const std::filesystem::path& OutPath);
 
+	// RGBA 픽셀 버퍼나 GPU/UTexture2D 텍스처를 지정 경로에 PNG로 동기 저장한다 (임시 파일 기록 후 원자적 교체)
+	static bool SaveRgbaPixelsToPng(const std::filesystem::path& Path, uint32 Width, uint32 Height,
+		const uint8* RgbaPixels, uint32 RowPitch = 0, bool bForceOpaqueAlpha = false);
+	static bool SaveTextureToPng(FTexture2D* Texture, const std::filesystem::path& Path,
+		const FPhotoFrame* CropFrame = nullptr);
+	static bool SaveTextureToPng(UTexture2D* Texture, const std::filesystem::path& Path);
+
 private:
 	bool bPending = false;
 	float PendingFrameHeight = 1.0f;

@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Physics/BodyInstance.h"
 #include "Math/Frustum.h"
 #include "Render/Material.h"
@@ -45,22 +46,6 @@ enum class EHeldObjectState : uint8
 	Photo
 };
 
-struct FPhotoPuzzlePiece
-{
-	TArray<UMaterial*> Materials;
-	FTransform BoxInPhoto;
-	FTransform MeshInBox;
-	FVector BoxExtent = FVector(50.0f, 50.0f, 50.0f);
-	FStaticMeshData CapturedMesh;
-	std::shared_ptr<const FMeshCutSolid> CapturedSolid;
-	std::shared_ptr<const FBodyInstance> PhysicsSettings;
-	EComponentMobility Mobility = EComponentMobility::Static;
-	FMatrix CapturedMeshInPhoto;
-	int32 CutMaterialSlot = INDEX_NONE;
-	// Preserve the source marker for Lua when the piece is placed.
-	bool bPhotoCaptureTarget = true;
-};
-
 enum class ECapturedActorKind : uint8
 {
 	StaticMesh,
@@ -93,7 +78,7 @@ struct FHeldPhotoSlot
 	FStaticMeshData BackdropMesh;
 	TSharedPtr<UTexture2D> Texture;
 	TSharedPtr<UTexture2D> BackdropTexture;
-	FString StarterImagePath;
+	FString PhotoAssetPath; // .kphoto 에셋에서 온 사진이면 그 경로
 	float Aspect = 1.5f;
 	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
 };
@@ -155,7 +140,7 @@ struct FRewindPhotoEvent
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
 	TSharedPtr<UTexture2D> Texture;
-	FString StarterImagePath;
+	FString PhotoAssetPath;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	FVector2 ImageSize = FVector2(300.0f, 188.0f);
 	FString Status;
@@ -359,8 +344,6 @@ private:
 	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
-	void GrantStarterBridgePhoto(const FString& ImagePath);
-	void GrantPresetPhoto(const FString& PresetName, const FString& ImagePath);
 	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold = true);
 	void SyncActivePhotoFromInventory();
 	void CycleHeldPhoto();
@@ -373,6 +356,7 @@ private:
 	void TickKeyHints(float DeltaTime);
 	void MarkKeyHintLearned(int32 Hint);
 	void TryRunVerifyScreenshots();
+	void ApplyLoadedPhotoAsset(const FPhotoAssetData& Asset, const FString& AssetPath);
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	void PlacePhoto();
@@ -462,7 +446,7 @@ private:
 	TSharedPtr<UTexture2D> BackdropTexture;
 	uint32 CaptureGeneration = 0;
 	bool bBackdropCapturePending = false;
-	FString StarterPhotoImagePath;
+	FString CurrentPhotoAssetPath;
 	FString CaptureStatus;
 	FString PlacementStatus;
 	EHeldObjectState HeldState = EHeldObjectState::None;

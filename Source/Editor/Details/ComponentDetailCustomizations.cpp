@@ -843,5 +843,6 @@ namespace FDetailCustomizationRegistry
 		RegisterCustomClassLayout(UScriptComponent::StaticClass(), std::make_unique<FScriptComponentCustomization>());
 		RegisterCustomClassLayout(USkinnedMeshComponent::StaticClass(), std::make_unique<FSkinnedMeshComponentCustomization>());
 		RegisterCustomClassLayout(UMeshComponent::StaticClass(), std::make_unique<FMeshComponentCustomization>());
+		RegisterPhotoPuzzleDetailCustomizations();
 	}
 }

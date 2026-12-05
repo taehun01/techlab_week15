@@ -2,6 +2,7 @@
 
 #include "Math/Frustum.h"
 #include "Render/StaticMeshData.h"
+#include "Serialization/StructuredArchiveSlots.h"
 
 #include <span>
 #include <memory>
@@ -51,6 +52,9 @@ struct FMeshCutIntersection
 };
 
 bool MeshCutSolidIntersectsVolume(const FMeshCutSolid& Solid, std::span<const FPlane> Planes, float Tolerance);
+bool BuildMeshFromMeshCutSolid(const FMeshCutSolid& Solid, FStaticMeshData& OutMesh, int32& OutCutMaterialSlot);
+std::shared_ptr<const FMeshCutSolid> CreateMeshCutSolidFromClosedConvexMesh(const FStaticMeshData& Source);
+bool SerializeMeshCutSolid(FStructuredArchive::FSlot Slot, std::shared_ptr<const FMeshCutSolid>& Solid);
 
 // A successful cut returns the remaining convex cells together with their exterior mesh.
 // Removed returns an empty solid. Other results leave the input solid untouched.

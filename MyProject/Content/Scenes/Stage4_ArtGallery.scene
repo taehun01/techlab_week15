@@ -403,21 +403,8 @@
           "Name": "S4_Photo_Painterly",
           "Properties": {
             "PhotoTitle": "Oil Painting Bridge",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
-            "CaptureLocation": {
-              "X": 0,
-              "Y": -12000,
-              "Z": 165
-            },
-            "CaptureRotation": {
-              "Pitch": 0,
-              "Yaw": 0,
-              "Roll": 0
-            },
-            "CaptureFOV": 60,
-            "CaptureMaxDepth": 1500
+            "PhotoAssetPath": "Content/PhotoPuzzle/Stages/Stage4/Painterly.kphoto",
+            "bCaptureFromScene": false
           },
           "Components": [
             {
@@ -789,21 +776,8 @@
           "Name": "S4_Photo_PixelArt",
           "Properties": {
             "PhotoTitle": "Pixel Art Corridor",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
-            "CaptureLocation": {
-              "X": 0,
-              "Y": -16000,
-              "Z": 165
-            },
-            "CaptureRotation": {
-              "Pitch": 0,
-              "Yaw": 0,
-              "Roll": 0
-            },
-            "CaptureFOV": 60,
-            "CaptureMaxDepth": 1500
+            "PhotoAssetPath": "Content/PhotoPuzzle/Stages/Stage4/PixelArt.kphoto",
+            "bCaptureFromScene": false
           },
           "Components": [
             {
@@ -1973,6 +1947,94 @@
                     "X": 1800,
                     "Y": 0,
                     "Z": 800
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_Stage4_Painterly",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/Stages/Stage4/Painterly.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1500,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "NearClip": 10.0,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -12000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_Stage4_PixelArt",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/Stages/Stage4/PixelArt.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1500,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "NearClip": 10.0,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -16000,
+                    "Z": 165
                   },
                   "Rotation": {
                     "Pitch": 0,

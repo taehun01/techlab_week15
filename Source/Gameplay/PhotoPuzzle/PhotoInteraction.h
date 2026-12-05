@@ -126,8 +126,8 @@ private:
 
 struct FPreCapturedPhoto;
 
-// 월드에 놓인 픽업 사진 액터 (#10)
-//   바닥·탁자 위에 놓인 폴라로이드 사진. [E]로 주우면 플레이어가 3D 사진 카드로 손에 들게 된다.
+// 월드에 놓인 픽업 사진 액터 (#10, #52)
+//   바닥·탁자 위에 놓인 폴라로이드 사진. [E]로 주우면 연결된 .kphoto 사진 에셋이나 씬 캡처 결과를 손에 들게 된다.
 UCLASS()
 class APhotoPickupActor : public AActor
 {
@@ -136,22 +136,21 @@ class APhotoPickupActor : public AActor
 public:
 	APhotoPickupActor();
 	~APhotoPickupActor() override;
+
+	void PostConstruct() override;
+	void PostDuplicate(bool bDuplicateForPIE) override;
+	void PostEditChangeProperty(const FProperty& Property) override;
+	void RegisterAllComponents() override;
+	using Super::Serialize;
+	void Serialize(FStructuredArchive::FRecord Record) override;
 	void BeginPlay() override;
 	void EndPlay() override;
 
 	UPROPERTY(EditAnywhere)
-	FString PhotoTitle = "Bridge Photo";
+	FString PhotoTitle = "Photo";
 
 	UPROPERTY(EditAnywhere)
-	FString ImagePath = "Content/PhotoPuzzle/BridgePhoto.png";
-
-	// true면 PhotoPreset에 정의된 미리 준비된 3D 사진 조각 데이터를 지급한다
-	UPROPERTY(EditAnywhere)
-	bool bUseStarterBridgePhoto = true;
-
-	// 미리 준비된 사진 프리셋 이름 ("Bridge", "AharonStairRoom", "AharonArchPassage")
-	UPROPERTY(EditAnywhere)
-	FString PhotoPreset = "Bridge";
+	FString PhotoAssetPath;
 
 	// true면 BeginPlay 후 씬 내 CaptureLocation/CaptureRotation에서 오프스크린 카메라로 실제 3D 장면을 찍어
 	// 사진 텍스처와 프러스텀 클리핑 조각을 자동 생성한다 (실제 게임 내 촬영과 1:1 원근 일치)
@@ -175,21 +174,26 @@ public:
 	bool HasCapturedPhotoData() const { return PreCaptured != nullptr; }
 	const FPreCapturedPhoto* GetPreCapturedPhoto() const { return PreCaptured.get(); }
 
+	void SetPhotoAssetPath(const FString& InPath);
+	void RefreshPhotoVisual();
 	void SetPickedUp(bool bInPickedUp);
 	bool IsPickedUp() const { return bPickedUp; }
 	UTexture2D* GetPhotoTexture() const;
+	float GetPhotoAspect() const { return PhotoAspect; }
+	const FString& GetResolvedThumbnailPath() const { return ResolvedThumbnailPath; }
 	UInteractableComponent* GetInteractable() const { return Interactable; }
 
 private:
 	void ResetPreCapturedPhoto();
-	void RefreshPhotoVisual();
-
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* FrameMesh = nullptr;
 	UStaticMeshComponent* PictureMesh = nullptr;
 	UInteractableComponent* Interactable = nullptr;
 	UMaterial* PictureMaterial = nullptr;
 	UTexture2D* LoadedTexture = nullptr;
+	FString ResolvedThumbnailPath;
+	float PhotoAspect = 1.5f;
+	bool bVisualDirty = true;
 	TSharedPtr<UTexture2D> CapturedSceneTexture;
 	TSharedPtr<FPreCapturedPhoto> PreCaptured;
 	int32 PendingCaptureFrames = 0;

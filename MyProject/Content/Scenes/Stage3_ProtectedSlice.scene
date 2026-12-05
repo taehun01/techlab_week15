@@ -505,21 +505,8 @@
           "Name": "S3_Photo_HubBridge",
           "Properties": {
             "PhotoTitle": "Hub Bridge Photo",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
-            "CaptureLocation": {
-              "X": 0,
-              "Y": -12000,
-              "Z": 165
-            },
-            "CaptureRotation": {
-              "Pitch": 0,
-              "Yaw": 0,
-              "Roll": 0
-            },
-            "CaptureFOV": 60,
-            "CaptureMaxDepth": 1500
+            "PhotoAssetPath": "Content/PhotoPuzzle/Stages/Stage3/Bridge.kphoto",
+            "bCaptureFromScene": false
           },
           "Components": [
             {
@@ -967,21 +954,8 @@
           "Name": "S3_Photo_CutOpening",
           "Properties": {
             "PhotoTitle": "Empty Corridor Photo",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
-            "CaptureLocation": {
-              "X": 0,
-              "Y": -16000,
-              "Z": 165
-            },
-            "CaptureRotation": {
-              "Pitch": 0,
-              "Yaw": 0,
-              "Roll": 0
-            },
-            "CaptureFOV": 60,
-            "CaptureMaxDepth": 1500
+            "PhotoAssetPath": "Content/PhotoPuzzle/Stages/Stage3/CutOpening.kphoto",
+            "bCaptureFromScene": false
           },
           "Components": [
             {
@@ -1051,21 +1025,8 @@
           "Name": "S3_Photo_ResliceBridge",
           "Properties": {
             "PhotoTitle": "Recapturable Bridge Photo",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
-            "CaptureLocation": {
-              "X": 0,
-              "Y": -12000,
-              "Z": 165
-            },
-            "CaptureRotation": {
-              "Pitch": 0,
-              "Yaw": 0,
-              "Roll": 0
-            },
-            "CaptureFOV": 60,
-            "CaptureMaxDepth": 1500
+            "PhotoAssetPath": "Content/PhotoPuzzle/Stages/Stage3/Bridge.kphoto",
+            "bCaptureFromScene": false
           },
           "Components": [
             {
@@ -1623,6 +1584,94 @@
                     "X": 1800,
                     "Y": 0,
                     "Z": 800
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_Stage3_Bridge",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/Stages/Stage3/Bridge.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1500,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "NearClip": 10.0,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -12000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_Stage3_CutOpening",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/Stages/Stage3/CutOpening.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1500,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "NearClip": 10.0,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -16000,
+                    "Z": 165
                   },
                   "Rotation": {
                     "Pitch": 0,

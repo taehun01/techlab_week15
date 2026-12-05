@@ -577,6 +577,14 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
 		}
 	}
 
+	ImGui::SeparatorText("Photo Puzzle");
+	if (UClass* PhotoCamClass = FindClass("APhotoCaptureCameraActor"))
+		Spawn("Photo Capture Camera", PhotoCamClass);
+	if (UClass* PhotoPickupClass = FindClass("APhotoPickupActor"))
+		Spawn("Photo Pickup", PhotoPickupClass);
+	if (UClass* PhotoPlatformClass = FindClass("APhotoPuzzlePlatform"))
+		Spawn("Photo Puzzle Platform", PhotoPlatformClass);
+
 	ImGui::EndDisabled();
 	if (World)
 		ImGui::TextDisabled("%d actors", World->GetActorNum());

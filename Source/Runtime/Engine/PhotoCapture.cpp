@@ -62,6 +62,65 @@ namespace
 		return !Ec;
 	}
 
+	bool ReadbackTextureRegion(FTexture2D* Source, const FPhotoFrame& Frame, std::vector<uint8>& OutPixels,
+		bool bConvertToBgra, bool bForceOpaqueAlpha)
+	{
+		if (!Source || !Source->GetRawPtr() || Source->GetFormat() != DXGI_FORMAT_R8G8B8A8_UNORM)
+			return false;
+		const uint32 TexW = Source->GetWidth();
+		const uint32 TexH = Source->GetHeight();
+		if (!Frame.Width || !Frame.Height || Frame.X > TexW || Frame.Y > TexH ||
+			Frame.Width > TexW - Frame.X || Frame.Height > TexH - Frame.Y)
+		{
+			return false;
+		}
+
+		FRenderDevice* RenderDevice = FRenderDevice::Get();
+		if (!RenderDevice)
+			return false;
+		ID3D11Device* Device = RenderDevice->GetDevice();
+		ID3D11DeviceContext* Context = RenderDevice->GetContext();
+		if (!Device || !Context)
+			return false;
+
+		D3D11_TEXTURE2D_DESC Desc{};
+		Desc.Width = Frame.Width;
+		Desc.Height = Frame.Height;
+		Desc.MipLevels = Desc.ArraySize = 1;
+		Desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		Desc.SampleDesc.Count = 1;
+		Desc.Usage = D3D11_USAGE_STAGING;
+		Desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+		ComPtr<ID3D11Texture2D> Staging;
+		if (FAILED(Device->CreateTexture2D(&Desc, nullptr, &Staging)))
+			return false;
+
+		// 자르기는 GPU 복사에서 끝낸다. 화면 전체를 CPU로 가져올 필요가 없다
+		const D3D11_BOX Box{ Frame.X, Frame.Y, 0, Frame.X + Frame.Width, Frame.Y + Frame.Height, 1 };
+		Context->CopySubresourceRegion(Staging.Get(), 0, 0, 0, 0, Source->GetRawPtr(), 0, &Box);
+
+		D3D11_MAPPED_SUBRESOURCE Mapped{};
+		if (FAILED(Context->Map(Staging.Get(), 0, D3D11_MAP_READ, 0, &Mapped)))
+			return false;
+
+		const uint32 Stride = Frame.Width * 4;
+		OutPixels.resize(static_cast<size_t>(Stride) * Frame.Height);
+		for (uint32 Y = 0; Y < Frame.Height; ++Y)
+		{
+			uint8* Row = OutPixels.data() + static_cast<size_t>(Y) * Stride;
+			memcpy(Row, static_cast<const uint8*>(Mapped.pData) + static_cast<size_t>(Y) * Mapped.RowPitch, Stride);
+			for (uint32 X = 0; X < Frame.Width; ++X)
+			{
+				if (bConvertToBgra)
+					std::swap(Row[X * 4], Row[X * 4 + 2]);
+				if (bForceOpaqueAlpha)
+					Row[X * 4 + 3] = 255;
+			}
+		}
+		Context->Unmap(Staging.Get(), 0);
+		return true;
+	}
+
 	fs::path MakePhotoPath()
 	{
 		const auto Now = std::chrono::system_clock::now();
@@ -109,49 +168,21 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& Vie
 
 	const FPhotoFrame Frame = FPhotoFrame::Centered(FinalColor->GetWidth(), FinalColor->GetHeight(),
 		PendingFrameHeight, PendingFrameAspect);
-	const auto [CropX, CropY, CropW, CropH] = Frame;
-	if (!CropW || !CropH) return Fail();
-
-	ID3D11Device* Device = FRenderDevice::Get()->GetDevice();
-	ID3D11DeviceContext* Context = FRenderDevice::Get()->GetContext();
-
-	D3D11_TEXTURE2D_DESC Desc{};
-	Desc.Width = CropW;
-	Desc.Height = CropH;
-	Desc.MipLevels = Desc.ArraySize = 1;
-	Desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-	Desc.SampleDesc.Count = 1;
-	Desc.Usage = D3D11_USAGE_STAGING;
-	Desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-	ComPtr<ID3D11Texture2D> Staging;
-	if (FAILED(Device->CreateTexture2D(&Desc, nullptr, &Staging))) return Fail();
-
-	// 자르기는 GPU 복사에서 끝낸다. 화면 전체를 CPU로 가져올 필요가 없다
-	const D3D11_BOX Box{ CropX, CropY, 0, CropX + CropW, CropY + CropH, 1 };
-	Context->CopySubresourceRegion(Staging.Get(), 0, 0, 0, 0, FinalColor->GetRawPtr(), 0, &Box);
-
-	// 셔터 한 번에 한 번만 기다리므로 여기서는 GPU를 기다려도 된다
-	D3D11_MAPPED_SUBRESOURCE Mapped{};
-	if (FAILED(Context->Map(Staging.Get(), 0, D3D11_MAP_READ, 0, &Mapped))) return Fail();
-
-	const uint32 Stride = CropW * 4;
-	std::vector<uint8> Pixels(static_cast<size_t>(Stride) * CropH);
-	for (uint32 Y = 0; Y < CropH; ++Y)
-	{
-		uint8* Row = Pixels.data() + static_cast<size_t>(Y) * Stride;
-		memcpy(Row, static_cast<const uint8*>(Mapped.pData) + static_cast<size_t>(Y) * Mapped.RowPitch, Stride);
-		// The preview uses RGBA. WIC needs BGRA for the original file capture.
-		for (uint32 X = 0; X < CropW; ++X)
-		{
-			if (!OnReady)
-				std::swap(Row[X * 4], Row[X * 4 + 2]);
-			Row[X * 4 + 3] = 255;
-		}
-	}
-	Context->Unmap(Staging.Get(), 0);
+	std::vector<uint8> Pixels;
+	// The preview uses RGBA. WIC needs BGRA for the original file capture.
+	if (!ReadbackTextureRegion(FinalColor, Frame, Pixels, !OnReady, true))
+		return Fail();
 
 	if (OnReady)
 	{
+		ID3D11Device* Device = FRenderDevice::Get()->GetDevice();
+		const uint32 Stride = Frame.Width * 4;
+		D3D11_TEXTURE2D_DESC Desc{};
+		Desc.Width = Frame.Width;
+		Desc.Height = Frame.Height;
+		Desc.MipLevels = Desc.ArraySize = 1;
+		Desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		Desc.SampleDesc.Count = 1;
 		Desc.Usage = D3D11_USAGE_IMMUTABLE;
 		Desc.CPUAccessFlags = 0;
 		Desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
@@ -165,7 +196,7 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& Vie
 	}
 
 	// PNG 압축은 수십 ms가 걸려서, 게임이 멈추지 않게 다른 스레드에서 쓴다
-	std::thread([Pixels = std::move(Pixels), CropW, CropH, Path = MakePhotoPath()]()
+	std::thread([Pixels = std::move(Pixels), CropW = Frame.Width, CropH = Frame.Height, Path = MakePhotoPath()]()
 		{
 			if (WritePNG(Path, CropW, CropH, Pixels))
 				SavedCount.fetch_add(1);
@@ -218,4 +249,49 @@ bool FPhotoCapture::SaveTextureToPNG(FTexture2D* FinalColor, const std::filesyst
 	}
 	Context->Unmap(Staging.Get(), 0);
 	return WritePNG(OutPath, W, H, Pixels);
+}
+
+bool FPhotoCapture::SaveRgbaPixelsToPng(const std::filesystem::path& Path, uint32 Width, uint32 Height,
+	const uint8* RgbaPixels, uint32 RowPitch, bool bForceOpaqueAlpha)
+{
+	if (Path.empty() || Width == 0 || Height == 0 || !RgbaPixels)
+		return false;
+
+	const uint32 Stride = Width * 4;
+	const uint32 SrcPitch = RowPitch != 0 ? RowPitch : Stride;
+	if (SrcPitch < Stride)
+		return false;
+
+	std::vector<uint8> BgraPixels(static_cast<size_t>(Stride) * Height);
+	for (uint32 Y = 0; Y < Height; ++Y)
+	{
+		const uint8* SrcRow = RgbaPixels + static_cast<size_t>(Y) * SrcPitch;
+		uint8* DstRow = BgraPixels.data() + static_cast<size_t>(Y) * Stride;
+		for (uint32 X = 0; X < Width; ++X)
+		{
+			const size_t Offset = static_cast<size_t>(X) * 4;
+			DstRow[Offset + 0] = SrcRow[Offset + 2];
+			DstRow[Offset + 1] = SrcRow[Offset + 1];
+			DstRow[Offset + 2] = SrcRow[Offset + 0];
+			DstRow[Offset + 3] = bForceOpaqueAlpha ? 255 : SrcRow[Offset + 3];
+		}
+	}
+	return WritePNG(Path, Width, Height, BgraPixels);
+}
+
+bool FPhotoCapture::SaveTextureToPng(FTexture2D* Texture, const std::filesystem::path& Path, const FPhotoFrame* CropFrame)
+{
+	if (!Texture || Path.empty())
+		return false;
+
+	const FPhotoFrame Region = CropFrame ? *CropFrame : FPhotoFrame{ 0, 0, Texture->GetWidth(), Texture->GetHeight() };
+	std::vector<uint8> BgraPixels;
+	if (!ReadbackTextureRegion(Texture, Region, BgraPixels, true, true))
+		return false;
+	return WritePNG(Path, Region.Width, Region.Height, BgraPixels);
+}
+
+bool FPhotoCapture::SaveTextureToPng(UTexture2D* Texture, const std::filesystem::path& Path)
+{
+	return SaveTextureToPng(Texture ? Texture->GetResource() : nullptr, Path, nullptr);
 }

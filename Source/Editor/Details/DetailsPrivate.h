@@ -232,4 +232,6 @@ namespace DetailsPrivate
 	void DrawMultiSkeletalMeshSlot(const TArray<USkinnedMeshComponent*>& Comps);
 
 	void DrawMultiMaterialSlots(const TArray<UMeshComponent*>& MeshComps, int32 NumSlots);
+
+	void RegisterPhotoPuzzleDetailCustomizations();
 }

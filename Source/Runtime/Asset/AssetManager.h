@@ -96,6 +96,7 @@ public:
 	// UStaticMesh* GetMesh(EPrimitiveType Type); // 오버로드(수정 중)
 
 	UTexture2D* LoadTexture(const FString& InPath, bool bGenerateMips = true);
+	UTexture2D* ReloadTexture(const FString& InPath, bool bGenerateMips = true);
 	UFont* LoadFontAtlas(const FString& JsonPath, const FString& AtlasTexturePath);
 	USoundWave* LoadSound(const FString& Path);
 	static UStaticMesh* LoadObjStaticMesh(const FString& Path);
