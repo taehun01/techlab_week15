@@ -14,127 +14,289 @@
           "Components": []
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "StartPlatform",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": -100, "Y": 0, "Z": -35 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 8, "Y": 6, "Z": 0.7 }
-                }
+                  "Location": {
+                    "X": -100,
+                    "Y": 0,
+                    "Z": -35
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 8,
+                    "Y": 6,
+                    "Z": 0.7
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false
+              }
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
               }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "DestinationPlatform",
-          "Properties": {
-            "bPhotoCaptureTarget": false
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 1250, "Y": 0, "Z": -35 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 6, "Y": 6, "Z": 0.7 }
-                }
+                  "Location": {
+                    "X": 1250,
+                    "Y": 0,
+                    "Z": -35
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 6,
+                    "Y": 6,
+                    "Z": 0.7
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false
+              }
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": false,
+                "CutMode": "Auto"
               }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "PerspectiveBridge",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 625, "Y": 0, "Z": -15 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 7.0, "Y": 2.2, "Z": 0.3 }
-                }
+                  "Location": {
+                    "X": 625,
+                    "Y": 0,
+                    "Z": -15
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 7,
+                    "Y": 2.2,
+                    "Z": 0.3
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false
+              }
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
               }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "BridgeLeftPillar",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 580, "Y": -105, "Z": 110 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 2.2 }
-                }
+                  "Location": {
+                    "X": 580,
+                    "Y": -105,
+                    "Z": 110
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 2.2
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false
+              }
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
               }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "BridgeRightPillar",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 580, "Y": 105, "Z": 110 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 0.5, "Y": 0.5, "Z": 2.2 }
-                }
+                  "Location": {
+                    "X": 580,
+                    "Y": 105,
+                    "Z": 110
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 2.2
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false
+              }
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
               }
             }
           ]
         },
         {
-          "Class": "APhotoPuzzlePlatform",
+          "Class": "AStaticMeshActor",
           "Name": "BridgeArchTop",
-          "Properties": {
-            "bPhotoCaptureTarget": true
-          },
+          "Properties": {},
           "Components": [
             {
-              "Class": "UBoxComponent",
-              "Name": "PlatformBox",
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 580, "Y": 0, "Z": 235 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 0.6, "Y": 2.8, "Z": 0.45 }
-                }
+                  "Location": {
+                    "X": 580,
+                    "Y": 0,
+                    "Z": 235
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.6,
+                    "Y": 2.8,
+                    "Z": 0.45
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false
+              }
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
               }
             }
           ]
@@ -160,9 +322,30 @@
             "AlignHoldDuration": 0.75,
             "bCutWorldInFrustum": false,
             "Fragments": [
-              { "UMin": 0.0, "VMin": 0.0, "UMax": 0.45, "VMax": 1.0, "Depth": 150, "bGeneratePost": true },
-              { "UMin": 0.45, "VMin": 0.0, "UMax": 1.0, "VMax": 0.52, "Depth": 215, "bGeneratePost": false },
-              { "UMin": 0.45, "VMin": 0.52, "UMax": 1.0, "VMax": 1.0, "Depth": 280, "bGeneratePost": true }
+              {
+                "UMin": 0,
+                "VMin": 0,
+                "UMax": 0.45,
+                "VMax": 1,
+                "Depth": 150,
+                "bGeneratePost": true
+              },
+              {
+                "UMin": 0.45,
+                "VMin": 0,
+                "UMax": 1,
+                "VMax": 0.52,
+                "Depth": 215,
+                "bGeneratePost": false
+              },
+              {
+                "UMin": 0.45,
+                "VMin": 0.52,
+                "UMax": 1,
+                "VMax": 1,
+                "Depth": 280,
+                "bGeneratePost": true
+              }
             ],
             "TargetActorNames": [
               "PerspectiveBridge",
@@ -178,9 +361,21 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": -20, "Y": 0, "Z": 165 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                  "Location": {
+                    "X": -20,
+                    "Y": 0,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
                 }
               }
             }
@@ -197,9 +392,21 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": -260, "Y": -140, "Z": 102 },
-                  "Rotation": { "Pitch": 0, "Yaw": 18, "Roll": 0 },
-                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                  "Location": {
+                    "X": -260,
+                    "Y": -140,
+                    "Z": 102
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 18,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
                 }
               }
             }
@@ -216,9 +423,21 @@
               "Parent": "",
               "Properties": {
                 "Transform": {
-                  "Location": { "X": 1380, "Y": 0, "Z": 120 },
-                  "Rotation": { "Pitch": 0, "Yaw": 0, "Roll": 0 },
-                  "Scale": { "X": 1, "Y": 1, "Z": 1 }
+                  "Location": {
+                    "X": 1380,
+                    "Y": 0,
+                    "Z": 120
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
                 }
               }
             }

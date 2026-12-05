@@ -56,11 +56,17 @@ $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoCaptureCameraM
 $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoBackdropCapture.cpp"'
 $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoAsset.cpp"'
 $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoProtection.cpp"'
+$compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoCuttableComponent.cpp"'
 $compile += ' /link ' + (($libDirs | ForEach-Object { '/LIBPATH:"' + $_ + '"' }) -join ' ')
 $compile += ' ' + ($libs -join ' ')
 $compile += ' /OUT:PhotoCaptureCameraTests.exe'
 
 $binDir = Join-Path $repoRoot 'Build/Bin/Debug-windows-x86_64'
+$headerTool = Join-Path $binDir 'KurisuHeaderTool.exe'
+if (Test-Path -LiteralPath $headerTool) {
+    & $headerTool Gameplay (Join-Path $repoRoot 'Build/Generated/Gameplay') (Join-Path $repoRoot 'Source/Gameplay')
+    if ($LASTEXITCODE -ne 0) { throw 'KurisuHeaderTool Gameplay failed.' }
+}
 [IO.File]::WriteAllLines($testScript, @(
     '@echo off',
     ('call "' + $vcvars + '" >nul'),

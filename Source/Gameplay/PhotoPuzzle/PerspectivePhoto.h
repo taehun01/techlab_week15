@@ -159,7 +159,7 @@ public:
 	UPROPERTY(EditAnywhere, meta = (ClampMin = 0, ClampMax = 10, Delta = 0.1))
 	float AlignHoldDuration = 0.75f;
 
-	// true면 실체화 시 기준 프레임 절두체 안의 기존 APhotoPuzzlePlatform도 함께 잘라낸다
+	// true면 실체화 시 기준 프레임 절두체 안의 기존 UPhotoCuttableComponent 대상도 함께 잘라낸다
 	UPROPERTY(EditAnywhere)
 	bool bCutWorldInFrustum = false;
 

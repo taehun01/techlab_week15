@@ -92,8 +92,11 @@ void AActor::EndPlay()
 {
 	const TArray<UActorComponent*> Ending = Components;
 	for (UActorComponent* Component : Ending)
-		if (Component)
-			Component->EndPlayComponent();
+	{
+		if (!Component || Components.Find(Component) == INDEX_NONE)
+			continue;
+		Component->EndPlayComponent();
+	}
 
 	// 코루틴과 Lua 콜백은 액터 단위로 묶여 있다. 스크립트가 모두 끝난 뒤 한 번에 정리한다.
 	if (World)

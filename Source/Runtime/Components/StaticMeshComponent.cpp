@@ -15,14 +15,65 @@ UStaticMeshComponent::UStaticMeshComponent()
 UStaticMeshComponent::~UStaticMeshComponent()
 {
 	DestroyPhysicsState();
+	BodyInstance.TermBody();
+	if (UBodySetup* Setup = ConvexBodySetup.Get())
+		delete Setup;
 }
 UBodySetup* UStaticMeshComponent::GetBodySetup() const
 {
-	if (!StaticMesh || bEditorIcon)
+	if (bEditorIcon)
+		return nullptr;
+	if (!ConvexCollisionHulls.IsEmpty())
+	{
+		UBodySetup* Setup = ConvexBodySetup.Get();
+		if (!Setup)
+		{
+			Setup = NewObject<UBodySetup>(const_cast<UStaticMeshComponent*>(this));
+			ConvexBodySetup = Setup;
+		}
+		if (!Setup)
+			return nullptr;
+		UpdateConvexBodySetup(*Setup);
+		return Setup;
+	}
+	if (!StaticMesh)
 		return nullptr;
 	if (bUseTriangleMeshCollision && GetMobility() == EComponentMobility::Static)
 		return StaticMesh->GetTriangleMeshBodySetup();
 	return StaticMesh->GetBodySetup();
+}
+
+void UStaticMeshComponent::UpdateConvexBodySetup(UBodySetup& Setup) const
+{
+	Setup.AggGeom.EmptyElements();
+	const FVector Scale = GetWorldScale3D();
+	for (const auto& Hull : ConvexCollisionHulls)
+	{
+		FKConvexElem& Elem = Setup.AggGeom.ConvexElems.Emplace_GetRef();
+		for (const FVector& Point : Hull)
+			Elem.VertexData.Add(Point * Scale);
+	}
+}
+
+FBox UStaticMeshComponent::CalcLocalBounds() const
+{
+	if (!ConvexCollisionHulls.IsEmpty())
+	{
+		const FVector& First = ConvexCollisionHulls[0][0];
+		FBox Bounds{First, First};
+		for (const auto& Hull : ConvexCollisionHulls)
+			for (const FVector& Point : Hull)
+				Bounds.Expand({Point, Point});
+		return Bounds;
+	}
+	return Super::CalcLocalBounds();
+}
+
+FTransform UStaticMeshComponent::GetPhysicsBodyTransform() const
+{
+	if (!ConvexCollisionHulls.IsEmpty())
+		return FTransform(GetWorldRotation().Quaternion(), GetWorldLocation());
+	return Super::GetPhysicsBodyTransform();
 }
 
 void UStaticMeshComponent::SetUseTriangleMeshCollision(bool bInUse)
@@ -78,12 +129,15 @@ bool UStaticMeshComponent::TrySetStaticMeshWithCollision(UStaticMesh* InStaticMe
 
 	UStaticMesh* PreviousMesh = StaticMesh;
 	const bool bPreviousDefaultCollision = bUseDefaultCollision;
+	TArray<TArray<FVector>> PreviousHulls = std::move(ConvexCollisionHulls);
+	ConvexCollisionHulls.Reset();
 	StaticMesh = InStaticMesh;
 	bUseDefaultCollision = false;
 	if (!ShouldCreatePhysicsState() || !RecreatePhysicsState())
 	{
 		StaticMesh = PreviousMesh;
 		bUseDefaultCollision = bPreviousDefaultCollision;
+		ConvexCollisionHulls = std::move(PreviousHulls);
 		BodyInstance.CopyBodyInstancePropertiesFrom(PreviousSettings);
 		return false;
 	}
@@ -94,21 +148,71 @@ bool UStaticMeshComponent::TrySetStaticMeshWithCollision(UStaticMesh* InStaticMe
 
 bool UStaticMeshComponent::PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FName& CollisionProfile)
 {
-	if (IsRegistered() || !BodyInstance.SetCollisionProfileName(CollisionProfile))
-		return false;
-	bUseDefaultCollision = false;
-	SetStaticMesh(&InStaticMesh);
-	return PrepareDetachedPhysicsState();
+	return PrepareDetachedCollision(&InStaticMesh, &CollisionProfile, nullptr, nullptr, false);
 }
 
 bool UStaticMeshComponent::PrepareStaticMeshCollision(UStaticMesh& InStaticMesh, const FBodyInstance& Settings)
 {
-	if (IsRegistered())
+	return PrepareDetachedCollision(&InStaticMesh, nullptr, &Settings, nullptr, true);
+}
+
+bool UStaticMeshComponent::PrepareConvexCollision(TArray<TArray<FVector>> Hulls, const FBodyInstance& Settings)
+{
+	if (Hulls.IsEmpty())
 		return false;
-	BodyInstance.CopyBodyInstancePropertiesFrom(Settings);
+	for (const auto& Hull : Hulls)
+		if (Hull.Num() < 4)
+			return false;
+	return PrepareDetachedCollision(nullptr, nullptr, &Settings, &Hulls, true);
+}
+
+bool UStaticMeshComponent::PrepareDetachedCollision(UStaticMesh* TargetMesh, const FName* ProfileName,
+	const FBodyInstance* Settings, TArray<TArray<FVector>>* Hulls, bool bAllowNoCollision)
+{
+	if (IsRegistered() || BodyInstance.IsValidBodyInstance())
+		return false;
+
+	FBodyInstance PreviousSettings;
+	PreviousSettings.CopyBodyInstancePropertiesFrom(BodyInstance);
+	const bool bPreviousDefaultCollision = bUseDefaultCollision;
+	UStaticMesh* PreviousMesh = StaticMesh;
+	TArray<TArray<FVector>> PreviousHulls = std::move(ConvexCollisionHulls);
+
+	if (ProfileName && !BodyInstance.SetCollisionProfileName(*ProfileName))
+	{
+		ConvexCollisionHulls = std::move(PreviousHulls);
+		return false;
+	}
+	if (Settings)
+		BodyInstance.CopyBodyInstancePropertiesFrom(*Settings);
+
+	ConvexCollisionHulls = Hulls ? std::move(*Hulls) : TArray<TArray<FVector>>();
 	bUseDefaultCollision = false;
-	SetStaticMesh(&InStaticMesh);
-	return BodyInstance.CollisionEnabled == ECollisionEnabled::NoCollision || PrepareDetachedPhysicsState();
+	if (TargetMesh)
+		SetStaticMesh(TargetMesh);
+
+	if ((bAllowNoCollision && BodyInstance.CollisionEnabled == ECollisionEnabled::NoCollision) ||
+	    PrepareDetachedPhysicsState())
+	{
+		return true;
+	}
+
+	ConvexCollisionHulls = std::move(PreviousHulls);
+	bUseDefaultCollision = bPreviousDefaultCollision;
+	BodyInstance.CopyBodyInstancePropertiesFrom(PreviousSettings);
+	if (TargetMesh && StaticMesh != PreviousMesh)
+	{
+		StaticMesh = PreviousMesh;
+		RefreshMeshRenderState();
+	}
+	if (UBodySetup* Setup = ConvexBodySetup.Get())
+	{
+		if (ConvexCollisionHulls.IsEmpty())
+			Setup->AggGeom.EmptyElements();
+		else
+			UpdateConvexBodySetup(*Setup);
+	}
+	return false;
 }
 
 void UStaticMeshComponent::RefreshMeshRenderState()
