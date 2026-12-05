@@ -2,10 +2,12 @@
 
 #include "Asset/RenderAsset.h"
 #include "Render/Buffer.h"
+#include "Render/StaticMeshClipping.h"
 #include "Render/StaticMeshData.h"
 #include "Render/MeshRenderData.h"
 #include "Render/VertexFactory.h"
 #include "UObject/WeakObjectPtr.h"
+#include <filesystem>
 #include <unordered_map>
 #include <vector>
 #include "Mesh.generated.h"
@@ -49,6 +51,12 @@ public:
 		return &VertexFactory;
 	}
 	void RebuildRenderData();
+	const FMeshCutSolidInitResult& GetOrCreateInitialCutSolid() const;
+	bool HasInitialCutSolidCache() const { return InitialCutSolidCache.IsBuilt(); }
+	std::filesystem::path GetBakedCutSolidPath() const;
+	bool BakeInitialCutSolid(FString* OutErrorMessage = nullptr, int32* OutCellCount = nullptr,
+		bool bSkipSingleConvex = false, bool* OutSkippedSingleConvex = nullptr);
+	bool ClearBakedCutSolid();
 	const FBox& GetRenderBounds() const { return RenderBounds; }
 	TSharedPtr<const FMeshRenderState> GetRenderState(const std::vector<UMaterial*>& Materials);
 	void RegisterProxy(FPrimitiveSceneProxy* Proxy);
@@ -68,4 +76,5 @@ private:
 	mutable FLocalVertexFactory VertexFactory;
 	std::unordered_map<std::vector<UMaterial*>, TWeakPtr<const FMeshRenderState>, FMaterialSlotsHash> RenderStates;
 	TArray<FPrimitiveSceneProxy*> RenderProxies;
+	mutable FMeshCutSolidCache InitialCutSolidCache;
 };

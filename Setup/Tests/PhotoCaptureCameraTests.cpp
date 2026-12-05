@@ -1,10 +1,14 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
+#include "Gameplay/PhotoPuzzle/PhotoBackdropCapture.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "Render/GeometryGenerator.h"
 #include "Render/StaticMeshClipping.h"
+#include "Render/Texture2D.h"
+#include "ConcaveMeshFixtures.h"
 
 #include <cmath>
 #include <filesystem>
@@ -273,6 +277,359 @@ int main()
 			"Baked camera photo asset must round-trip cleanly through PhotoAsset::SaveToFile/LoadFromFile");
 
 		fs::remove_all(TempDir, Ec);
+	}
+
+	// 7. Concave mesh non-destructive extraction with separate MeshInBox local transform & repeat orthogonal cut
+	{
+		const FVector CamLoc(0.0f, 0.0f, 100.0f);
+		const FRotator CamRot(0.0f, 0.0f, 0.0f);
+		const float Aspect = 1.5f;
+		const float NearClip = 10.0f;
+		const float MaxDepth = 800.0f;
+		const float VFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+		const FMinimalViewInfo POV = PhotoCaptureCameraMath::BuildCaptureView(
+			CamLoc, CamRot, Aspect, NearClip, 100000.0f, VFov);
+		const FFrustumPlanes WorldVol = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, MaxDepth);
+		const FTransform Anchor(CamRot.Quaternion(), CamLoc);
+		const FMatrix WorldToAnchor = Anchor.GetLocalMatrix().Inverse();
+
+		const FStaticMeshData Pipe = ConcaveMeshFixtures::MakeThroughPipeMesh();
+		FMeshCutSolidCache PipeCache;
+		const std::shared_ptr<const FMeshCutSolid> SharedPipeSolid = PipeCache.GetOrCreate(Pipe).Solid;
+
+		FBodyInstance StaticBody;
+		StaticBody.CollisionEnabled = ECollisionEnabled::QueryAndPhysics;
+		StaticBody.bSimulatePhysics = false;
+
+		PhotoCaptureCameraMath::FPhotoCaptureCandidate Candidate;
+		Candidate.SourceMesh = &Pipe;
+		Candidate.ExistingSolid = SharedPipeSolid.get();
+		Candidate.LocalBounds = Pipe.AABB;
+		Candidate.BoxToWorld = FTransform(FQuat::Identity(), FVector(350.0f, 40.0f, 100.0f), FVector(1.0f, 1.0f, 1.0f));
+		Candidate.MeshInBox = FTransform(FRotator(0.0f, 90.0f, 0.0f), FVector(10.0f, 0.0f, -100.0f), FVector(1.0f, 1.0f, 1.0f));
+		Candidate.MeshToWorld = Candidate.MeshInBox.GetLocalMatrix() * Candidate.BoxToWorld.GetLocalMatrix();
+		Candidate.BoxExtent = FVector(100.0f, 100.0f, 100.0f);
+		Candidate.Mobility = EComponentMobility::Static;
+		Candidate.Body = &StaticBody;
+		Candidate.bBodyValid = true;
+		Candidate.bSimulatePhysics = false;
+		Candidate.bPhotoCaptureTarget = true;
+		Candidate.bCanCapture = true;
+		Candidate.bShownInGame = true;
+
+		FPhotoPuzzlePiece Piece;
+		FString Err;
+		bPassed &= Check(SharedPipeSolid != nullptr &&
+			PhotoCaptureCameraMath::ExtractPieceNonDestructive(Candidate, Anchor, WorldToAnchor, WorldVol, Piece, &Err) ==
+			PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted,
+			"Concave through-pipe candidate with local MeshInBox offset must extract cleanly");
+		bPassed &= Check(Piece.CapturedSolid != nullptr && Piece.CapturedSolid != SharedPipeSolid &&
+			ConcaveMeshFixtures::IsClosed(Piece.CapturedMesh, true) &&
+			Piece.Mobility == EComponentMobility::Static &&
+			Piece.PhysicsSettings != nullptr && !Piece.PhysicsSettings->bSimulatePhysics &&
+			VecNearEqual(Piece.MeshInBox.Location, FVector(10.0f, 0.0f, -100.0f)) &&
+			VecNearEqual(Piece.BoxInPhoto.Location, FVector(350.0f, 40.0f, 0.0f)),
+			"Extracted concave piece must separate MeshInBox local transform from actor BoxToWorld and physics state");
+
+		// Cached initial solid failure must short-circuit extraction with the cached error
+		{
+			FMeshCutSolidCache BadCache;
+			const FStaticMeshData EmptyMesh{};
+			auto BadCandidate = Candidate;
+			BadCandidate.SourceMesh = &EmptyMesh;
+			BadCandidate.ExistingSolid = nullptr;
+			BadCandidate.InitialSolidResult = &BadCache.GetOrCreate(EmptyMesh);
+			FPhotoPuzzlePiece BadPiece;
+			FString BadErr;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				BadCandidate, Anchor, WorldToAnchor, WorldVol, BadPiece, &BadErr) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Failed && !BadErr.empty(),
+				"Cached initial solid failure must be honored without re-decomposing");
+		}
+
+		const FPlane OrthogonalZCut{{0, 0, 1}, -100.0f};
+		std::shared_ptr<const FMeshCutSolid> RecutPieceSolid;
+		FStaticMeshData RecutPieceMesh;
+		int32 RecutSlot = INDEX_NONE;
+		const FPlane InsideHole[] = {{{1, 0, 0}, 40}, {{-1, 0, 0}, 40}, {{0, 1, 0}, 40},
+			{{0, -1, 0}, 40}, {{0, 0, 1}, -10}, {{0, 0, -1}, 90}};
+		FStaticMeshData SharedRebuilt;
+		int32 SharedSlot = INDEX_NONE;
+		bPassed &= Check(SubtractVolumeFromMeshCutSolid(*Piece.CapturedSolid, {&OrthogonalZCut, 1}, 0.001f,
+			RecutPieceSolid, RecutPieceMesh, RecutSlot) == EMeshSubtractResult::Subtracted &&
+			ConcaveMeshFixtures::IsClosed(RecutPieceMesh, true) &&
+			!MeshCutSolidIntersectsVolume(*RecutPieceSolid, InsideHole, 0.001f) &&
+			BuildMeshFromMeshCutSolid(*SharedPipeSolid, SharedRebuilt, SharedSlot) &&
+			std::abs(ConcaveMeshFixtures::ComputeMeshVolume(SharedRebuilt) - 6000000.0) < 1.0,
+			"Re-cutting extracted concave piece from another direction must preserve hole and shared initial solid");
+
+		// Multi-target batch atomicity & policy exclusion (#62)
+		{
+			FStaticMeshData OpenMesh;
+			OpenMesh.Vertices.Add({FVector(350, -20, 90), FVector(-1, 0, 0), FVector4(1, 0, 0, 1), FVector2(0, 0), FVector4(1, 1, 1, 1)});
+			OpenMesh.Vertices.Add({FVector(350, 20, 90), FVector(-1, 0, 0), FVector4(1, 0, 0, 1), FVector2(1, 0), FVector4(1, 1, 1, 1)});
+			OpenMesh.Vertices.Add({FVector(350, 0, 130), FVector(-1, 0, 0), FVector4(1, 0, 0, 1), FVector2(0.5f, 1), FVector4(1, 1, 1, 1)});
+			OpenMesh.Indices = {0, 1, 2};
+			OpenMesh.Sections.Add({0, 3, 0});
+			OpenMesh.MaterialSlots.Add({"Open"});
+			OpenMesh.AABB = {FVector(340, -20, 90), FVector(360, 20, 130)};
+
+			PhotoCaptureCameraMath::FPhotoCaptureCandidate BadTarget = Candidate;
+			BadTarget.SourceMesh = &OpenMesh;
+			BadTarget.ExistingSolid = nullptr;
+			BadTarget.InitialSolidResult = nullptr;
+			BadTarget.LocalBounds = OpenMesh.AABB;
+			BadTarget.BoxToWorld = FTransform{};
+			BadTarget.MeshInBox = FTransform{};
+			BadTarget.MeshToWorld = FMatrix::Identity;
+
+			// Case A: non-excluded second target fails -> whole batch aborts and failure reason is reported
+			TArray<PhotoCaptureCameraMath::FPhotoCaptureCandidate> FailingBatch;
+			FailingBatch.Add(Candidate);
+			FailingBatch.Add(BadTarget);
+			TArray<FPhotoPuzzlePiece> StagedPieces;
+			FString BatchError;
+			bool bBatchOk = true;
+			for (const auto& Entry : FailingBatch)
+			{
+				FPhotoPuzzlePiece Extracted;
+				const auto Status = PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+					Entry, Anchor, WorldToAnchor, WorldVol, Extracted, &BatchError);
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Failed)
+				{
+					bBatchOk = false;
+					break;
+				}
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted)
+					StagedPieces.Add(std::move(Extracted));
+			}
+			if (!bBatchOk)
+				StagedPieces.Reset();
+			bPassed &= Check(!bBatchOk && !BatchError.empty() && StagedPieces.IsEmpty(),
+				"Failing second target must abort batch atomically with reason and discard first staged piece");
+
+			// Case B: policy-excluded invalid second target is skipped while first valid target succeeds
+			PhotoCaptureCameraMath::FPhotoCaptureCandidate ExcludedTarget = BadTarget;
+			ExcludedTarget.bCanCapture = false;
+			TArray<PhotoCaptureCameraMath::FPhotoCaptureCandidate> PolicyBatch;
+			PolicyBatch.Add(Candidate);
+			PolicyBatch.Add(ExcludedTarget);
+			TArray<FPhotoPuzzlePiece> PolicyPieces;
+			FString PolicyError;
+			bool bPolicyOk = true;
+			for (const auto& Entry : PolicyBatch)
+			{
+				FPhotoPuzzlePiece Extracted;
+				const auto Status = PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+					Entry, Anchor, WorldToAnchor, WorldVol, Extracted, &PolicyError);
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Failed)
+				{
+					bPolicyOk = false;
+					break;
+				}
+				if (Status == PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted)
+					PolicyPieces.Add(std::move(Extracted));
+			}
+			bPassed &= Check(bPolicyOk && PolicyPieces.Num() == 1,
+				"Policy-excluded second target must be skipped while first valid target succeeds");
+		}
+	}
+
+	// 8. Runtime non-destructive extraction options: metrics, Lua-overridden bPhotoCaptureTarget, debug cut, empty photo
+	{
+		const FVector CamLoc(0.0f, 0.0f, 100.0f);
+		const FRotator CamRot(0.0f, 0.0f, 0.0f);
+		const float Aspect = 1.5f;
+		const float NearClip = 10.0f;
+		const float MaxDepth = 600.0f;
+		const float VFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+		const FMinimalViewInfo POV = PhotoCaptureCameraMath::BuildCaptureView(
+			CamLoc, CamRot, Aspect, NearClip, 100000.0f, VFov);
+		const FFrustumPlanes WorldVol = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, MaxDepth);
+		const FTransform Anchor(CamRot.Quaternion(), CamLoc);
+		const FMatrix WorldToAnchor = Anchor.GetLocalMatrix().Inverse();
+
+		const FStaticMeshData LWall = ConcaveMeshFixtures::MakeLWallMesh();
+		FMeshCutSolidCache WallCache;
+		const std::shared_ptr<const FMeshCutSolid> WallSolid = WallCache.GetOrCreate(LWall).Solid;
+		const int32 OriginalWallCells = WallSolid ? GetMeshCutSolidCellCount(*WallSolid) : 0;
+
+		PhotoCaptureCameraMath::FPhotoCaptureCandidate RuntimeCand;
+		RuntimeCand.SourceMesh = &LWall;
+		RuntimeCand.ExistingSolid = WallSolid.get();
+		RuntimeCand.LocalBounds = LWall.AABB;
+		RuntimeCand.BoxToWorld = FTransform(FQuat::Identity(), FVector(220.0f, -60.0f, 50.0f), FVector(1.0f, 1.0f, 1.0f));
+		RuntimeCand.MeshToWorld = RuntimeCand.BoxToWorld.GetLocalMatrix();
+		RuntimeCand.BoxExtent = FVector(100.0f, 100.0f, 50.0f);
+		RuntimeCand.Mobility = EComponentMobility::Static;
+		RuntimeCand.bPhotoCaptureTarget = false;
+		RuntimeCand.bEnforceCaptureTargetFlag = false;
+		RuntimeCand.bCanCapture = true;
+		RuntimeCand.bShownInGame = true;
+
+		// 8a. Lua-overridden bPhotoCaptureTarget=false extracts when bEnforceCaptureTargetFlag=false and populates metrics
+		FPhotoPuzzlePiece Piece;
+		FString Err;
+		PhotoCaptureCameraMath::FPhotoExtractMetrics Metrics;
+		bPassed &= Check(WallSolid != nullptr &&
+			PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				RuntimeCand, Anchor, WorldToAnchor, WorldVol, Piece, &Err, &Metrics) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Extracted &&
+			!Piece.bPhotoCaptureTarget &&
+			Metrics.CellsBefore == OriginalWallCells &&
+			Metrics.IntersectionCells > 0 &&
+			GetMeshCutSolidCellCount(*WallSolid) == OriginalWallCells &&
+			Piece.CapturedSolid != nullptr &&
+			Piece.CapturedSolid.get() != WallSolid.get(),
+			"Runtime extraction with bEnforceCaptureTargetFlag=false must extract, record metrics, and leave ExistingSolid untouched");
+
+		// 8b. bHasDebugCut=true intersecting frustum must fail; outside frustum must return Outside
+		{
+			auto DebugCutIn = RuntimeCand;
+			DebugCutIn.bHasDebugCut = true;
+			FPhotoPuzzlePiece Ignored;
+			FString DebugErr;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				DebugCutIn, Anchor, WorldToAnchor, WorldVol, Ignored, &DebugErr) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Failed && !DebugErr.empty(),
+				"bHasDebugCut=true intersecting frustum must fail with reason");
+
+			auto DebugCutOut = DebugCutIn;
+			DebugCutOut.BoxToWorld = FTransform(FQuat::Identity(), FVector(1500.0f, 0.0f, 50.0f), FVector(1.0f, 1.0f, 1.0f));
+			DebugCutOut.MeshToWorld = DebugCutOut.BoxToWorld.GetLocalMatrix();
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				DebugCutOut, Anchor, WorldToAnchor, WorldVol, Ignored) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Outside,
+				"bHasDebugCut=true outside frustum must return Outside");
+		}
+
+		// 8c. Empty photo (all candidates outside) yields 0 pieces cleanly
+		{
+			auto OutsideCand = RuntimeCand;
+			OutsideCand.BoxToWorld = FTransform(FQuat::Identity(), FVector(1500.0f, 0.0f, 50.0f), FVector(1.0f, 1.0f, 1.0f));
+			OutsideCand.MeshToWorld = OutsideCand.BoxToWorld.GetLocalMatrix();
+			FPhotoPuzzlePiece Ignored;
+			PhotoCaptureCameraMath::FPhotoExtractMetrics EmptyMetrics;
+			bPassed &= Check(PhotoCaptureCameraMath::ExtractPieceNonDestructive(
+				OutsideCand, Anchor, WorldToAnchor, WorldVol, Ignored, nullptr, &EmptyMetrics) ==
+				PhotoCaptureCameraMath::EPhotoExtractStatus::Outside &&
+				EmptyMetrics.IntersectionCells == 0,
+				"Outside candidate must yield Outside and zero intersection cells for empty photo");
+		}
+	}
+
+	// 9. Foreground actor collection, RAII visibility restoration, and empty-photo backdrop shortcut
+	{
+		AActor* ActorA = NewObject<AActor>();
+		AActor* ActorB = NewObject<AActor>();
+		AActor* ActorC = NewObject<AActor>();
+
+		auto* CompVisible = Cast<UStaticMeshComponent>(
+			ActorA->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+		auto* CompInvisible = Cast<UStaticMeshComponent>(
+			ActorA->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+		auto* CompHiddenInGame = Cast<UStaticMeshComponent>(
+			ActorB->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+		auto* CompBothHidden = Cast<UStaticMeshComponent>(
+			ActorC->AddComponent(UStaticMeshComponent::StaticClass(), NAME_None, false));
+
+		CompVisible->SetVisibility(true);
+		CompVisible->SetHiddenInGame(false);
+
+		CompInvisible->SetVisibility(false);
+		CompInvisible->SetHiddenInGame(false);
+
+		CompHiddenInGame->SetVisibility(true);
+		CompHiddenInGame->SetHiddenInGame(true);
+
+		CompBothHidden->SetVisibility(false);
+		CompBothHidden->SetHiddenInGame(true);
+
+		// 9a. CollectForegroundActors deduplicates and filters null weak pointers
+		TArray<TWeakObjectPtr<AActor>> RawActors;
+		RawActors.Add(nullptr);
+		RawActors.Add(ActorA);
+		RawActors.Add(ActorB);
+		RawActors.Add(ActorA); // duplicate
+		RawActors.Add(ActorC);
+
+		const TArray<AActor*> Collected = PhotoBackdropCapture::CollectForegroundActors(nullptr, RawActors);
+		bPassed &= Check(Collected.Num() == 3 &&
+			Collected[0] == ActorA && Collected[1] == ActorB && Collected[2] == ActorC,
+			"CollectForegroundActors must deduplicate actors and skip null pointers while preserving order");
+
+		// 9b. FScopedHideForegroundActors hides all primitives in scope and restores exact prior flags (even with duplicates)
+		TArray<AActor*> WithDuplicate;
+		WithDuplicate.Add(ActorA);
+		WithDuplicate.Add(ActorA);
+		WithDuplicate.Add(ActorB);
+		WithDuplicate.Add(ActorC);
+		{
+			PhotoBackdropCapture::FScopedHideForegroundActors HideScope(nullptr, WithDuplicate);
+			bPassed &= Check(!CompVisible->IsVisible() && CompVisible->IsHiddenInGame() &&
+				!CompInvisible->IsVisible() && CompInvisible->IsHiddenInGame() &&
+				!CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame() &&
+				!CompBothHidden->IsVisible() && CompBothHidden->IsHiddenInGame(),
+				"FScopedHideForegroundActors must hide all primitive components while in scope");
+		}
+		bPassed &= Check(CompVisible->IsVisible() && !CompVisible->IsHiddenInGame(),
+			"FScopedHideForegroundActors must restore originally visible component");
+		bPassed &= Check(!CompInvisible->IsVisible() && !CompInvisible->IsHiddenInGame(),
+			"FScopedHideForegroundActors must preserve originally invisible component");
+		bPassed &= Check(CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame(),
+			"FScopedHideForegroundActors must preserve originally hidden-in-game component");
+		bPassed &= Check(!CompBothHidden->IsVisible() && CompBothHidden->IsHiddenInGame(),
+			"FScopedHideForegroundActors must preserve component that had both flags hidden");
+
+		// 9c. Empty foreground list skips offscreen render pass and reuses primary texture
+		const TSharedPtr<UTexture2D> PrimaryTex(NewObject<UTexture2D>());
+		const TSharedPtr<UTexture2D> OffscreenTex(NewObject<UTexture2D>());
+		{
+			TArray<TWeakObjectPtr<AActor>> EmptyForeground;
+			int32 PassCalls = 0;
+			const TSharedPtr<UTexture2D> Result = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+				nullptr, EmptyForeground, PrimaryTex,
+				[&]() -> TSharedPtr<UTexture2D>
+				{
+					++PassCalls;
+					return OffscreenTex;
+				});
+			bPassed &= Check(PassCalls == 0 && Result == PrimaryTex,
+				"Empty foreground photo must skip offscreen backdrop pass and reuse PrimaryTexture");
+		}
+
+		// 9d. Non-empty foreground hides actors during offscreen pass, restores after, and returns rendered backdrop
+		{
+			int32 PassCalls = 0;
+			bool bHiddenDuringPass = false;
+			const TSharedPtr<UTexture2D> Result = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+				nullptr, RawActors, PrimaryTex,
+				[&]() -> TSharedPtr<UTexture2D>
+				{
+					++PassCalls;
+					bHiddenDuringPass =
+						!CompVisible->IsVisible() && CompVisible->IsHiddenInGame() &&
+						!CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame();
+					return OffscreenTex;
+				});
+			bPassed &= Check(PassCalls == 1 && bHiddenDuringPass && Result == OffscreenTex &&
+				CompVisible->IsVisible() && !CompVisible->IsHiddenInGame() &&
+				!CompInvisible->IsVisible() && !CompInvisible->IsHiddenInGame() &&
+				CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame() &&
+				!CompBothHidden->IsVisible() && CompBothHidden->IsHiddenInGame(),
+				"ResolveBackdropWithHiddenForeground must hide during pass, return backdrop, and restore visibility");
+		}
+
+		// 9e. Failed offscreen pass (returns nullptr) still restores visibility and falls back to PrimaryTexture
+		{
+			const TSharedPtr<UTexture2D> Result = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+				nullptr, RawActors, PrimaryTex,
+				[]() -> TSharedPtr<UTexture2D> { return nullptr; });
+			bPassed &= Check(Result == PrimaryTex &&
+				CompVisible->IsVisible() && !CompVisible->IsHiddenInGame() &&
+				CompHiddenInGame->IsVisible() && CompHiddenInGame->IsHiddenInGame(),
+				"Failed offscreen backdrop pass must restore visibility and fall back to PrimaryTexture");
+		}
 	}
 
 	if (!bPassed)

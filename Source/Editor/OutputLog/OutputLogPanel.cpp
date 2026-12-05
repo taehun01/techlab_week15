@@ -960,6 +960,7 @@ void FOutputLogPanel::RegisterCommands()
 	RegisterSuggestion("Stat", "LIGHT", "STAT LIGHT", "Lighting stats overlay");
 	RegisterSuggestion("Stat", "DECAL", "STAT DECAL", "Decal stats overlay");
 	RegisterSuggestion("Stat", "SKINNING", "STAT SKINNING", "Skeletal skinning overlay");
+	RegisterSuggestion("Stat", "SLICING", "STAT SLICING", "Mesh slicing breakdown overlay");
 	RegisterSuggestion("Stat", "ALL", "STAT ALL", "Enable all stat overlays");
 	RegisterSuggestion("Stat", "NONE", "STAT NONE", "Hide all stat overlays");
 

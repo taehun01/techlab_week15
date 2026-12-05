@@ -10,6 +10,7 @@
 #include "GameFramework/Actor/SkeletalMeshActor.h"
 #include "imgui_internal.h"
 
+#include "Core/SlicingStats.h"
 #include "Core/StatOverlay.h"
 #include "Core/Stats/LightweightStats.h"
 #include "Render/RenderCommand.h"
@@ -684,6 +685,69 @@ void FViewportsPanel::DrawStatOverlay(ImDrawList* DrawList, const ImVec2& ViewMi
 			Line.Values[0] = std::to_string(Counter->Last);
 			Line.Values[1] = std::to_string(Counter->GetMax());
 			ProfileLines.Add(Line);
+		}
+	}
+
+	if (FStatOverlay::IsEnabled(EStatFlags::Slicing))
+	{
+		const FSlicingEventRecord& Event = FSlicingStats::GetLastEvent();
+		const ImU32 AlertColor = IM_COL32(255, 110, 96, 255);
+		const ImU32 OkColor = IM_COL32(150, 235, 165, 255);
+		if (Event.EventId == 0)
+		{
+			Lines.Add({"Slicing  (No event yet)", TitleColor});
+		}
+		else
+		{
+			Lines.Add({std::format("Slicing  Event #{} ({}) [{}]",
+			                       Event.EventId,
+			                       FSlicingStats::EventKindToString(Event.Kind),
+			                       Event.bSucceeded ? "OK" : "FAILED"),
+			           TitleColor});
+			if (!Event.bSucceeded && !Event.FailureSummary.empty())
+				Lines.Add({std::format("  Error: {}", Event.FailureSummary), AlertColor});
+
+			auto AddFrameLine = [&](const char* Label, const FSlicingFrameRecord& Frame)
+			{
+				if (!Frame.bValid)
+					return;
+				if (!Frame.bFrameCompleted)
+				{
+					Lines.Add({std::format("  {} Frame #{}: pending...", Label, Frame.FrameId), ValueColor});
+					return;
+				}
+				const char* BudgetTag = Frame.bBudgetExceeded ? "OVER 16.7ms" : "OK <= 16.7ms";
+				Lines.Add({std::format("  {} Frame #{}: {:.2f} ms [{}]", Label, Frame.FrameId, Frame.FrameMs, BudgetTag),
+				           Frame.bBudgetExceeded ? AlertColor : OkColor});
+			};
+			AddFrameLine("Capture", Event.CaptureCallbackFrame);
+			AddFrameLine("Apply  ", Event.ApplyFrame);
+
+			const double CpuSumMs = Event.TotalDecomposeMs + Event.TotalCellCutMs +
+			                        Event.TotalBoundaryBuildMs + Event.TotalBufferPrepMs +
+			                        Event.TotalPhysicsCookRegMs;
+			Lines.Add({std::format("  Event Elapsed: {:.2f} ms | CPU Sum: {:.2f} ms", Event.EventElapsedMs, CpuSumMs),
+			           ValueColor});
+			Lines.Add({std::format("  CPU (ms) Decomp {:.2f} | Cut {:.2f} | Bound {:.2f} | Buf {:.2f} | Phys {:.2f}",
+			                       Event.TotalDecomposeMs, Event.TotalCellCutMs, Event.TotalBoundaryBuildMs,
+			                       Event.TotalBufferPrepMs, Event.TotalPhysicsCookRegMs),
+			           ValueColor});
+
+			constexpr int32 MaxDisplayedTargets = 8;
+			const int32 DisplayCount = std::min(Event.Targets.Num(), MaxDisplayedTargets);
+			for (int32 i = 0; i < DisplayCount; ++i)
+			{
+				const FSlicingTargetRecord& T = Event.Targets[i];
+				Lines.Add({std::format("  [{}] {} | Tris {} | Cells {} -> {} (Cap {})",
+				                       FSlicingStats::TargetModeToString(T.Mode), T.TargetName,
+				                       T.InputTriangles, T.CellsBefore, T.CellsAfter, T.IntersectionCells),
+				           ValueColor});
+				Lines.Add({std::format("    Decomp {:.2f} | Cut {:.2f} | Bound {:.2f} | Buf {:.2f} | Phys {:.2f} ms",
+				                       T.DecomposeMs, T.CellCutMs, T.BoundaryBuildMs, T.BufferPrepMs, T.PhysicsCookRegMs),
+				           ValueColor});
+			}
+			if (Event.Targets.Num() > MaxDisplayedTargets)
+				Lines.Add({std::format("  ... +{} more target(s)", Event.Targets.Num() - MaxDisplayedTargets), ValueColor});
 		}
 	}
 

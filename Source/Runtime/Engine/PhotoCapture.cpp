@@ -157,6 +157,36 @@ void FPhotoCapture::Request(float FrameHeightFraction, float FrameAspect, FOnPho
 	OnPhotoReady = std::move(OnReady);
 }
 
+UTexture2D* FPhotoCapture::CreateCroppedTexture(FTexture2D* Source, const FPhotoFrame& Frame)
+{
+	std::vector<uint8> Pixels;
+	if (!ReadbackTextureRegion(Source, Frame, Pixels, false, true))
+		return nullptr;
+
+	FRenderDevice* RenderDevice = FRenderDevice::Get();
+	ID3D11Device* Device = RenderDevice ? RenderDevice->GetDevice() : nullptr;
+	if (!Device)
+		return nullptr;
+
+	const uint32 Stride = Frame.Width * 4;
+	D3D11_TEXTURE2D_DESC Desc{};
+	Desc.Width = Frame.Width;
+	Desc.Height = Frame.Height;
+	Desc.MipLevels = Desc.ArraySize = 1;
+	Desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	Desc.SampleDesc.Count = 1;
+	Desc.Usage = D3D11_USAGE_IMMUTABLE;
+	Desc.CPUAccessFlags = 0;
+	Desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	auto Resource = std::make_unique<FTexture2D>(Device, Desc, Pixels.data(), Stride);
+	if (!Resource->GetSRV())
+		return nullptr;
+
+	auto* Texture = NewObject<UTexture2D>();
+	Texture->SetResource(std::move(Resource));
+	return Texture;
+}
+
 void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& View)
 {
 	if (!bPending) return;
@@ -168,32 +198,20 @@ void FPhotoCapture::ExecutePending(FTexture2D* FinalColor, const FSceneView& Vie
 
 	const FPhotoFrame Frame = FPhotoFrame::Centered(FinalColor->GetWidth(), FinalColor->GetHeight(),
 		PendingFrameHeight, PendingFrameAspect);
-	std::vector<uint8> Pixels;
-	// The preview uses RGBA. WIC needs BGRA for the original file capture.
-	if (!ReadbackTextureRegion(FinalColor, Frame, Pixels, !OnReady, true))
-		return Fail();
 
 	if (OnReady)
 	{
-		ID3D11Device* Device = FRenderDevice::Get()->GetDevice();
-		const uint32 Stride = Frame.Width * 4;
-		D3D11_TEXTURE2D_DESC Desc{};
-		Desc.Width = Frame.Width;
-		Desc.Height = Frame.Height;
-		Desc.MipLevels = Desc.ArraySize = 1;
-		Desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-		Desc.SampleDesc.Count = 1;
-		Desc.Usage = D3D11_USAGE_IMMUTABLE;
-		Desc.CPUAccessFlags = 0;
-		Desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-		auto Resource = std::make_unique<FTexture2D>(Device, Desc, Pixels.data(), Stride);
-		if (!Resource->GetSRV())
+		UTexture2D* Texture = CreateCroppedTexture(FinalColor, Frame);
+		if (!Texture)
 			return Fail();
-		auto* Texture = NewObject<UTexture2D>();
-		Texture->SetResource(std::move(Resource));
 		OnReady(Texture, View, Frame);
 		return;
 	}
+
+	std::vector<uint8> Pixels;
+	// The preview uses RGBA. WIC needs BGRA for the original file capture.
+	if (!ReadbackTextureRegion(FinalColor, Frame, Pixels, true, true))
+		return Fail();
 
 	// PNG 압축은 수십 ms가 걸려서, 게임이 멈추지 않게 다른 스레드에서 쓴다
 	std::thread([Pixels = std::move(Pixels), CropW = Frame.Width, CropH = Frame.Height, Path = MakePhotoPath()]()
