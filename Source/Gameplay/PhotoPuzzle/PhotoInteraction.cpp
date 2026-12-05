@@ -234,38 +234,59 @@ APhotoPuzzleBattery::APhotoPuzzleBattery()
 {
 	Box = CreateDefaultSubobject<UBoxComponent>("BatteryBox");
 	SetRootComponent(Box);
-	Box->BoxExtent = FVector(22.0f, 22.0f, 22.0f);
+	Box->BoxExtent = FVector(22.0f, 22.0f, 26.0f);
 	Box->SetMobility(EComponentMobility::Movable);
 	Box->SetCollisionProfileName(FName("PhysicsActor"));
 	Box->SetSimulatePhysics(true);
 	Box->SetEnableGravity(true);
 
+	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Battery/Battery_Static.fbx.bin");
 	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
 
 	BodyMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryBody");
 	BodyMesh->SetupAttachment(Box);
-	BodyMesh->SetRelativeScale3D(FVector(0.44f, 0.44f, 0.44f));
-	BodyMesh->SetStaticMesh(Cube);
 	BodyMesh->SetCollisionProfileName(FName("NoCollision"));
-	if (UMaterial* BodyMat = MakeSolidMaterial(FVector4(0.18f, 0.21f, 0.26f, 1.0f)))
-		BodyMesh->SetMaterial(0, BodyMat);
+	if (CustomMesh)
+	{
+		BodyMesh->SetStaticMesh(CustomMesh);
+		BodyMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -26.0f));
+	}
+	else
+	{
+		// 원작 s01710.jpg 비율: 테라코타/로즈 방열 몸체 + 다크 슬레이트 상판 + 빨강/청록 단자 2개
+		BodyMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -3.0f));
+		BodyMesh->SetRelativeScale3D(FVector(0.42f, 0.42f, 0.44f));
+		BodyMesh->SetStaticMesh(Cube);
+		if (UMaterial* BodyMat = MakeSolidMaterial(FVector4(0.68f, 0.42f, 0.44f, 1.0f)))
+			BodyMesh->SetMaterial(0, BodyMat);
 
-	AccentBandMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryChargeBand");
-	AccentBandMesh->SetupAttachment(Box);
-	AccentBandMesh->SetRelativeScale3D(FVector(0.46f, 0.46f, 0.11f));
-	AccentBandMesh->SetStaticMesh(Cube);
-	AccentBandMesh->SetCollisionProfileName(FName("NoCollision"));
-	if (UMaterial* BandMat = MakeSolidMaterial(FVector4(0.18f, 0.88f, 0.78f, 1.0f), EMaterialShadingModel::Unlit))
-		AccentBandMesh->SetMaterial(0, BandMat);
+		AccentBandMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryChargeBand");
+		AccentBandMesh->SetupAttachment(Box);
+		AccentBandMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 21.0f));
+		AccentBandMesh->SetRelativeScale3D(FVector(0.46f, 0.46f, 0.08f));
+		AccentBandMesh->SetStaticMesh(Cube);
+		AccentBandMesh->SetCollisionProfileName(FName("NoCollision"));
+		if (UMaterial* TopMat = MakeSolidMaterial(FVector4(0.18f, 0.21f, 0.25f, 1.0f)))
+			AccentBandMesh->SetMaterial(0, TopMat);
 
-	TerminalMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryTerminal");
-	TerminalMesh->SetupAttachment(Box);
-	TerminalMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 23.5f));
-	TerminalMesh->SetRelativeScale3D(FVector(0.20f, 0.20f, 0.05f));
-	TerminalMesh->SetStaticMesh(Cube);
-	TerminalMesh->SetCollisionProfileName(FName("NoCollision"));
-	if (UMaterial* TermMat = MakeSolidMaterial(FVector4(0.85f, 0.72f, 0.22f, 1.0f)))
-		TerminalMesh->SetMaterial(0, TermMat);
+		TerminalMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryTerminalRed");
+		TerminalMesh->SetupAttachment(Box);
+		TerminalMesh->SetRelativeLocation(FVector(0.0f, -10.0f, 26.5f));
+		TerminalMesh->SetRelativeScale3D(FVector(0.11f, 0.11f, 0.06f));
+		TerminalMesh->SetStaticMesh(Cube);
+		TerminalMesh->SetCollisionProfileName(FName("NoCollision"));
+		if (UMaterial* RedMat = MakeSolidMaterial(FVector4(0.90f, 0.24f, 0.28f, 1.0f), EMaterialShadingModel::Unlit))
+			TerminalMesh->SetMaterial(0, RedMat);
+
+		TerminalMesh2 = CreateDefaultSubobject<UStaticMeshComponent>("BatteryTerminalCyan");
+		TerminalMesh2->SetupAttachment(Box);
+		TerminalMesh2->SetRelativeLocation(FVector(0.0f, 10.0f, 26.5f));
+		TerminalMesh2->SetRelativeScale3D(FVector(0.11f, 0.11f, 0.06f));
+		TerminalMesh2->SetStaticMesh(Cube);
+		TerminalMesh2->SetCollisionProfileName(FName("NoCollision"));
+		if (UMaterial* CyanMat = MakeSolidMaterial(FVector4(0.24f, 0.80f, 0.94f, 1.0f), EMaterialShadingModel::Unlit))
+			TerminalMesh2->SetMaterial(0, CyanMat);
+	}
 
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Holdable;
@@ -278,7 +299,7 @@ APhotoPickupActor::APhotoPickupActor()
 {
 	Box = CreateDefaultSubobject<UBoxComponent>("PhotoPickupBox");
 	SetRootComponent(Box);
-	Box->BoxExtent = FVector(22.0f, 18.0f, 4.0f);
+	Box->BoxExtent = FVector(24.0f, 20.0f, 7.0f);
 	Box->SetMobility(EComponentMobility::Movable);
 	Box->SetCollisionProfileName(FName("BlockAllDynamic"));
 

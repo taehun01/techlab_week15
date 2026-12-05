@@ -18,14 +18,31 @@ UStaticMeshComponent::~UStaticMeshComponent()
 }
 UBodySetup* UStaticMeshComponent::GetBodySetup() const
 {
-	return StaticMesh && !bEditorIcon ? StaticMesh->GetBodySetup() : nullptr;
+	if (!StaticMesh || bEditorIcon)
+		return nullptr;
+	if (bUseTriangleMeshCollision && GetMobility() == EComponentMobility::Static)
+		return StaticMesh->GetTriangleMeshBodySetup();
+	return StaticMesh->GetBodySetup();
 }
+
+void UStaticMeshComponent::SetUseTriangleMeshCollision(bool bInUse)
+{
+	if (bUseTriangleMeshCollision == bInUse)
+		return;
+	bUseTriangleMeshCollision = bInUse;
+	RecreatePhysicsState();
+}
+
 void UStaticMeshComponent::PostEditChangeProperty(const FProperty& Property)
 {
 	Super::PostEditChangeProperty(Property);
 	if (Property.Name == "StaticMesh")
 	{
 		MarkRenderStateDirty();
+		RecreatePhysicsState();
+	}
+	else if (Property.Name == "bUseTriangleMeshCollision")
+	{
 		RecreatePhysicsState();
 	}
 }

@@ -1,0 +1,19 @@
+{
+  "Version": 5,
+  "World": {
+    "Properties": {},
+    "PersistentLevel": {
+      "Properties": {},
+      "Actors": [
+        {
+          "Class": "AWorldSettings",
+          "Name": "WorldSettings",
+          "Properties": {
+            "DefaultGameMode": "AMainMenuGameMode"
+          },
+          "Components": []
+        }
+      ]
+    }
+  }
+}
