@@ -11,6 +11,11 @@
 #include <algorithm>
 #include <cmath>
 
+namespace
+{
+	constexpr float FloorProbeRadiusScale = 0.9f;
+}
+
 UCharacterMovementComponent::UCharacterMovementComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -283,7 +288,7 @@ bool UCharacterMovementComponent::FindFloor(float ExtraDistance, FHitResult& Out
 	// 캡슐 중심에서 캡슐보다 조금 가는 구를 아래로 쓸어 본다. 중심 레이 하나로는 캡슐 아래 반구가 걸친
 	// 계단 모서리를 못 보고 그 아래 바닥을 찾는다 (StepUp으로 올라선 직후 다시 끌어내려진다).
 	// 벽 옆에 붙어 서 있을 때 벽에 걸리지 않게 반지름을 줄인다
-	const float Radius = GetCapsuleRadius() * 0.9f;
+	const float Radius = GetCapsuleRadius() * FloorProbeRadiusScale;
 
 	// 자기 캡슐과 시작부터 겹친 형상을 바닥 후보에서 제외
 	FCollisionQueryParams Params(Owner);
@@ -617,16 +622,23 @@ void UCharacterMovementComponent::SafeMoveWithSlide(const FVector& Delta, const 
 		const float StepUpDist = UpdatedComponent->GetWorldLocation().Z - OrigLoc.Z;
 		if (StepUpDist > 1.0f)
 		{
-			FVector ForwardDelta = Delta * RemainingTime;
-			const float HorizLen = std::sqrt(ForwardDelta.X * ForwardDelta.X + ForwardDelta.Y * ForwardDelta.Y);
 			const FVector HorizDir = FVector(Delta.X, Delta.Y, 0.0f).GetSafeNormal();
-			if (HorizLen < 1.5f && HorizDir.SizeSquared() > SMALL_NUMBER)
+			const FVector IntoStep = FVector(-Normal.X, -Normal.Y, 0.0f).GetSafeNormal();
+			const float TowardStep = HorizDir.Dot(IntoStep);
+			float ForwardDistance = std::max(1.5f, Delta.Size() * RemainingTime);
+			if (TowardStep > KINDA_SMALL_NUMBER)
 			{
-				ForwardDelta = HorizDir * 1.5f;
+				// 디딤판 모서리가 바닥 검사 구의 보행 가능 범위에 들어올 만큼 전진한다.
+				const float Radius = GetCapsuleRadius();
+				const float Angle = std::clamp(WalkableFloorAngle, 0.0f, 90.0f);
+				const float WalkableEdgeOffset = Radius * FloorProbeRadiusScale * std::sin(FMath::DegreesToRadians(Angle));
+				const float EdgeDistance = (Hit.ImpactPoint - OrigLoc).Dot(IntoStep);
+				const float ProbeDistance = (EdgeDistance - WalkableEdgeOffset + 0.6f) / TowardStep;
+				ForwardDistance = std::max(ForwardDistance, std::min(ProbeDistance, Radius));
 			}
 
 			FHitResult FwdHit(1.0f);
-			MoveUpdatedComponent(ForwardDelta, NewRotation, true, &FwdHit);
+			MoveUpdatedComponent(HorizDir * ForwardDistance, NewRotation, true, &FwdHit);
 
 			FHitResult DownHit(1.0f);
 			MoveUpdatedComponent(FVector(0.0f, 0.0f, -(StepUpDist + 2.0f)), NewRotation, true, &DownHit);
