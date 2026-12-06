@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "Engine/Level.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
@@ -34,6 +35,13 @@ namespace
 			if (auto* Arm = Cast<USpringArmComponent>(Comp))
 				return *Arm;
 		throw sol::error("Actor does not have a SpringArmComponent.");
+	}
+
+	APlayerCameraManager* CameraManagerFromEnv(sol::this_environment& Env, const char* FuncName)
+	{
+		UWorld* World = LuaBindingsDetail::WorldFromEnv(Env, FuncName);
+		APlayerController* PC = World ? World->GetPlayerController() : nullptr;
+		return PC ? PC->GetCameraManager() : nullptr;
 	}
 }
 
@@ -203,6 +211,16 @@ namespace LuaBindingsDetail
 			Arm.bInheritRoll = false;
 			Arm.SetRelativeRotation(Rotation);
 		};
+		ActorType["SetHiddenInGame"] = [](const FLuaActorRef& Ref, bool bHidden)
+		{
+			for (UActorComponent* Comp : Deref(Ref).GetComponents())
+			{
+				if (USceneComponent* SceneComp = Cast<USceneComponent>(Comp))
+					SceneComp->SetHiddenInGame(bHidden, true);
+				else if (Comp)
+					Comp->SetHiddenInGame(bHidden);
+			}
+		};
 
 		Lua.set_function("GetActorByName", [](sol::this_environment Env, const std::string& Name) -> sol::optional<FLuaActorRef>
 		                 {
@@ -301,6 +319,62 @@ namespace LuaBindingsDetail
 
 			                 throw sol::error(
 			                     "SetCameraRelativeTransform: Actor has no camera component.");
+		                 });
+
+		Lua.set_function("SpawnCameraActor",
+		                 [](sol::this_environment Env,
+		                    const FVector& Location,
+		                    sol::optional<FRotator> Rotation,
+		                    sol::optional<float> FieldOfView) -> FLuaActorRef
+		                 {
+			                 UWorld* World = WorldForSpawn(Env, "SpawnCameraActor");
+			                 const FQuat RotQuat = Rotation ? Rotation->Quaternion() : FQuat::Identity();
+			                 const FTransform Transform(RotQuat, Location);
+			                 ACameraActor* Actor = World->SpawnActor<ACameraActor>(NAME_None, &Transform);
+			                 if (!Actor)
+				                 throw sol::error("SpawnCameraActor: failed to spawn ACameraActor.");
+			                 if (FieldOfView && Actor->GetCameraComponent())
+				                 Actor->GetCameraComponent()->SetFieldOfView(*FieldOfView);
+			                 return FLuaActorRef::Make(Actor);
+		                 });
+
+		Lua.set_function("StartCameraFade",
+		                 [](sol::this_environment Env,
+		                    float FromAlpha,
+		                    float ToAlpha,
+		                    float Duration,
+		                    sol::optional<float> R,
+		                    sol::optional<float> G,
+		                    sol::optional<float> B,
+		                    sol::optional<bool> bHold)
+		                 {
+			                 if (APlayerCameraManager* PCM = CameraManagerFromEnv(Env, "StartCameraFade"))
+			                 {
+				                 PCM->StartCameraFade(
+				                     FromAlpha,
+				                     ToAlpha,
+				                     Duration,
+				                     FLinearColor(R.value_or(0.0f), G.value_or(0.0f), B.value_or(0.0f), 1.0f),
+				                     bHold.value_or(false));
+			                 }
+		                 });
+
+		Lua.set_function("StopCameraFade",
+		                 [](sol::this_environment Env)
+		                 {
+			                 if (APlayerCameraManager* PCM = CameraManagerFromEnv(Env, "StopCameraFade"))
+			                 {
+				                 PCM->StopCameraFade();
+			                 }
+		                 });
+
+		Lua.set_function("SetLetterbox",
+		                 [](sol::this_environment Env, float TargetAspect, sol::optional<float> BlendTime)
+		                 {
+			                 if (APlayerCameraManager* PCM = CameraManagerFromEnv(Env, "SetLetterbox"))
+			                 {
+				                 PCM->SetLetterbox(TargetAspect, BlendTime.value_or(0.0f));
+			                 }
 		                 });
 	}
 
