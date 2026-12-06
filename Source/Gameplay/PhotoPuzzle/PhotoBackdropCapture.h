@@ -13,6 +13,16 @@ class UWorld;
 struct FPhotoFrame;
 struct FSceneRenderOptions;
 struct FSceneView;
+struct FFrozenPhotoLightData;
+struct FFrustumPlanes;
+struct FMatrix;
+
+namespace PhotoLightingCapture
+{
+	FFrozenPhotoLightData Capture(UWorld& World, const FMatrix& PhotoToWorld,
+		const FFrustumPlanes& WorldVolume, bool bBakeForAsset = false);
+	void UploadBakedShadow(FFrozenPhotoLightData& Light);
+}
 
 namespace PhotoBackdropCapture
 {

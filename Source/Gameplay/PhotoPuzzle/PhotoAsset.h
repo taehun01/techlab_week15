@@ -17,6 +17,7 @@
 #include <memory>
 
 class UMaterial;
+class UTexture2D;
 struct FMeshCutSolid;
 struct FSceneView;
 
@@ -40,6 +41,7 @@ struct FPhotoPuzzlePiece
 
 struct FFrozenPhotoLightData
 {
+	static constexpr uint32 ShadowMapSize = 512;
 	bool bEnabled = false;
 	// 주 DirectionalLight의 전방 방향 (사진 로컬 좌표계, 정규화).
 	FVector LocalDirectionalDirection = FVector(0.0f, 0.0f, -1.0f);
@@ -48,6 +50,9 @@ struct FFrozenPhotoLightData
 	float DirectionalIntensity = 0.0f;
 	// 선형 RGB + 강도(w)
 	FVector4 AmbientColorIntensity = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+	FMatrix PhotoToShadowClip = FMatrix::Identity;
+	TSharedPtr<UTexture2D> ShadowMap;
+	TArray<uint16> BakedShadowDepth;
 };
 
 struct FPhotoAssetData

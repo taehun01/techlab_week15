@@ -5,6 +5,8 @@
 #include "UObject/WeakObjectPtr.h"
 #include "StaticMeshComponent.generated.h"
 
+class UTexture2D;
+
 UCLASS()
 class UStaticMeshComponent : public UMeshComponent
 {
@@ -41,6 +43,9 @@ public:
 	bool CanEverAffectNavigation() const { return bCanEverAffectNavigation; }
 	bool UsesTriangleMeshCollision() const { return bUseTriangleMeshCollision; }
 	void SetUseTriangleMeshCollision(bool bInUse);
+
+	// 배치 사진의 깊이 텍스처는 실제로 그리는 컴포넌트가 소유한다.
+	TSharedPtr<UTexture2D> FrozenPhotoShadowMap;
 
 protected:
 	virtual FTransform GetPhysicsBodyTransform() const override;

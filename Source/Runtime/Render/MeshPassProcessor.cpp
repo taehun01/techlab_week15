@@ -81,6 +81,7 @@ namespace
 			return true;
 		}
 		const bool bUsesUberShader = Pass == EMeshPassType::Forward || Pass == EMeshPassType::WorldNormal;
+		UTexture2D* FrozenShadow = nullptr;
 		if (bUsesUberShader)
 		{
 			const bool bWorldNormal = Pass == EMeshPassType::WorldNormal;
@@ -141,6 +142,13 @@ namespace
 					Material->FrozenDirectionalColor.X, Material->FrozenDirectionalColor.Y,
 					Material->FrozenDirectionalColor.Z, Material->FrozenDirectionalIntensity);
 				Params.FrozenAmbientColorIntensity = Material->FrozenAmbientColorIntensity;
+				const TSharedPtr<UTexture2D> ShadowMap = Material->FrozenPhotoShadowMap.lock();
+				if (!bWorldNormal && ShadowMap && ShadowMap->GetResource() && ShadowMap->GetResource()->GetSRV())
+				{
+					FrozenShadow = ShadowMap.get();
+					Params.FrozenLightDirEnabled.W = 2.0f;
+					Params.FrozenPhotoWorldToShadowClip = Material->FrozenPhotoWorldToShadowClip;
+				}
 			}
 			std::memcpy(Batch.MaterialData.data(), &Params, sizeof(Params));
 			Batch.MaterialDataSize = sizeof(Params);
@@ -212,6 +220,12 @@ namespace
 			if (bUsesUberShader && Index == 1 && GetNormalEncoding(Texture) <= 0.5f)
 				Texture = nullptr;
 			Batch.Textures.Add({Texture, Stages});
+		}
+		if (FrozenShadow)
+		{
+			if (Batch.Textures.Num() < 3)
+				Batch.Textures.SetNum(3);
+			Batch.Textures[2] = {FrozenShadow, EShaderBindFlagBits::Pixel};
 		}
 		// 파티클 스프라이트/트레일 셰이더는 항상 t0를 샘플링하므로 텍스처가 비어 있으면 흰 텍스처로 대체한다
 		if (!bUsesUberShader && (VFType == EVertexFactoryType::SpriteParticle || VFType == EVertexFactoryType::Trail))

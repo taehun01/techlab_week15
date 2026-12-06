@@ -35,6 +35,7 @@ class UTexture2D : public URenderAsset
 
 public:
 	UTexture2D();
+	explicit UTexture2D(TUniquePtr<FTexture2D> InResource);
 	~UTexture2D();
 
 	uint32 GetWidth() const { return Texture ? Texture->GetWidth() : 0; }
