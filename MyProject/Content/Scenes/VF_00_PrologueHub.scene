@@ -7796,7 +7796,8 @@
                         },
                         "ScriptPath": "",
                         "SpeakerName": "라디오",
-                        "bActorEnableCollision": true
+                        "bActorEnableCollision": true,
+                        "bPlayRadioStatic": true
                     },
                     "RootComponentName": "InspectBox"
                 },

@@ -18,7 +18,6 @@ namespace PhotoAudio
 		PhotoLift,
 		PhotoCycle,
 		PhotoRotate,
-		PlacementHold,
 		PlacementCommit,
 		FilterSwitch,
 		Footstep,
@@ -38,6 +37,8 @@ namespace PhotoAudio
 		PortalEnter,
 		PortalExpand,
 		MenuHover,
+		BridgeCollapse,
+		RadioStatic,
 		Count,
 	};
 

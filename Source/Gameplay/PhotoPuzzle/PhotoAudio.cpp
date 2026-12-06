@@ -30,7 +30,6 @@ namespace
 		{"Content/PhotoPuzzle/Audio/PhotoLift.wav", 0.13, false},
 		{"Content/PhotoPuzzle/Audio/PhotoCycle.wav", 0.12, false},
 		{"Content/PhotoPuzzle/Audio/PhotoRotate.wav", 0.07, false},
-		{"Content/PhotoPuzzle/Audio/PlacementHold.wav", 0.08, false},
 		{"Content/PhotoPuzzle/Audio/PlacementCommit.wav", 0.0, false},
 		{"Content/PhotoPuzzle/Audio/FilterSwitch.wav", 0.16, false},
 		{"Content/PhotoPuzzle/Audio/Footstep.wav", 0.14, false},
@@ -50,6 +49,8 @@ namespace
 		{"Content/PhotoPuzzle/Audio/PortalEnter.wav", 0.35, false},
 		{"Content/PhotoPuzzle/Audio/PortalExpand.wav", 0.70, false},
 		{"Content/PhotoPuzzle/Audio/MenuHover.wav", 0.09, true},
+		{"Content/PhotoPuzzle/Audio/BridgeCollapse.wav", 0.0, false},
+		{"Content/PhotoPuzzle/Audio/RadioStatic.wav", 0.60, false},
 	};
 	static_assert(std::size(EventSounds) == static_cast<size_t>(PhotoAudio::EEvent::Count));
 

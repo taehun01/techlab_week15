@@ -2078,6 +2078,7 @@ void APhotoPuzzlePlayerController::TickRewindBridge(const APhotoPuzzleCharacter&
 			Offset.Z < -10.0f || Offset.Z > Extent.Z + 12.0f)
 			return;
 		RewindBridgeCollapseTime = RecordTime;
+		PhotoAudio::PlayOneShotAtLocation(GetWorld(), Center, PhotoAudio::EEvent::BridgeCollapse);
 	}
 
 	ApplyRewindBridgePose(RecordTime);
@@ -2728,7 +2729,8 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		}
 		if (auto* InspectProp = Cast<AInspectablePropActor>(&Target))
 		{
-			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::PropInteract);
+			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(),
+				InspectProp->bPlayRadioStatic ? PhotoAudio::EEvent::RadioStatic : PhotoAudio::EEvent::PropInteract);
 			if (!InspectProp->DialogueLines.IsEmpty())
 				StartSubtitleSequence(InspectProp->SpeakerName, InspectProp->DialogueLines);
 			return;
@@ -4297,7 +4299,6 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 		}
 		else
 		{
-			const float PreviousHoldTime = PlaceHoldTime;
 			PlaceHoldTime += DeltaTime;
 			const float RequiredDuration = std::max(PlaceHoldDuration, 0.05f);
 			if (PlaceHoldTime >= RequiredDuration)
@@ -4308,11 +4309,6 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 				UpdatePlacement(*Character);
 				if (bCanPlace)
 					PlacePhoto();
-			}
-			else if (const float HalfDuration = RequiredDuration * 0.5f;
-				PreviousHoldTime < HalfDuration && PlaceHoldTime >= HalfDuration)
-			{
-				PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PlacementHold);
 			}
 		}
 	}
