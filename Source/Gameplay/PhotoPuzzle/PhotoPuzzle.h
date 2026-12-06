@@ -329,6 +329,7 @@ protected:
 private:
 	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
 	void SetPauseMenuOpen(bool bOpen);
+	void SyncPhotoHUDVisibility();
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void FinishPhotoCapture();
 	void CreateHeldPhotoCard();

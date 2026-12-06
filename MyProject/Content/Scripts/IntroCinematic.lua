@@ -58,20 +58,22 @@ local function ComputeCameraTransform(kurisuPos, walkForward, walkRight)
     return camLoc, camRot
 end
 
+local function PlacePlayerAtArrival(blendTime, blendFunc)
+    local pawn = GetPlayerPawn()
+    if pawn and pawn:IsValid() then
+        pawn.Location = FVector(Config.EndLocation.x, Config.EndLocation.y, Config.PlayerArrivalZ)
+        SetControlRotation(FRotator(Config.FinalPitch, Config.FinalYaw, 0.0))
+        SetViewTargetWithBlend(pawn, blendTime, blendFunc or "EaseInOut")
+    end
+end
+
 local function FinishCinematic(bSkipped)
     if not State.Active then
         return
     end
     State.Active = false
 
-    local pawn = GetPlayerPawn()
-    if pawn and pawn:IsValid() then
-        pawn.Location = FVector(Config.EndLocation.x, Config.EndLocation.y, Config.PlayerArrivalZ)
-        SetControlRotation(FRotator(Config.FinalPitch, Config.FinalYaw, 0.0))
-        if bSkipped then
-            SetViewTargetWithBlend(pawn, 0.0, "Linear")
-        end
-    end
+    PlacePlayerAtArrival(0.0, "Linear")
 
     SetLetterbox(0.0, 0.0)
     StopCameraFade()
@@ -145,12 +147,7 @@ local function RunSequence()
         State.Kurisu:PlayAnimation(Config.IdleAnimPath, true)
     end
 
-    local pawn = GetPlayerPawn()
-    if pawn and pawn:IsValid() then
-        pawn.Location = FVector(Config.EndLocation.x, Config.EndLocation.y, Config.PlayerArrivalZ)
-        SetControlRotation(FRotator(Config.FinalPitch, Config.FinalYaw, 0.0))
-        SetViewTargetWithBlend(pawn, Config.BlendToFirstPersonTime, "EaseInOut")
-    end
+    PlacePlayerAtArrival(Config.BlendToFirstPersonTime, "EaseInOut")
 
     SetLetterbox(0.0, Config.BlendToFirstPersonTime)
 

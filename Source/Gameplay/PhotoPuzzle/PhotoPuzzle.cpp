@@ -2062,7 +2062,7 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	RewindTimeline->Visibility = static_cast<int32>(EUIVisibility::Hidden);
 	Canvas->AddChild(RewindTimeline);
 
-	PhotoHUD->Visibility = static_cast<int32>(IsCinematicMode() ? EUIVisibility::Collapsed : EUIVisibility::HitTestInvisible);
+	SyncPhotoHUDVisibility();
 	PhotoHUD->SetRootWidget(Canvas);
 	PhotoHUD->SetOwningWorld(GetWorld());
 	PhotoHUD->OnDestroyed = [this]() {
@@ -2078,8 +2078,7 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	if (!PhotoHUD->IsInViewport())
 		PhotoHUD->Destroy();
 	// 씬 액터의 BeginPlay가 먼저 실행되어 이미 시네마틱 모드일 수 있으므로 뷰포트 추가 후에도 비표시를 재확정한다.
-	if (IsCinematicMode() && PhotoHUD)
-		PhotoHUD->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+	SyncPhotoHUDVisibility();
 }
 
 void APhotoPuzzlePlayerController::EndPlay()
@@ -4698,13 +4697,18 @@ bool APhotoPuzzlePlayerController::IsPhotoHUDVisible() const
 		&& PhotoHUD->Visibility != static_cast<int32>(EUIVisibility::Hidden);
 }
 
+void APhotoPuzzlePlayerController::SyncPhotoHUDVisibility()
+{
+	if (PhotoHUD != nullptr)
+		PhotoHUD->Visibility = static_cast<int32>(IsCinematicMode() ? EUIVisibility::Collapsed : EUIVisibility::HitTestInvisible);
+}
+
 void APhotoPuzzlePlayerController::SetCinematicMode(bool bEnable)
 {
 	Super::SetCinematicMode(bEnable);
 	if (bEnable && PauseMenu)
 		SetPauseMenuOpen(false);
-	if (PhotoHUD)
-		PhotoHUD->Visibility = static_cast<int32>(bEnable ? EUIVisibility::Collapsed : EUIVisibility::HitTestInvisible);
+	SyncPhotoHUDVisibility();
 }
 
 void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
