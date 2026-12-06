@@ -494,9 +494,18 @@ bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalVi
 		CrossingView.Location = EntryCenter + EntryNormal * (EntrySide * ClosestApproach);
 		ExitPawnPose = GetPawnPose(GetExitView(Exit));
 	}
-	const FTransform ApproachPawnPose = GetPawnPose(ApproachView);
-	if (IsPawnPathBlocked(Pawn, Root.GetWorldLocation(), ApproachPawnPose) ||
-	    (!bCrossMap && IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose)))
+	const FVector PawnStart = Root.GetWorldLocation();
+	if (IsPawnPathBlocked(Pawn, PawnStart, GetPawnPose(ApproachView)))
+	{
+		if (!bCrossMap || ApproachView.Location.Z >= StartView.Location.Z)
+			return false;
+
+		// 다른 맵으로 이동할 때 낮은 창에 맞춰 캡슐이 바닥으로 내려가면 현재 눈높이로 접근한다.
+		ApproachView.Location.Z = StartView.Location.Z;
+		if (IsPawnPathBlocked(Pawn, PawnStart, GetPawnPose(ApproachView)))
+			return false;
+	}
+	if (!bCrossMap && IsPawnPathBlocked(Pawn, ExitPawnPose.Location, ExitPawnPose))
 		return false;
 
 	TransitionElapsed = 0.0f;
