@@ -87,6 +87,7 @@
                     "Properties": {
                         "InitialFilmCount": -1,
                         "InitialFilterName": "Default",
+                        "PlayerCaptureMaxDepth": 0.0,
                         "RewindBridgePartPrefix": "",
                         "RewindBridgeTriggerPlank": "",
                         "ScriptPath": "",
@@ -2137,9 +2138,9 @@
                                 "ShapeColor": 4286105710,
                                 "Transform": {
                                     "Location": {
-                                        "X": 1614.0,
-                                        "Y": 120.0,
-                                        "Z": 124.0
+                                        "X": 1623.9027099609375,
+                                        "Y": 120.00000762939453,
+                                        "Z": 122.60826873779297
                                     },
                                     "Rotation": {
                                         "Pitch": -1.707547653495567e-06,
@@ -2777,9 +2778,9 @@
                                 "Mobility": "Movable",
                                 "Transform": {
                                     "Location": {
-                                        "X": 3406.2,
+                                        "X": 3406.199951171875,
                                         "Y": 0.0,
-                                        "Z": 166
+                                        "Z": 166.0
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -2787,9 +2788,9 @@
                                         "Yaw": 180.0
                                     },
                                     "Scale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2805,11 +2806,11 @@
                             "Parent": "PortalRoot",
                             "Properties": {
                                 "BodyInstance": {
-                                    "AngularDamping": 0,
+                                    "AngularDamping": 0.0,
                                     "COMNudge": {
-                                        "X": 0,
-                                        "Y": 0,
-                                        "Z": 0
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
                                     },
                                     "CollisionEnabled": "NoCollision",
                                     "CollisionProfileName": "NoCollision",
@@ -2828,12 +2829,12 @@
                                         "WorldStatic": "ECR_Ignore"
                                     },
                                     "InertiaTensorScale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     },
                                     "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 1,
+                                    "MassInKgOverride": 1.0,
                                     "ObjectType": "ECC_WorldStatic",
                                     "PhysMaterialOverride": {},
                                     "PositionSolverIterationCount": 8,
@@ -2847,19 +2848,19 @@
                                 "StaticMesh": "PortalCabinet",
                                 "Transform": {
                                     "Location": {
-                                        "X": 0,
-                                        "Y": 0,
-                                        "Z": 0
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 90,
-                                        "Roll": 0,
-                                        "Yaw": 0
+                                        "Pitch": 90.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2883,11 +2884,11 @@
                             "Parent": "PortalRoot",
                             "Properties": {
                                 "BodyInstance": {
-                                    "AngularDamping": 0,
+                                    "AngularDamping": 0.0,
                                     "COMNudge": {
-                                        "X": 0,
-                                        "Y": 0,
-                                        "Z": 0
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
                                     },
                                     "CollisionEnabled": "NoCollision",
                                     "CollisionProfileName": "NoCollision",
@@ -2906,12 +2907,12 @@
                                         "WorldStatic": "ECR_Ignore"
                                     },
                                     "InertiaTensorScale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     },
                                     "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 1,
+                                    "MassInKgOverride": 1.0,
                                     "ObjectType": "ECC_WorldStatic",
                                     "PhysMaterialOverride": {},
                                     "PositionSolverIterationCount": 8,
@@ -2926,18 +2927,18 @@
                                 "Transform": {
                                     "Location": {
                                         "X": 36.20000076293945,
-                                        "Y": 0,
+                                        "Y": 0.0,
                                         "Z": -158.0800018310547
                                     },
                                     "Rotation": {
-                                        "Pitch": 0,
-                                        "Roll": 0,
-                                        "Yaw": 0
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2951,6 +2952,81 @@
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
                                 "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "PortalDamagedFX",
+                            "Name": "PortalDamagedFX",
+                            "Parent": "PortalRoot",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 2.200000047683716,
+                                        "Y": 2.200000047683716,
+                                        "Z": 2.200000047683716
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
                             }
                         }
                     ],
@@ -2981,39 +3057,39 @@
                             "Name": "CameraComponent",
                             "Parent": "",
                             "Properties": {
-                                "FieldOfView": 60,
-                                "FocalLength": 35,
+                                "FieldOfView": 60.0,
+                                "FocalLength": 35.0,
                                 "Mobility": "Movable",
-                                "PostProcessBlendWeight": 1,
+                                "PostProcessBlendWeight": 1.0,
                                 "PostProcessSettings": {
-                                    "AutoExposureBias": 0,
-                                    "AutoExposureMaxEV100": 18,
-                                    "AutoExposureMinEV100": 13,
-                                    "AutoExposureSpeedDown": 1,
-                                    "AutoExposureSpeedUp": 3,
-                                    "CameraISO": 100,
-                                    "CameraShutterSpeed": 60,
+                                    "AutoExposureBias": 0.0,
+                                    "AutoExposureMaxEV100": 18.0,
+                                    "AutoExposureMinEV100": 13.0,
+                                    "AutoExposureSpeedDown": 1.0,
+                                    "AutoExposureSpeedUp": 3.0,
+                                    "CameraISO": 100.0,
+                                    "CameraShutterSpeed": 60.0,
                                     "DepthOfFieldBladeCount": 4,
-                                    "DepthOfFieldDepthBlurAmount": 1,
-                                    "DepthOfFieldDepthBlurRadius": 0,
-                                    "DepthOfFieldFocalDistance": 0,
-                                    "DepthOfFieldFocusRange": 0,
-                                    "DepthOfFieldFstop": 4,
-                                    "DepthOfFieldMaxBackgroundRadiusPixels": 16,
+                                    "DepthOfFieldDepthBlurAmount": 1.0,
+                                    "DepthOfFieldDepthBlurRadius": 0.0,
+                                    "DepthOfFieldFocalDistance": 0.0,
+                                    "DepthOfFieldFocusRange": 0.0,
+                                    "DepthOfFieldFstop": 4.0,
+                                    "DepthOfFieldMaxBackgroundRadiusPixels": 16.0,
                                     "DepthOfFieldMinFstop": 1.2000000476837158,
-                                    "DepthOfFieldSensorWidth": 36,
+                                    "DepthOfFieldSensorWidth": 36.0,
                                     "LensBarrelRadius": 1.2000000476837158,
-                                    "LensFlareBokehSize": 16,
+                                    "LensFlareBokehSize": 16.0,
                                     "LensFlareChromaticDistortion": 0.004000000189989805,
-                                    "LensFlareDirtIntensity": 1,
+                                    "LensFlareDirtIntensity": 1.0,
                                     "LensFlareGhostCount": 6,
                                     "LensFlareGhostDispersal": 0.25,
-                                    "LensFlareHaloIntensity": 1,
+                                    "LensFlareHaloIntensity": 1.0,
                                     "LensFlareHaloWidth": 0.05000000074505806,
-                                    "LensFlareIntensity": 0,
-                                    "LensFlareThreshold": 2,
+                                    "LensFlareIntensity": 0.0,
+                                    "LensFlareThreshold": 2.0,
                                     "LensMaxAperture": 1.399999976158142,
-                                    "LensVignetteAmount": 0,
+                                    "LensVignetteAmount": 0.0,
                                     "bApplyPhysicalCameraExposure": false,
                                     "bAutoExposure": false,
                                     "bOverride_AutoExposureBias": false,
@@ -3040,19 +3116,19 @@
                                 },
                                 "Transform": {
                                     "Location": {
-                                        "X": 3285.2,
+                                        "X": 3285.199951171875,
                                         "Y": 0.0,
-                                        "Z": 174
+                                        "Z": 174.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 0,
-                                        "Yaw": 0,
-                                        "Roll": 0
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3071,11 +3147,11 @@
                             "Parent": "CameraComponent",
                             "Properties": {
                                 "BodyInstance": {
-                                    "AngularDamping": 0,
+                                    "AngularDamping": 0.0,
                                     "COMNudge": {
-                                        "X": 0,
-                                        "Y": 0,
-                                        "Z": 0
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
                                     },
                                     "CollisionEnabled": "NoCollision",
                                     "CollisionProfileName": "Custom",
@@ -3094,12 +3170,12 @@
                                         "WorldStatic": "ECR_Block"
                                     },
                                     "InertiaTensorScale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     },
                                     "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 1,
+                                    "MassInKgOverride": 1.0,
                                     "ObjectType": "ECC_WorldDynamic",
                                     "PhysMaterialOverride": {},
                                     "PositionSolverIterationCount": 8,
@@ -3113,19 +3189,19 @@
                                 "StaticMesh": "Engine/Models/Camera/MatineeCam_SM.obj",
                                 "Transform": {
                                     "Location": {
-                                        "X": 0,
-                                        "Y": 0,
-                                        "Z": 0
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 0,
-                                        "Roll": 0,
-                                        "Yaw": 0
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1,
-                                        "Y": 1,
-                                        "Z": 1
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3303,7 +3379,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 9.999999046325684
+                                        "Yaw": 9.999998092651367
                                     },
                                     "Scale": {
                                         "X": 0.550000011920929,
@@ -4317,9 +4393,9 @@
                                         "Z": 185.0
                                     },
                                     "Rotation": {
-                                        "Pitch": -3.4150957617384847e-06,
-                                        "Roll": 89.99999237060547,
-                                        "Yaw": -89.99999237060547
+                                        "Pitch": -6.830190613982268e-06,
+                                        "Roll": 90.0,
+                                        "Yaw": -90.0
                                     },
                                     "Scale": {
                                         "X": 1.7999999523162842,
@@ -8112,7 +8188,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -9264,7 +9340,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -10416,7 +10492,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -11568,7 +11644,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -12848,7 +12924,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -14000,7 +14076,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -15152,7 +15228,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -16304,7 +16380,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -17178,7 +17254,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -9.999999046325684
+                                        "Yaw": -9.999998092651367
                                     },
                                     "Scale": {
                                         "X": 0.7200000286102295,
@@ -17958,7 +18034,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -9.999999046325684
+                                        "Yaw": -9.999998092651367
                                     },
                                     "Scale": {
                                         "X": 0.7200000286102295,
@@ -18738,7 +18814,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -9.999999046325684
+                                        "Yaw": -9.999998092651367
                                     },
                                     "Scale": {
                                         "X": 0.7200000286102295,
@@ -21268,7 +21344,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -22420,7 +22496,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -23572,7 +23648,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -24724,7 +24800,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -26004,7 +26080,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -27156,7 +27232,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -28308,7 +28384,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -29460,7 +29536,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -5.999999523162842,
+                                        "Roll": -5.999999046325684,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -35950,7 +36026,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 95.99999237060547
+                                        "Yaw": 95.99998474121094
                                     },
                                     "Scale": {
                                         "X": 0.9399999976158142,
