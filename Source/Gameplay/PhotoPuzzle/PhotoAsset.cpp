@@ -561,7 +561,7 @@ bool ApplyStandaloneBakeOutputs(FPhotoAssetData& InOutAsset, const FString& Asse
 	if (InOutAsset.bIncludeBackdrop)
 	{
 		InOutAsset.BackdropTexturePath = DeriveBackdropTexturePath(NormalizedPath);
-		const float BackdropDepth = std::max(InOutAsset.CaptureMaxDepth, SafeFar * 0.5f);
+		const float BackdropDepth = std::min(std::max(InOutAsset.CaptureMaxDepth * 4.5f, 8000.0f), SafeFar * 0.5f);
 		InOutAsset.BackdropMesh = BuildBackdropMeshData(InOutAsset.PhotoToClip, XAxisVector, BackdropDepth);
 	}
 	else

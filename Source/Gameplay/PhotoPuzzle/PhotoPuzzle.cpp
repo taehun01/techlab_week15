@@ -1257,7 +1257,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	StagedSlot.Volume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	StagedSlot.PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(SceneView.ViewForward).GetSafeNormal();
-	const float BackdropDepth = std::max(FarDepth, SceneView.FarClip * 0.5f);
+	const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), SceneView.FarClip * 0.5f);
 	StagedSlot.BackdropMesh = PhotoAsset::BuildBackdropMeshData(StagedSlot.PhotoToClip, LocalForward, BackdropDepth);
 	StagedSlot.Aspect = static_cast<float>(CaptureFrame.Width) / static_cast<float>(CaptureFrame.Height);
 	const float ThumbW = 300.0f * std::min(1.0f, StagedSlot.Aspect);
@@ -2905,8 +2905,8 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	Capture->PhotoVolume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	Capture->PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(View.ViewForward).GetSafeNormal();
-	// 배경판은 절삭 볼륨(CaptureMaxDepth)과 분리해 카메라 FarClip의 절반 위치(0.5배)에 배치해 이동 시 Far 클리핑을 방지한다
-	const float BackdropDepth = std::max(FarDepth, View.FarClip * 0.5f);
+	// 배경판을 8000~9000 거리(원경 타워 12000~15000보다 앞, 플레이 공간보다 충분히 뒤)에 배치한다
+	const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), View.FarClip * 0.5f);
 	Capture->BackdropMesh = PhotoAsset::BuildBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;

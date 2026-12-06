@@ -472,7 +472,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	if (bIncludeBackdrop)
 	{
 		const FVector LocalForward = WorldToAnchor.TransformVector(POV.Rotation.Quaternion().GetForwardVector()).GetSafeNormal();
-		const float BackdropDepth = std::max(FarDepth, FarClip * 0.5f);
+		const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), FarClip * 0.5f);
 		Asset.BackdropMesh = PhotoAsset::BuildBackdropMeshData(Asset.PhotoToClip, LocalForward, BackdropDepth);
 	}
 	Asset.Pieces = std::move(Pieces);
