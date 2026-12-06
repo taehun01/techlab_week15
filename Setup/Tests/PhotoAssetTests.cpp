@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 
 namespace
 {
@@ -156,6 +157,23 @@ int main()
 		FString Err;
 		bPassed &= Check(PhotoAsset::SaveToFile(Original, FilePath.string(), &Err), "SaveToFile should succeed");
 
+		std::ifstream AssetFile(FilePath, std::ios::binary);
+		const FString AssetJson{std::istreambuf_iterator<char>(AssetFile), std::istreambuf_iterator<char>()};
+		AssetFile.close();
+		int32 ShadowFiles = 0;
+		for (const auto& Entry : fs::directory_iterator(TempDir))
+		{
+			const auto FileName = Entry.path().filename().string();
+			if (FileName.starts_with("Sample_Shadow_") && Entry.path().extension() == ".bin" && Entry.is_regular_file())
+			{
+				++ShadowFiles;
+				bPassed &= Check(Entry.file_size() == Depth.Num() * sizeof(uint16) && AssetJson.find(FileName) != FString::npos,
+					"The depth file must contain 16-bit texels and be referenced by its file name");
+			}
+		}
+		bPassed &= Check(ShadowFiles == 1 && AssetJson.find("\"DepthFile\"") != FString::npos &&
+			AssetJson.find("\"Depth16Hex\"") == FString::npos, "Disk photo assets must store shadow depth separately");
+
 		FPhotoAssetData Loaded;
 		bPassed &= Check(PhotoAsset::LoadFromFile(FilePath.string(), Loaded, &Err), "LoadFromFile should succeed");
 
@@ -237,6 +255,27 @@ int main()
 			bPassed &= Check(Res2 == EMeshSubtractResult::Subtracted && SecondSolid && SecondMesh.Validate(Err),
 				"Deserialized FMeshCutSolid must support subsequent repeat subtraction");
 		}
+
+		const fs::path LegacyFilePath = TempDir / "LegacyShadow.kphoto";
+		for (const int32 LegacySize : {2048, 512})
+		{
+			Depth.SetNum(LegacySize * LegacySize);
+			Depth[Depth.Num() - 1] = 12345;
+			FPhotoAssetData LegacyLoaded;
+			bPassed &= Check(PhotoAsset::SaveToFile(Original, LegacyFilePath.string(), &Err) &&
+				PhotoAsset::LoadFromFile(LegacyFilePath.string(), LegacyLoaded, &Err) &&
+				LegacyLoaded.FrozenLight.BakedShadowDepth.Num() == Depth.Num() &&
+				LegacyLoaded.FrozenLight.BakedShadowDepth[Depth.Num() - 1] == 12345,
+				"512x512 and 2048x2048 shadow depth files must remain readable");
+		}
+
+		TArray<uint8> InlineBytes;
+		FPhotoAssetData InlineLoaded;
+		bPassed &= Check(PhotoAsset::SaveToBytes(Original, InlineBytes, &Err) &&
+			PhotoAsset::LoadFromBytes(InlineBytes, InlineLoaded, {}, &Err) &&
+			InlineLoaded.FrozenLight.BakedShadowDepth.Num() == Depth.Num() &&
+			InlineLoaded.FrozenLight.BakedShadowDepth[Depth.Num() - 1] == 12345,
+			"Embedded 512x512 shadow depth must remain readable");
 	}
 
 	// 4. Minimal AI-generated .kphoto fallback (SourceMeshPath: "Cube", omitting Solid/Volume/PhotoToClip/ThumbnailPath)

@@ -84,7 +84,22 @@ struct FPhotoPuzzlePiece
 
 struct FFrozenPhotoLightData
 {
-	static constexpr uint32 ShadowMapSize = 512;
+	static constexpr uint32 ShadowMapSize = 4096;
+	static constexpr uint32 Legacy2KShadowMapSize = 2048;
+	static constexpr uint32 LegacyShadowMapSize = 512;
+
+	// 깊이값 개수에 해당하는 그림자 맵의 한 변 크기를 반환한다.
+	static constexpr uint32 GetShadowMapSize(int64 TexelCount)
+	{
+		if (TexelCount == ShadowMapSize * ShadowMapSize)
+			return ShadowMapSize;
+		if (TexelCount == Legacy2KShadowMapSize * Legacy2KShadowMapSize)
+			return Legacy2KShadowMapSize;
+		if (TexelCount == LegacyShadowMapSize * LegacyShadowMapSize)
+			return LegacyShadowMapSize;
+		return 0;
+	}
+
 	bool bEnabled = false;
 	// 주 DirectionalLight의 전방 방향 (사진 로컬 좌표계, 정규화).
 	FVector LocalDirectionalDirection = FVector(0.0f, 0.0f, -1.0f);
@@ -100,7 +115,7 @@ struct FFrozenPhotoLightData
 
 struct FPhotoAssetData
 {
-	static constexpr int32 CurrentVersion = 3;
+	static constexpr int32 CurrentVersion = 4;
 
 	int32 Version = CurrentVersion;
 	float Aspect = 1.5f;
