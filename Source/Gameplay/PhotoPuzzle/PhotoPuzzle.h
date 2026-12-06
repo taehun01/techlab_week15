@@ -45,44 +45,6 @@ enum class EHeldObjectState : uint8
 	Photo
 };
 
-enum class ECapturedActorKind : uint8
-{
-	StaticMesh,
-	Battery,
-	PowerPad,
-	TV,
-	Portal,
-	PhotoPickup
-};
-
-struct FPhotoCapturedActor
-{
-	ECapturedActorKind Kind = ECapturedActorKind::StaticMesh;
-	FTransform ActorInPhoto;
-	FString MeshPath;
-	TArray<UMaterial*> Materials;
-	bool bUseTriangleMeshCollision = false;
-	FName CollisionProfile = FName("BlockAll");
-	bool bPhotoCaptureTarget = true;
-	bool bUseModernTV = false;
-	bool bRequiresPower = true;
-	FString SourcePowerTargetName;
-	TArray<FString> PoweredTargetNames;
-	int32 RequiredBatteryCount = 1;
-	float BatteryDetectionRadius = 72.0f;
-	float BatteryDetectionHeight = 85.0f;
-	bool bGrayscaleBattery = false;
-	FName DestinationCameraName;
-	FString NextMapPath;
-	int32 RequiredPowerSources = 1;
-	bool bGrayscaleFrame = false;
-	bool bShowLockScreen = false;
-	FString PickupPhotoTitle;
-	FString PickupPhotoAssetPath;
-	TSharedPtr<const FPreCapturedPhoto> PickupPhoto;
-	bool bRepeatContainingPhoto = false;
-};
-
 struct FHeldPhotoSlot
 {
 	FString Title;
@@ -635,3 +597,11 @@ private:
 	FVector TransitionGoalLoc;
 	FRotator TransitionGoalRot;
 };
+
+namespace PhotoCaptureShared
+{
+	UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle);
+	void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
+		EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
+		TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr);
+}

@@ -2945,9 +2945,7 @@
           "Name": "Photo1_StairRoom",
           "Properties": {
             "PhotoTitle": "Atelier Staircase Photo",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "CaptureLocation": {
               "X": 0,
               "Y": -12000,
@@ -2959,7 +2957,8 @@
               "Roll": 0
             },
             "CaptureFOV": 60,
-            "CaptureMaxDepth": 1500
+            "CaptureMaxDepth": 1500,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_01/Photo1_StairRoom.kphoto"
           },
           "Components": [
             {
@@ -4021,9 +4020,7 @@
           "Name": "Photo2_ArchPassage",
           "Properties": {
             "PhotoTitle": "Archway Passage Photo",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "CaptureLocation": {
               "X": 0,
               "Y": -16000,
@@ -4035,7 +4032,8 @@
               "Roll": 0
             },
             "CaptureFOV": 60,
-            "CaptureMaxDepth": 1500
+            "CaptureMaxDepth": 1500,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_01/Photo2_ArchPassage.kphoto"
           },
           "Components": [
             {
@@ -7329,6 +7327,100 @@
                     "X": 1800,
                     "Y": 0,
                     "Z": 800
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_Photo1_StairRoom",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_01/Photo1_StairRoom.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1500,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 60,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -12000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_Photo2_ArchPassage",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_01/Photo2_ArchPassage.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1500,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 60,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -16000,
+                    "Z": 165
                   },
                   "Rotation": {
                     "Pitch": 0,
