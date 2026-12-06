@@ -144,15 +144,31 @@ void UGameEngine::DispatchInput(FGameViewportClient& Viewport, float DeltaTime)
 		PC->ResetFrameInput();
 	}
 
-	// 다른 창이 앞에 있으면 눌린 키를 모두 놓은 것으로 처리한다.
-	if (::GetForegroundWindow() != GetEngineLoop().GetMainWindow()->GetHandle())
+	const HWND WindowHandle = GetEngineLoop().GetMainWindow()->GetHandle();
+
+	// 다른 창이 앞에 있거나 최소화 상태면 캡처를 풀고 눌린 키를 모두 놓은 것으로 처리한다.
+	if (::GetForegroundWindow() != WindowHandle || ::IsIconic(WindowHandle))
 	{
+		EndMouseCapture(WindowHandle);
 		Viewport.LostFocus();
 		return;
 	}
 
-	// 게임 창의 기본 커서 표시와 컨트롤러의 표시 요청 적용
-	Viewport.ApplyMouseCursorVisibility(PC ? PC->ShouldShowMouseCursor(true) : true);
+	const bool bUseUncapturedMouse = Viewport.GetMouseCaptureMode() == EMouseCaptureMode::NoCapture;
+	bool bCaptureStartedThisFrame = false;
+	if (bUseUncapturedMouse)
+	{
+		EndMouseCapture(WindowHandle);
+	}
+	else if (!bMouseCaptured)
+	{
+		BeginMouseCapture(WindowHandle);
+		bCaptureStartedThisFrame = bMouseCaptured;
+	}
+
+	// 기본 커서 표시는 캡처 상태를 따르고 컨트롤러의 명시적 표시 요청이 있으면 적용한다.
+	const bool bDefaultVisible = !bMouseCaptured;
+	Viewport.ApplyMouseCursorVisibility(PC ? PC->ShouldShowMouseCursor(bDefaultVisible) : bDefaultVisible);
 
 	DispatchGameKeyboardInput([&](int32 Key, bool bDown)
 	                          { Viewport.InputKey(nullptr, Key, bDown); });
@@ -175,10 +191,83 @@ void UGameEngine::DispatchInput(FGameViewportClient& Viewport, float DeltaTime)
 			Viewport.InputKey(nullptr, Key, false);
 	}
 
-	Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseX, static_cast<float>(FInputSystem::GetMouseDeltaX()), DeltaTime);
-	Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseY, static_cast<float>(FInputSystem::GetMouseDeltaY()), DeltaTime);
+	float MouseX = static_cast<float>(FInputSystem::GetMouseDeltaX());
+	float MouseY = static_cast<float>(FInputSystem::GetMouseDeltaY());
+	if (bMouseCaptured)
+	{
+		// 캡처 중에는 WM_MOUSEMOVE 좌표 차 대신 "지난 프레임에 놓아 둔 중앙에서 얼마나 움직였나"를 쓴다.
+		// 커서가 가장자리에 닿아 이동량이 0이 되거나 창 밖으로 나가는 일이 없다.
+		POINT Cursor{};
+		if (::GetCursorPos(&Cursor))
+		{
+			MouseX = static_cast<float>(Cursor.x - CaptureCenterX);
+			MouseY = static_cast<float>(Cursor.y - CaptureCenterY);
+		}
+		if (bCaptureStartedThisFrame || !RecenterMouseCapture(WindowHandle))
+		{
+			if (!bCaptureStartedThisFrame)
+				EndMouseCapture(WindowHandle);
+			MouseX = MouseY = 0.0f;
+		}
+	}
+
+	Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseX, MouseX, DeltaTime);
+	Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseY, MouseY, DeltaTime);
 	if (const int32 WheelDelta = FInputSystem::GetWheelDelta())
 		Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseWheel, static_cast<float>(WheelDelta), DeltaTime);
+}
+
+bool UGameEngine::GetCaptureScreenRect(HWND WindowHandle, int32& OutLeft, int32& OutTop, int32& OutRight, int32& OutBottom) const
+{
+	if (!WindowHandle)
+		return false;
+	RECT Client{};
+	if (!::GetClientRect(WindowHandle, &Client))
+		return false;
+	POINT TopLeft{Client.left, Client.top};
+	POINT BottomRight{Client.right, Client.bottom};
+	if (!::ClientToScreen(WindowHandle, &TopLeft) || !::ClientToScreen(WindowHandle, &BottomRight))
+		return false;
+	OutLeft = TopLeft.x;
+	OutTop = TopLeft.y;
+	OutRight = BottomRight.x;
+	OutBottom = BottomRight.y;
+	return OutRight - OutLeft > 2 && OutBottom - OutTop > 2;
+}
+
+bool UGameEngine::RecenterMouseCapture(HWND WindowHandle)
+{
+	int32 Left, Top, Right, Bottom;
+	if (!GetCaptureScreenRect(WindowHandle, Left, Top, Right, Bottom))
+		return false;
+	// 창 이동·크기 변경을 따라가도록 매 프레임 다시 가둔다.
+	const RECT Clip{Left, Top, Right, Bottom};
+	if (::ClipCursor(&Clip) == FALSE)
+		return false;
+	CaptureCenterX = (Left + Right) / 2;
+	CaptureCenterY = (Top + Bottom) / 2;
+	::SetCursorPos(CaptureCenterX, CaptureCenterY);
+	return true;
+}
+
+void UGameEngine::BeginMouseCapture(HWND WindowHandle)
+{
+	if (bMouseCaptured || !RecenterMouseCapture(WindowHandle))
+		return;
+	bMouseCaptured = true;
+}
+
+void UGameEngine::EndMouseCapture(HWND WindowHandle)
+{
+	if (!bMouseCaptured)
+		return;
+	bMouseCaptured = false;
+	::ClipCursor(nullptr);
+
+	// 캡처 중 SetCursorPos가 만든 이동이 풀린 직후 델타로 튀지 않게 현재 위치로 맞춘다.
+	POINT Cursor{};
+	if (WindowHandle && ::GetCursorPos(&Cursor) && ::ScreenToClient(WindowHandle, &Cursor))
+		FInputSystem::SyncMousePosition(Cursor.x, Cursor.y);
 }
 
 // 게임 뷰포트를 다시 그린다. UE의 UGameEngine::RedrawViewports와 같은 자리다.
@@ -212,6 +301,8 @@ void UGameEngine::RedrawViewports(FGameViewportClient& Viewport)
 // UObject 일괄 삭제와 Device 해제 전에 월드와 GPU 자원을 먼저 정리한다.
 void UGameEngine::PreExit()
 {
+	HWND WindowHandle = GetEngineLoop().GetMainWindow() ? GetEngineLoop().GetMainWindow()->GetHandle() : nullptr;
+	EndMouseCapture(WindowHandle);
 	if (FWorldContext* Context = GetWorldContextFromType(EWorldType::Game))
 		DestroyWorldContext(Context->World());
 	UIRenderer.reset();

@@ -55,8 +55,8 @@ bool FGameViewportClient::TryGetViewportMousePosition(FVector2& OutPosition) con
 
 bool FGameViewportClient::SetMouseCaptureMode(EMouseCaptureMode InMode)
 {
-	// 게임 빌드는 자유 커서 사용, 상시 캡처는 기존 PIE 경로에서 처리
-	const bool bSupportsPermanentCapture = World && World->IsPlayInEditor();
+	// 게임 월드(PIE·스탠드얼론)에서 상시 캡처 지원
+	const bool bSupportsPermanentCapture = World && World->IsGameWorld();
 	if (InMode != EMouseCaptureMode::NoCapture &&
 	    (InMode != EMouseCaptureMode::CapturePermanently || !bSupportsPermanentCapture))
 	{
@@ -243,7 +243,7 @@ void FGameViewportClient::SetWorld(UWorld* InWorld)
 	World = InWorld;
 	// 이전 월드의 카메라 뷰를 지우고 새 월드의 기본 캡처 정책으로 초기화
 	LastRenderedView = {};
-	MouseCaptureMode = World && World->IsPlayInEditor()
+	MouseCaptureMode = World && World->IsGameWorld()
 	                       ? EMouseCaptureMode::CapturePermanently
 	                       : EMouseCaptureMode::NoCapture;
 }

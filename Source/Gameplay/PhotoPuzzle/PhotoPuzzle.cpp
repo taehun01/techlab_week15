@@ -5684,7 +5684,7 @@ void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
 		GetWorld()->SetPaused(true);
 		SetShowMouseCursor(true);
 		if (Viewport)
-			Viewport->SetMouseCaptureMode(EMouseCaptureMode::NoCapture); // PIE에서 커서를 풀어 메뉴를 누를 수 있게
+			Viewport->SetMouseCaptureMode(EMouseCaptureMode::NoCapture); // 커서를 풀어 메뉴를 누를 수 있게
 		return;
 	}
 
@@ -5693,7 +5693,7 @@ void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
 	ClearInputState(); // 메뉴가 떠 있는 동안 누르고 뗀 키가 남지 않게
 	SetShowMouseCursor(false);
 	if (Viewport)
-		Viewport->SetMouseCaptureMode(EMouseCaptureMode::CapturePermanently); // 게임 빌드에서는 무시된다
+		Viewport->SetMouseCaptureMode(EMouseCaptureMode::CapturePermanently); // 일시정지 해제 후 커서 캡처 복원
 }
 
 void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition)
