@@ -62,6 +62,8 @@ struct FMeshDrawBatch
 	// Masked 머티리얼: 깊이 프리패스가 알파 클립을 실행하는 셰이더로 그린다
 	bool bIsMasked = false;
 	bool bDrawOutline = false;
+	// 이미 톤맵·안개가 구워진 사진 배경판(Unlit + bInverseToneMap): HeightFog 이후 원래 색감으로 복원
+	bool bIgnoreHeightFog = false;
 	TArray<FItem> Items;
 };
 

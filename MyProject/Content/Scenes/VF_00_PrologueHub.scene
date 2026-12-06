@@ -97934,27 +97934,6 @@
                             ]
                         },
                         {
-                            "Class": "UPhotoProtectionComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "PhotoProtection",
-                            "Parent": "",
-                            "Properties": {
-                                "PaintRevealDuration": 0.75,
-                                "ProtectedTint": {
-                                    "A": 1,
-                                    "B": 0.800000011920929,
-                                    "G": 0.5,
-                                    "R": 0.44999998807907104
-                                },
-                                "bAutoActivate": true,
-                                "bBlockCapture": false,
-                                "bBlockOverwrite": true,
-                                "bHiddenInGame": false,
-                                "bShowProtectedLook": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
                             "Class": "UPhotoCuttableComponent",
                             "Name": "PhotoCuttable",
                             "DefaultSubobjectName": "",
@@ -101007,7 +100986,7 @@
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
-                        "CaptureFOV": 66,
+                        "CaptureFOV": 60,
                         "CaptureLocation": {
                             "X": -2609,
                             "Y": 10910,
@@ -104429,27 +104408,6 @@
                             ]
                         },
                         {
-                            "Class": "UPhotoProtectionComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "PhotoProtection",
-                            "Parent": "",
-                            "Properties": {
-                                "PaintRevealDuration": 0.75,
-                                "ProtectedTint": {
-                                    "A": 1,
-                                    "B": 0.800000011920929,
-                                    "G": 0.5,
-                                    "R": 0.44999998807907104
-                                },
-                                "bAutoActivate": true,
-                                "bBlockCapture": false,
-                                "bBlockOverwrite": true,
-                                "bHiddenInGame": false,
-                                "bShowProtectedLook": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
                             "Class": "UPhotoCuttableComponent",
                             "Name": "PhotoCuttable",
                             "DefaultSubobjectName": "",
@@ -104594,27 +104552,6 @@
                             ]
                         },
                         {
-                            "Class": "UPhotoProtectionComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "PhotoProtection",
-                            "Parent": "",
-                            "Properties": {
-                                "PaintRevealDuration": 0.75,
-                                "ProtectedTint": {
-                                    "A": 1,
-                                    "B": 0.800000011920929,
-                                    "G": 0.5,
-                                    "R": 0.44999998807907104
-                                },
-                                "bAutoActivate": true,
-                                "bBlockCapture": false,
-                                "bBlockOverwrite": true,
-                                "bHiddenInGame": false,
-                                "bShowProtectedLook": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
                             "Class": "UPhotoCuttableComponent",
                             "Name": "PhotoCuttable",
                             "DefaultSubobjectName": "",
@@ -104757,27 +104694,6 @@
                                     }
                                 }
                             ]
-                        },
-                        {
-                            "Class": "UPhotoProtectionComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "PhotoProtection",
-                            "Parent": "",
-                            "Properties": {
-                                "PaintRevealDuration": 0.75,
-                                "ProtectedTint": {
-                                    "A": 1,
-                                    "B": 0.800000011920929,
-                                    "G": 0.5,
-                                    "R": 0.44999998807907104
-                                },
-                                "bAutoActivate": true,
-                                "bBlockCapture": false,
-                                "bBlockOverwrite": true,
-                                "bHiddenInGame": false,
-                                "bShowProtectedLook": false,
-                                "bVisible": true
-                            }
                         },
                         {
                             "Class": "UPhotoCuttableComponent",
@@ -116917,27 +116833,6 @@
                             ]
                         },
                         {
-                            "Class": "UPhotoProtectionComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "PhotoProtection",
-                            "Parent": "",
-                            "Properties": {
-                                "PaintRevealDuration": 0.75,
-                                "ProtectedTint": {
-                                    "A": 1,
-                                    "B": 0.800000011920929,
-                                    "G": 0.5,
-                                    "R": 0.44999998807907104
-                                },
-                                "bAutoActivate": true,
-                                "bBlockCapture": true,
-                                "bBlockOverwrite": true,
-                                "bHiddenInGame": false,
-                                "bShowProtectedLook": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
                             "Class": "UPhotoCuttableComponent",
                             "Name": "PhotoCuttable",
                             "DefaultSubobjectName": "",
@@ -122021,7 +121916,7 @@
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
-                        "CaptureFOV": 73,
+                        "CaptureFOV": 60,
                         "CaptureLocation": {
                             "X": 0,
                             "Y": -60000,
@@ -123152,27 +123047,6 @@
                                     }
                                 }
                             ]
-                        },
-                        {
-                            "Class": "UPhotoProtectionComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "PhotoProtection",
-                            "Parent": "",
-                            "Properties": {
-                                "PaintRevealDuration": 0.75,
-                                "ProtectedTint": {
-                                    "A": 1,
-                                    "B": 0.800000011920929,
-                                    "G": 0.5,
-                                    "R": 0.44999998807907104
-                                },
-                                "bAutoActivate": true,
-                                "bBlockCapture": false,
-                                "bBlockOverwrite": true,
-                                "bHiddenInGame": false,
-                                "bShowProtectedLook": false,
-                                "bVisible": true
-                            }
                         },
                         {
                             "Class": "UPhotoCuttableComponent",
@@ -126619,7 +126493,7 @@
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
-                        "CaptureFOV": 73,
+                        "CaptureFOV": 60,
                         "CaptureLocation": {
                             "X": 0,
                             "Y": -68000,
@@ -130704,27 +130578,6 @@
                                     }
                                 }
                             ]
-                        },
-                        {
-                            "Class": "UPhotoProtectionComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "PhotoProtection",
-                            "Parent": "",
-                            "Properties": {
-                                "PaintRevealDuration": 0.75,
-                                "ProtectedTint": {
-                                    "A": 1,
-                                    "B": 0.800000011920929,
-                                    "G": 0.5,
-                                    "R": 0.44999998807907104
-                                },
-                                "bAutoActivate": true,
-                                "bBlockCapture": false,
-                                "bBlockOverwrite": true,
-                                "bHiddenInGame": false,
-                                "bShowProtectedLook": false,
-                                "bVisible": true
-                            }
                         },
                         {
                             "Class": "UPhotoCuttableComponent",

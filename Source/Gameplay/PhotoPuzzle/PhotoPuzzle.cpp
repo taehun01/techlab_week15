@@ -3157,6 +3157,13 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 	const FTransform Anchor = GetPhotoAnchor(View.Location, View.Rotation, PlacementAngleSnap, PhotoRollAngle);
 	PlacementAnchor = Anchor;
 	PlacementVolume = PhotoAsset::ToLocalVolume(VolumeInPhoto, Anchor.GetLocalMatrix().Inverse());
+	// 촬영 깊이가 짧은 스튜디오 사진(예: 690)도 배치 시에는 최소 2500까지 절삭되도록 Far 평면을 보정한다
+	constexpr float MinPlacementCutDepth = 2500.0f;
+	const FVector AnchorForward = Anchor.GetForward();
+	const float EyeDepth = FVector::Dot(AnchorForward, Anchor.Location);
+	const float CurrentFarDepth = FVector::Dot(PlacementVolume.Planes[5].Normal, Anchor.Location) + PlacementVolume.Planes[5].Distance;
+	if (std::isfinite(CurrentFarDepth) && CurrentFarDepth < MinPlacementCutDepth)
+		PlacementVolume.Planes[5] = {-AnchorForward, EyeDepth + MinPlacementCutDepth};
 
 	// 겹치는 물체는 배치를 막지 않는다 (놓을 때 잘라내거나 겹친다)
 	bCanPlace = IsPhotoPlacementRollAligned() && (!PhotoPieces.IsEmpty() || !PhotoCapturedActors.IsEmpty() ||
@@ -4393,7 +4400,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	if (bAiming)
 		UpdatePlacement(*Character);
 	for (UStaticMeshComponent* Preview : PlacementPreviews)
-		Preview->SetVisibility(bAiming);
+		Preview->SetVisibility(false);
 	if (HeldPhotoFrameMesh)
 		HeldPhotoFrameMesh->SetVisibility(bShow3DPhotoCard);
 	if (HeldPhotoPictureMesh)

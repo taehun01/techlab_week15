@@ -113,6 +113,8 @@ namespace
 			Batch.bDrawOutline = !bWorldNormal && !Batch.bForceWireframe && bStaticMesh &&
 			    VFType == EVertexFactoryType::Local && Material->bDrawOutline &&
 			    Material->MaterialDomain == EMaterialDomain::Surface && Material->IsOpaqueOrMasked();
+			Batch.bIgnoreHeightFog = !bWorldNormal && !Batch.bForceWireframe &&
+			    Material->bInverseToneMap && Material->IsUnlit();
 
 			FForwardMaterialConstants Params{};
 			Params.BaseColor = Material->BaseColor;

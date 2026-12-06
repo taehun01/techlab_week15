@@ -1031,6 +1031,29 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 		if (!Graph.AddRasterPass(std::move(Pass), [this, DrawFog = Callbacks.HeightFog]
 		                         { bHasFog = DrawFog(); }))
 			return false;
+
+		if (std::any_of(ForwardBatches.begin(), ForwardBatches.end(),
+		                [](const FMeshDrawBatch& Batch) { return Batch.bIgnoreHeightFog; }))
+		{
+			if (!Graph.AddRasterPass(MakeViewportPass("PhotoBackdropPostFog", FinalColor, Depth),
+			                         [this, Renderer]
+			                         {
+				                         if (!bHasFog)
+					                         return;
+				                         TArray<FMeshDrawBatch> PostFogBatches;
+				                         for (const FMeshDrawBatch& Batch : ForwardBatches)
+				                         {
+					                         if (!Batch.bIgnoreHeightFog)
+						                         continue;
+					                         FMeshDrawBatch Copy = Batch;
+					                         Copy.Pipeline.DepthStencilState = EDepthStencilState::PrepassReadOnly;
+					                         PostFogBatches.Add(std::move(Copy));
+				                         }
+				                         if (!PostFogBatches.IsEmpty())
+					                         Renderer->DrawMeshes(PostFogBatches);
+			                         }))
+				return false;
+		}
 	}
 
 	if (!Options.ShowFlags.VisualizeWorldNormal && Options.ShowFlags.StaticMeshes)
