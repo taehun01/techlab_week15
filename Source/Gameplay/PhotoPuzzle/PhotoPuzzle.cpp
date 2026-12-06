@@ -1,6 +1,7 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
 #include "Gameplay/PhotoPuzzle/PerspectivePhoto.h"
+#include "Gameplay/PhotoPuzzle/PhotoAudio.h"
 #include "Gameplay/PhotoPuzzle/PhotoBackdropCapture.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoCuttableComponent.h"
@@ -427,6 +428,7 @@ struct FPreparedPhotoChange
 	TUniquePtr<UStaticMesh> Mesh;
 	UStaticMeshComponent* Replacement = nullptr;
 	FTransform RelativeTransform;
+	FFrustumPlanes PortalWindowCut{};
 	std::shared_ptr<const FMeshCutSolid> Solid;
 	std::shared_ptr<const FBodyInstance> PhysicsSettings;
 	bool bUseMovablePhysics = false;
@@ -535,7 +537,7 @@ public:
 		return SetFailure(Target.GetAssetLabel(), "Failed to prepare render buffers");
 	}
 
-	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result)
+	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result, const FFrustumPlanes& Volume)
 	{
 		TUniquePtr<UStaticMesh> Mesh;
 		if (!Result.Indices.IsEmpty())
@@ -551,6 +553,7 @@ public:
 		FPreparedPhotoChange& Cut = Changes.Emplace_GetRef();
 		Cut.Portal = &Portal;
 		Cut.Mesh = std::move(Mesh);
+		Cut.PortalWindowCut = PhotoAsset::ToLocalVolume(Volume, Portal.GetWindowWorldMatrix());
 		return true;
 	}
 
@@ -739,7 +742,7 @@ public:
 		{
 			if (Change.Portal)
 			{
-				Change.Portal->CommitPhotoCut(Change.Replacement, std::move(Change.Mesh));
+				Change.Portal->CommitPhotoCut(Change.Replacement, std::move(Change.Mesh), Change.PortalWindowCut);
 				Change.Replacement = nullptr;
 				CutPortals.Add(Change.Portal);
 				continue;
@@ -1884,21 +1887,74 @@ void APhotoPuzzleCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	StartLocation = GetActorLocation();
+	LastFootstepLocation = StartLocation;
 }
 
 void APhotoPuzzleCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	const FVector Location = GetActorLocation();
+	FVector FootstepDelta = Location - LastFootstepLocation;
+	FootstepDelta.Z = 0.0f;
+	LastFootstepLocation = Location;
 	auto* PC = Cast<APhotoPuzzlePlayerController>(GetWorld()->GetPlayerController());
 	if (PC && PC->IsRewinding())
-		return;
-	if (GetActorLocation().Z < StartLocation.Z - 1000.0f)
 	{
+		FootstepTravel = 0.0f;
+		return;
+	}
+	if (Location.Z < StartLocation.Z - 1000.0f)
+	{
+		FootstepTravel = 0.0f;
 		if (PC && PC->StartAutoRewind())
 			return;
 		CharacterMovementComponent->StopMovementImmediately();
 		CapsuleComponent->SetWorldLocation(StartLocation, false);
+		LastFootstepLocation = StartLocation;
+		return;
 	}
+
+	constexpr float FootstepStride = 125.0f;
+	constexpr float MinFootstepSpeed = 15.0f;
+	constexpr float FootstepTravelTolerance = 10.0f;
+	const float Distance = FootstepDelta.Size();
+	const float MaxWalkTravel = CharacterMovementComponent->MaxWalkSpeed * DeltaTime + FootstepTravelTolerance;
+	if (!PC || PC->GetPawn() != this || PC->IsMoveInputIgnored() || PC->IsPortalTransitionActive() || GetWorld()->IsPaused() ||
+		!CharacterMovementComponent->IsMovingOnGround() || DeltaTime <= 0.0f ||
+		Distance <= MinFootstepSpeed * DeltaTime || Distance > MaxWalkTravel)
+	{
+		FootstepTravel = 0.0f;
+		return;
+	}
+	FootstepTravel += Distance;
+	if (FootstepTravel >= FootstepStride)
+	{
+		FootstepTravel = std::fmod(FootstepTravel, FootstepStride);
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::Footstep);
+	}
+}
+
+// 실제로 지면을 떠난 점프에만 발구름 소리를 재생한다.
+void APhotoPuzzleCharacter::Jump()
+{
+	const bool bWasFalling = IsFalling();
+	Super::Jump();
+	if (!bWasFalling && IsFalling())
+	{
+		FootstepTravel = 0.0f;
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::Jump);
+	}
+}
+
+// 이동 컴포넌트가 착지를 확인하면 발소리 거리를 초기화하고 착지음을 재생한다.
+void APhotoPuzzleCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	FootstepTravel = 0.0f;
+	LastFootstepLocation = GetActorLocation();
+	const auto* PC = Cast<APhotoPuzzlePlayerController>(GetController());
+	if (PC && !PC->IsRewinding() && !PC->IsPortalTransitionActive())
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::Land);
 }
 
 APhotoPuzzlePlayerController::APhotoPuzzlePlayerController()
@@ -1920,6 +1976,7 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	CreateHeldPhotoCard();
 
 	ApplyStageSettings();
+	BackgroundMusic.Start(*this, PhotoAudio::GetStageMusic(*GetWorld()));
 	// 텔레포터로 넘어온 게 아니면 새 게임이라 도움말을 처음부터 다시 보여 준다
 	const bool bArrivedByTeleport = GArrivedByTeleporter || APortalActor::ConsumeArrivedByPortal();
 	if (!bArrivedByTeleport)
@@ -1992,6 +2049,8 @@ void APhotoPuzzlePlayerController::EndPlay()
 	ClearInteractionFocus();
 	if (IsRewinding())
 		StopRewind();
+	RewindSound.Stop();
+	BackgroundMusic.Stop();
 	RewindFadeStrength = 0.0f;
 	RewindBandPhase = 0.0f;
 	LastRewindVisualTime = -1.0;
@@ -2124,6 +2183,7 @@ void APhotoPuzzlePlayerController::TickRewindBridge(const APhotoPuzzleCharacter&
 			Offset.Z < -10.0f || Offset.Z > Extent.Z + 12.0f)
 			return;
 		RewindBridgeCollapseTime = RecordTime;
+		PhotoAudio::PlayOneShotAtLocation(GetWorld(), Center, PhotoAudio::EEvent::BridgeCollapse);
 	}
 
 	ApplyRewindBridgePose(RecordTime);
@@ -2238,6 +2298,7 @@ void APhotoPuzzlePlayerController::CycleHeldPhoto()
 		ActivePhotoIndex = (ActivePhotoIndex + 1) % PhotoInventory.Num();
 		PhotoRollAngle = 0.0f;
 		SyncActivePhotoFromInventory();
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoCycle);
 		CaptureStatus = "Photo " + std::to_string(ActivePhotoIndex + 1) + "/" + std::to_string(PhotoInventory.Num()) +
 			(PhotoInventory[ActivePhotoIndex].Title.empty() ? "" : (" - " + PhotoInventory[ActivePhotoIndex].Title));
 	}
@@ -2568,8 +2629,11 @@ void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
 	AimBlendAlpha = 0.0f;
 	if (bInHeld)
 	{
+		const bool bPickingUpPhoto = !IsPhotoHeld();
 		HoldState = EPhotoHoldState::Ready;
 		HeldState = EHeldObjectState::Photo;
+		if (bPickingUpPhoto)
+			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoLift);
 		if (bPhotoPreviewDirty)
 		{
 			RebuildPreviews();
@@ -2667,6 +2731,8 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		HeldActor = &Target;
 		HeldState = EHeldObjectState::Item;
 		bSnapHeldItem = false;
+		if (Cast<APhotoPuzzleBattery>(&Target))
+			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::BatteryPickUp);
 		KRS_LOG(Info, "[PhotoPuzzle] Picked up item: {}", Interactable.DisplayName);
 		return;
 	}
@@ -2697,6 +2763,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			FHeldPhotoSlot Copy = PhotoInventory[ActivePhotoIndex];
 			Copy.Title = Copy.Title.empty() ? "Copied Photo" : (Copy.Title + " (Copy)");
 			AddPhotoToInventory(std::move(Copy), true);
+			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::Copier);
 			CaptureStatus = "Copied photo (" + std::to_string(Copier->GetRemainingCopies()) + " left)";
 			KRS_LOG(Info, "[PhotoPuzzle] Copied photo via {} (remaining {})", Copier->GetName(), Copier->GetRemainingCopies());
 			return;
@@ -2728,6 +2795,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 				EPhotoRewindAction::Capture, {}, Stand, PrevShots);
 			Stand->ConsumeShot();
 			AddPhotoToInventory(std::move(Shot), true);
+			PhotoAudio::PlayOneShotAtLocation(CurrentWorld, LensLoc, PhotoAudio::EEvent::Shutter);
 			if (PhotoFrame)
 				PhotoFrame->TriggerShutter();
 			for (const TWeakObjectPtr<AActor>& BlockedPtr : BlockedActors)
@@ -2756,6 +2824,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			const int32 NextIdx = (static_cast<int32>(ActiveCameraFilter) + 1) % 5;
 			ActiveCameraFilter = static_cast<EMaterialRenderStyle>(NextIdx);
 			FilterMachine->SetDisplayedFilter(ActiveCameraFilter);
+			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::FilterSwitch);
 			const char* Names[5] = {"Default", "Grayscale", "Painterly", "Sketch", "PixelArt"};
 			CaptureStatus = FString("Camera filter: ") + Names[NextIdx];
 			KRS_LOG(Info, "[PhotoPuzzle] Switched camera filter to {}", Names[NextIdx]);
@@ -2764,11 +2833,14 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		if (auto* Gramo = Cast<AGramophoneActor>(&Target))
 		{
 			StartSubtitleSequence(Gramo->SpeakerName, Gramo->DialogueLines);
+			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::Gramophone);
 			CaptureStatus = "Playing gramophone...";
 			return;
 		}
 		if (auto* InspectProp = Cast<AInspectablePropActor>(&Target))
 		{
+			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(),
+				InspectProp->bPlayRadioStatic ? PhotoAudio::EEvent::RadioStatic : PhotoAudio::EEvent::PropInteract);
 			if (!InspectProp->DialogueLines.IsEmpty())
 				StartSubtitleSequence(InspectProp->SpeakerName, InspectProp->DialogueLines);
 			return;
@@ -2788,6 +2860,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 				Character.CapsuleComponent->SetWorldLocationAndRotation(
 					Chair->GetSeatedPawnLocation(), FRotator(0.0f, SeatRot.Yaw, 0.0f), false);
 				ControlRotation = SeatRot;
+				PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::PropInteract);
 				if (!Chair->bSitDialoguePlayed && !Chair->SitDialogueLines.IsEmpty())
 				{
 					Chair->bSitDialoguePlayed = true;
@@ -2942,6 +3015,8 @@ void APhotoPuzzlePlayerController::DropHeldItem(APhotoPuzzleCharacter& Character
 	}
 
 	Interactable->EndHold(FTransform(DropQuat, DropPos, Item->GetActorScale3D()));
+	if (Cast<APhotoPuzzleBattery>(Item))
+		PhotoAudio::PlayOneShotAtLocation(GetWorld(), DropPos, PhotoAudio::EEvent::BatteryDrop);
 	KRS_LOG(Info, "[PhotoPuzzle] Dropped item: {}", Interactable->DisplayName);
 	HeldActor.Reset();
 	AligningPerspective.Reset();
@@ -3078,6 +3153,7 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 
 	// 셔터 연출: 촬영 영역에 셔터 커튼을 내렸다가 올린다.
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
+	PhotoAudio::PlayOneShot(&World, PhotoAudio::EEvent::Shutter);
 	if (PhotoFrame)
 		PhotoFrame->TriggerShutter();
 
@@ -3539,7 +3615,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			if (Status == EMeshSubtractResult::Unchanged)
 				continue;
 			if ((Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed) ||
-				!Changes.PreparePortalCut(*Portal, std::move(Remaining)))
+				!Changes.PreparePortalCut(*Portal, std::move(Remaining), PlacementVolume))
 			{
 				FailedAsset = Changes.FailedAsset.empty() ? Portal->GetName() : Changes.FailedAsset;
 				FailureReason = Changes.FailureReason.empty() ? FString("Portal surface cut failed") : Changes.FailureReason;
@@ -3667,6 +3743,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	}
 	SyncActivePhotoFromInventory();
 	SetPhotoHeld(false);
+	PhotoAudio::PlayOneShot(&World, PhotoAudio::EEvent::PlacementCommit);
 	MarkKeyHintLearned(KeyHint_PlacePhoto);
 	FireSubtitleEvent("PhotoPlaced");
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces + {} actors and cut {} targets (remaining photos={})",
@@ -4015,6 +4092,7 @@ bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float Targ
 	SetIgnoreLookInput(true);
 	Character->CharacterMovementComponent->StopMovementImmediately();
 	Character->CharacterMovementComponent->SetComponentTickEnabled(false);
+	RewindSound.Start(*this, PhotoAudio::ELoop::Rewind);
 	return true;
 }
 
@@ -4271,6 +4349,10 @@ void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 	RewindFadeStrength = GetRewindVisualStrength();
 	RewindFadeStartedAt = FPlatformTime::Seconds();
 	RewindMode = EPhotoRewindMode::None;
+	if (GetWorld()->IsPaused())
+		RewindSound.Stop();
+	else
+		RewindSound.FadeOut(static_cast<float>(RewindVisualFadeSeconds), RewindFadeStartedAt);
 	QuickRewindTargetSequence = 0;
 	SetIgnoreMoveInput(false);
 	SetIgnoreLookInput(false);
@@ -4330,6 +4412,7 @@ void APhotoPuzzlePlayerController::ResetFrameInput()
 void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	RewindSound.Tick(FPlatformTime::Seconds());
 	UpdateRewindInput();
 	if (PendingCapture)
 		FinishPhotoCapture();
@@ -4524,9 +4607,24 @@ void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 	if (Axis == EGameInputAxis::MouseWheel && Delta != 0.0f && IsPhotoAiming() && !IsRewinding() && !GetWorld()->IsPaused())
 	{
 		constexpr float WheelNotch = 120.0f;
+		const float PreviousRollAngle = PhotoRollAngle;
 		PhotoRollAngle += (Delta / WheelNotch) * PhotoRotateStepDeg;
+		if (PhotoRollAngle != PreviousRollAngle)
+			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoRotate);
 		MarkKeyHintLearned(KeyHint_RotatePhoto);
 	}
+}
+
+// 승인된 순간이동의 접근 시작에 진입음을 재생한다.
+void APhotoPuzzlePlayerController::OnPortalEntered()
+{
+	PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PortalEnter);
+}
+
+// 접근이 끝나고 원형 화면이 확대되기 시작할 때 확장음을 재생한다.
+void APhotoPuzzlePlayerController::OnPortalExpansionStarted()
+{
+	PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PortalExpand);
 }
 
 void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
@@ -5010,6 +5108,7 @@ void APhotoPuzzleExit::TriggerExit()
 		return;
 	}
 	bReached = true;
+	PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::PortalEnter);
 	if (Interactable)
 	{
 		Interactable->SetHighlighted(false);

@@ -183,8 +183,11 @@ TUniquePtr<FSceneViewTargets> FSceneRenderer::CaptureMapArrival(FRenderer* Rende
 	}
 
 	const FRotator Rotation(0.0f, Start ? Start->GetActorRotation().Yaw : 0.0f, 0.0f);
+	const FVector EffectiveCameraOffset = LocalCameraOffset.SizeSquared() > SMALL_NUMBER
+		? LocalCameraOffset
+		: FVector(0.0f, 0.0f, 65.0f);
 	const FVector Location = (Start ? Start->GetActorLocation() : FVector::ZeroVector) +
-	    Rotation.Quaternion().RotateVector(LocalCameraOffset);
+	    Rotation.Quaternion().RotateVector(EffectiveCameraOffset);
 	FSceneView ArrivalView = MainView;
 	ArrivalView.ViewIndex = INDEX_NONE;
 	ArrivalView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
@@ -346,19 +349,33 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
-		if (!Portal || Portal->bPhotoCut || !Portal->IsVisualShown(View.bGameView) ||
-		    (!Portal->bShowLockScreen && !Portal->IsPowered()))
+		if (!Portal || World->IsPendingDestroy(Portal))
 			continue;
 
-		const FBox Bounds = Portal->GetVisualFrame()->CalcBounds();
+		const UStaticMeshComponent* VisualFrame = Portal->GetPhotoCutSource();
+		if (!VisualFrame || !VisualFrame->IsRegistered() || !VisualFrame->IsShown(View.bGameView))
+			continue;
+
+		const FBox Bounds = VisualFrame->CalcBounds();
 		const FVector Center = (Bounds.Min + Bounds.Max) * 0.5f;
 		const float Radius = (Bounds.Max - Center).Size();
 		if (!IntersectSphereFrustum(FVector4(Center.X, Center.Y, Center.Z, Radius), View.Frustum.Planes))
 			continue;
 
-		const FMatrix LocalToClip = Portal->Frame->GetWorldMatrix() * View.ViewProjectionMatrix;
-		const float Expansion = Portal == ActivePortal ? Portal->GetWindowExpansion() : 0.0f;
+		const FMatrix LocalToClip = Portal->GetWindowWorldMatrix() * View.ViewProjectionMatrix;
 		const float WindowRadius = Portal->GetWindowRadius();
+		const bool bOperational = Portal->IsOperational();
+		const UCameraComponent* Camera = bOperational ? Portal->FindDestinationCamera() : nullptr;
+		if (!Camera || !Camera->IsRegistered())
+		{
+			const auto& Cuts = Portal->PhotoWindowCuts;
+			PortalWindows.Add({nullptr, LocalToClip, 0.0f, WindowRadius, EPortalWindowStyle::NoSignal, false,
+			    {Cuts.GetData(), static_cast<size_t>(Cuts.Num())}});
+			continue;
+		}
+
+		const float Expansion = Portal == ActivePortal ? Portal->GetWindowExpansion() : 0.0f;
+		const bool bGrayscaleDestination = Portal->UsesGrayscaleWindow(*VisualFrame);
 		if (Portal->bShowLockScreen)
 		{
 			FTexture2D* ArrivalColor = nullptr;
@@ -373,17 +390,16 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 				if (Portal->CaptureTargets)
 					ArrivalColor = Portal->CaptureTargets->GetFrontSceneColor();
 			}
-			const auto Style = Portal->IsPowered() ? EPortalWindowStyle::Unlocked : EPortalWindowStyle::Locked;
-			PortalWindows.Add({ArrivalColor, LocalToClip, Expansion, WindowRadius, Style});
+			PortalWindows.Add({ArrivalColor, LocalToClip, Expansion, WindowRadius,
+			    EPortalWindowStyle::Unlocked, bGrayscaleDestination});
 			continue;
 		}
 
-		const UCameraComponent* Camera = Portal->FindDestinationCamera();
-		if (!Camera || !Camera->IsRegistered())
-			continue;
 		FSceneView CaptureView = View;
-		// 플레이어는 창 앞에 머무르고 창 안의 시점만 마지막 도착 시점으로 움직인다.
-		const FVector CaptureSourceLocation = FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Expansion);
+		// 위치 보정이 끝날 때 창 안의 시점도 도착 시점에 고정한다.
+		const FVector CaptureSourceLocation = Portal == ActivePortal
+		    ? FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Portal->GetApproachAlpha())
+		    : View.ViewLocation;
 		const FMatrix EntryToExit = Portal->GetEntryToExitTransform(CaptureSourceLocation, *Camera);
 		if (!MakePortalCaptureView(View, CaptureSourceLocation, EntryToExit, *Camera, CaptureView))
 			continue;
@@ -404,7 +420,8 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		Capture.PortalSkyViewProjection = CaptureView.ViewMatrix * View.ProjectionMatrix;
 		Capture.InitViews(Renderer, CaptureOptions);
 		if (Capture.Render(Renderer, CaptureTargets, CaptureOptions))
-			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion, WindowRadius, EPortalWindowStyle::Destination});
+			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion, WindowRadius,
+			    EPortalWindowStyle::Destination, bGrayscaleDestination});
 	}
 }
 
@@ -1015,7 +1032,8 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 				if (!Graph.AddRasterPass(std::move(Pass), [this, Renderer, Pipeline, Window]
 				                         {
 					                         if (bCorePassSucceeded)
-						                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion, Window.Radius, Window.Style, Window.Color != nullptr);
+							                         Renderer->DrawPortalWindow(*Pipeline, Window.LocalToClip, Window.Expansion, Window.Radius,
+							                             Window.Style, Window.Color != nullptr, Window.bGrayscaleDestination, Window.WindowCuts);
 				                         }))
 					return false;
 			}

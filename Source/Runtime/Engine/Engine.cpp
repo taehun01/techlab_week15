@@ -19,8 +19,14 @@ bool UEngine::Init()
 
 void UEngine::InitializeAudioDevice()
 {
+	InitializeAudioDevice(nullptr);
+}
+
+// 지정된 출력 플랫폼으로 엔진의 메인 오디오 장치를 연다.
+void UEngine::InitializeAudioDevice(TUniquePtr<IAudioPlatformInterface> InPlatform)
+{
 	MainAudioDevice = new FAudioDevice();
-	if (!MainAudioDevice->Init())
+	if (!MainAudioDevice->Init(std::move(InPlatform)))
 	{
 		KRS_LOG(Warning, "[Audio] No audio device. Sound disabled.");
 		delete MainAudioDevice;

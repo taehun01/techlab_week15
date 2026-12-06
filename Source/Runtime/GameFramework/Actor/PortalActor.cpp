@@ -143,11 +143,33 @@ bool APortalActor::IsVisualShown(bool bGameView) const
 	return Visual && Visual->IsRegistered() && Visual->IsShown(bGameView);
 }
 
+// 원형 창의 로컬 좌표를 월드 좌표로 변환하는 행렬을 반환한다.
+FMatrix APortalActor::GetWindowWorldMatrix() const
+{
+	return Frame->GetWorldMatrix();
+}
+
 float APortalActor::GetWindowRadius() const
 {
 	if (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh())
 		return 26.35f;
 	return FGeometryGenerator::PortalOpeningRadius + 0.55f;
+}
+
+// 포탈의 흑백 설정이나 프레임 전체의 머티리얼 스타일을 창에 반영한다.
+bool APortalActor::UsesGrayscaleWindow(const UStaticMeshComponent& VisualFrame) const
+{
+	if (bGrayscaleFrame)
+		return true;
+
+	const int32 NumMaterials = VisualFrame.GetNumMaterials();
+	for (int32 Slot = 0; Slot < NumMaterials; ++Slot)
+	{
+		const UMaterial* Material = VisualFrame.GetMaterial(Slot);
+		if (!Material || Material->RenderStyle != EMaterialRenderStyle::Grayscale)
+			return false;
+	}
+	return NumMaterials > 0;
 }
 
 void APortalActor::ApplyFrameStyle()
@@ -236,7 +258,7 @@ UStaticMeshComponent* APortalActor::StagePhotoCut(UStaticMesh& Mesh)
 	return Replacement;
 }
 
-void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh)
+void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh, const FFrustumPlanes& WindowCut)
 {
 	UStaticMeshComponent* Source = bPhotoCut ? CutFrame : (bUseTeleporterMesh && TeleporterMesh && TeleporterMesh->GetStaticMesh() ? TeleporterMesh : Frame);
 	auto Previous = MakeUnique<FPhotoCutState>();
@@ -247,6 +269,7 @@ void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<
 	Previous->bVisible = Source->IsVisible();
 	Previous->bWasCut = bPhotoCut;
 	PhotoCutHistory.Add(std::move(Previous));
+	PhotoWindowCuts.Add(WindowCut);
 
 	bPhotoCut = true;
 	CutFrame = Replacement;
@@ -267,6 +290,7 @@ void APortalActor::UndoPhotoCut()
 
 	auto Previous = std::move(PhotoCutHistory.Last());
 	PhotoCutHistory.Pop();
+	PhotoWindowCuts.Pop();
 	if (CutFrame)
 		DestroyComponent(CutFrame);
 	CutFrameMesh = std::move(Previous->Mesh);
@@ -285,6 +309,7 @@ void APortalActor::DiscardOldestPhotoCut()
 
 	if (PhotoCutHistory[0]->bWasCut && PhotoCutHistory[0]->Component)
 		DestroyComponent(PhotoCutHistory[0]->Component);
+	// 되감기 기록이 만료되어도 창에는 이미 확정된 절삭 영역을 유지한다.
 	PhotoCutHistory.RemoveAt(0);
 }
 
@@ -423,14 +448,12 @@ bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalVi
 		return false;
 
 	TransitionElapsed = 0.0f;
-	if (bShowLockScreen)
-	{
-		CaptureTargets.reset();
+	if (bShowLockScreen && !CaptureTargets)
 		bArrivalPreviewAttempted = false;
-	}
 	Controller.StopFollowingPath();
 	StopPawnMovement(Pawn);
 	Controller.ActivePortal = this;
+	Controller.OnPortalEntered();
 	return true;
 }
 
@@ -458,9 +481,9 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	}
 	// 프레임 간격이 길어도 창 크기의 시작 프레임과 화면을 덮은 마지막 프레임을 그린다.
 	const float PhaseEnd = TransitionElapsed < ApproachDuration ? ApproachDuration : TotalDuration;
+	const float PreviousElapsed = TransitionElapsed;
 	TransitionElapsed = FMath::Clamp(TransitionElapsed + DeltaTime, 0.0f, PhaseEnd);
-	const float T = FMath::Clamp(TransitionElapsed / ApproachDuration, 0.0f, 1.0f);
-	const float Alpha = T * T * (3.0f - 2.0f * T);
+	const float Alpha = GetApproachAlpha();
 	const FTransform ViewPose = bCrossing ? GetExitView(*Exit) : FTransform(
 	    FMath::LerpRotator(StartView.Rotation.ToFRotator(), ApproachView.Rotation.ToFRotator(), Alpha),
 	    FMath::Lerp(StartView.Location, ApproachView.Location, Alpha));
@@ -472,7 +495,16 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	StopPawnMovement(*Pawn);
 	Root->SetWorldLocationAndRotation(PawnPose.Location, PawnPose.Rotation.ToFRotator(), false);
 	Controller.ControlRotation = ViewPose.Rotation.ToFRotator();
+	if (PreviousElapsed <= ApproachDuration && TransitionElapsed > ApproachDuration)
+		Controller.OnPortalExpansionStarted();
 	return !bCrossing;
+}
+
+// 위치 보정 진행률을 계산하고 창이 확장되는 동안에는 1로 유지한다.
+float APortalActor::GetApproachAlpha() const
+{
+	const float T = FMath::Clamp(TransitionElapsed / ApproachDuration, 0.0f, 1.0f);
+	return T * T * (3.0f - 2.0f * T);
 }
 
 // 창 크기에서 화면 전체까지 펼쳐지는 진행률을 보간한다.

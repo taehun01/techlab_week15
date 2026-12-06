@@ -26,25 +26,28 @@ float Noise(float2 Seed)
 float4 mainPS(float4 Position : SV_Position) : SV_Target
 {
     float2 UV = Position.xy * InvSceneSize;
-    float NoiseFrame = floor(TimeSeconds * 30.0);
+    float NoiseFrame = floor(TimeSeconds * 60.0);
 
     // Stagger the bands so quick rewind still shows tracking when one is off screen.
     float2 BandCenter = frac(BandPhase + float2(0.0, 0.5)) * 1.24 - 0.12;
-    float2 Bands = 1.0 - smoothstep(0.012, 0.060, abs(UV.y - BandCenter));
-    float Band = max(Bands.x, Bands.y * 0.65);
+    float2 Bands = 1.0 - smoothstep(0.022, 0.105, abs(UV.y - BandCenter));
+    float Band = max(Bands.x, Bands.y * 0.80);
     float Row = floor(UV.y * 420.0);
     float RowNoise = Noise(float2(Row, NoiseFrame)) - 0.5;
-    float Tear = Noise(float2(floor(Row * 0.34), NoiseFrame)) - 0.5;
-    float Shift = Strength * (0.003 * RowNoise + Band * 0.032 * Tear);
-    float Chroma = Strength * (0.00045 + Band * 0.0018);
+    float Tear = Noise(float2(floor(Row * 0.14), NoiseFrame)) - 0.5;
+    float Shift = Strength * (0.012 * RowNoise + (0.008 + Band * 0.12) * Tear);
+    float Chroma = Strength * (0.002 + Band * 0.009);
     float2 ShiftedUV = UV + float2(Shift, 0.0);
 
     float4 Color = SceneColor.SampleLevel(LinearClampSampler, ShiftedUV, 0);
     Color.r = SceneColor.SampleLevel(LinearClampSampler, ShiftedUV + float2(Chroma, 0.0), 0).r;
     Color.b = SceneColor.SampleLevel(LinearClampSampler, ShiftedUV - float2(Chroma, 0.0), 0).b;
 
-    float Grain = Noise(float2(floor(UV.x * 290.0) + NoiseFrame * 7.0, Row)) - 0.5;
-    float Scanline = frac(UV.y * 310.0) < 0.28 ? -0.018 : 0.0;
-    Color.rgb = saturate(Color.rgb + Strength * (Scanline + 0.033 * RowNoise + (0.043 + Band * 0.10) * Grain));
+    float Grain = Noise(float2(floor(UV.x * 360.0) + NoiseFrame * 7.0, Row)) - 0.5;
+    float Streak = Noise(float2(floor(UV.x * 48.0) + NoiseFrame * 3.0, Row));
+    float StaticStreak = Band * smoothstep(0.88, 1.0, Streak) * 0.30;
+    float Scanline = frac(UV.y * 310.0) < 0.32 ? -0.072 : 0.0;
+    float StaticNoise = 0.09 * RowNoise + (0.16 + Band * 0.29) * Grain;
+    Color.rgb = saturate(Color.rgb + Strength * (Scanline + StaticNoise + StaticStreak));
     return Color;
 }

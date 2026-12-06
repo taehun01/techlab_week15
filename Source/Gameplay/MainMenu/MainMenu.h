@@ -3,6 +3,7 @@
 #include "Engine/GameSettings.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "Gameplay/PhotoPuzzle/PhotoAudio.h"
 #include "UI/Button.h"
 #include "UI/UserWidget.h"
 #include "MainMenu.generated.h"
@@ -11,10 +12,28 @@ class UFont;
 class UTexture2D;
 class UWorld;
 
+UCLASS()
+class UMenuSoundButton : public UButton
+{
+	GENERATED_BODY()
+
+public:
+	// 호버음을 재생할 위젯의 월드를 지정한다.
+	void SetSoundWorld(UWorld* InWorld) { SoundWorld = InWorld; }
+	void OnMouseEnter() override;
+	void OnMouseLeave() override;
+
+protected:
+	bool bMenuHovered = false;
+
+private:
+	UWorld* SoundWorld = nullptr;
+};
+
 // 메뉴 항목 버튼. 기본은 메인화면의 둥근 아이콘 버튼이고, bPlain이면 원 없이 흰 아이콘과 라벨만 그린다(일시 정지 메뉴).
 // 호버하면 분홍으로 바뀐다.
 UCLASS()
-class UMainMenuButton : public UButton
+class UMainMenuButton : public UMenuSoundButton
 {
 	GENERATED_BODY()
 
@@ -22,8 +41,6 @@ public:
 	void Setup(const FString& InLabel, const FString& IconPath, bool bInPlain = false);
 
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
-	virtual void OnMouseEnter() override { bMenuHovered = true; Super::OnMouseEnter(); }
-	virtual void OnMouseLeave() override { bMenuHovered = false; Super::OnMouseLeave(); }
 
 private:
 	FString Label;
@@ -31,7 +48,6 @@ private:
 	UTexture2D* Circle = nullptr;
 	UFont* Font = nullptr;
 	bool bPlain = false;
-	bool bMenuHovered = false;
 };
 
 // 해상도·전체화면·소리를 바꾸는 설정 패널. 메인화면과 일시 정지 메뉴가 같이 쓴다.
@@ -42,7 +58,7 @@ class USettingsPanel : public UCanvasPanel
 	GENERATED_BODY()
 
 public:
-	void Init(UWorld* InWorld);
+	void Init(UWorld* InWorld, bool bApplySavedVolume = false);
 	static FVector2 GetPanelSize();
 
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
@@ -77,6 +93,7 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
+	virtual void NativeTick(float DeltaTime) override;
 
 private:
 	enum class EPanel : uint8 { None, Settings, Credits };
@@ -86,6 +103,7 @@ private:
 	void PaintCredits(FUIDrawList& DrawList, float Opacity) const;
 
 	EPanel Panel = EPanel::None;
+	double QuitAtSeconds = 0.0;
 	TArray<UMainMenuButton*> MenuButtons;
 	UMainMenuButton* BackButton = nullptr; // 크레딧 패널의 돌아가기
 	USettingsPanel* SettingsPanel = nullptr;
@@ -103,7 +121,7 @@ class UPauseMenuWidget : public UUserWidget
 
 public:
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
-	// 설정 패널이 열려 있으면 닫고 true. 아니면 false (부른 쪽이 메뉴를 닫는다).
+	// 설정 패널을 닫거나 게임 종료 대기 중이면 true를 반환한다.
 	bool CloseSubPanel();
 
 	// 계속하기 버튼을 누르면 불린다.
@@ -111,11 +129,13 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
+	virtual void NativeTick(float DeltaTime) override;
 
 private:
 	void ShowSettings(bool bShow);
 
 	FString Title;
+	double QuitAtSeconds = 0.0;
 	TArray<UMainMenuButton*> Items;
 	USettingsPanel* SettingsPanel = nullptr;
 	UFont* Font = nullptr;
@@ -137,6 +157,7 @@ public:
 
 private:
 	UMainMenuWidget* Menu = nullptr;
+	PhotoAudio::FLoop BackgroundMusic;
 };
 
 // 메인화면 씬의 GameMode. 움직일 Pawn 없이 메뉴만 띄운다.

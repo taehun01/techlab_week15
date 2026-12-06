@@ -3,11 +3,14 @@
 #include "Audio/AudioPlatformMiniaudio.h"
 #include "Components/AudioComponent.h"
 #include "Audio/SoundWave.h"
+#include "Engine/World.h"
 #include <cmath>
 
-bool FAudioDevice::Init()
+bool FAudioDevice::Init(TUniquePtr<IAudioPlatformInterface> InPlatform)
 {
-	bInitialized = Mixer.Init(MakeUnique<FAudioPlatformMiniaudio>(), FAudioStreamParams{});
+	if (!InPlatform)
+		InPlatform = MakeUnique<FAudioPlatformMiniaudio>();
+	bInitialized = Mixer.Init(std::move(InPlatform), FAudioStreamParams{});
 	if (bInitialized)
 		KRS_LOG(Info, "[Audio] Device opened ({} Hz)", Mixer.GetSampleRate());
 	return bInitialized;
@@ -77,7 +80,7 @@ void FAudioDevice::RemoveActiveSoundAt(int32 Index, bool bNotifyComponent)
 {
 	const FActiveSound Removed = ActiveSounds[Index];
 	if (!Removed.bFinished)
-		Mixer.StopSource(Removed.SourceId);
+		Mixer.StopSource(Removed.SourceId, Removed.World && Removed.World->IsTearingDown());
 	ActiveSounds.RemoveAtSwap(Index);
 	if (bNotifyComponent && Removed.AudioComponentID != 0)
 		UAudioComponent::PlaybackCompleted(Removed.AudioComponentID);
@@ -119,7 +122,8 @@ FMixerSourceParams FAudioDevice::ComputeSourceParams(const FActiveSound& ActiveS
 	Params.Volume = ActiveSound.VolumeMultiplier;
 	Params.Pitch = ActiveSound.PitchMultiplier;
 	Params.bLooping = ActiveSound.bLooping;
-	Params.bPaused = !bGameTicking && !ActiveSound.bIsUISound;
+	Params.bPaused = !ActiveSound.bIsUISound &&
+		(!bGameTicking || (ActiveSound.World && ActiveSound.World->IsPaused()));
 
 	if (!ActiveSound.bHasAttenuationSettings)
 		return Params; // 2D: GainL = GainR = 1
