@@ -112,6 +112,19 @@ namespace
 		PostQuitMessage(0);
 	}
 
+	// 클릭음을 재생하고 패키지 게임의 종료를 짧게 지연한다.
+	void QuitAfterMenuClick(UWorld* World, double& QuitAtSeconds)
+	{
+		if (QuitAtSeconds > 0.0)
+			return;
+
+		const float Duration = PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
+		if (Duration > 0.0f && World && World->GetWorldType() != EWorldType::PIE)
+			QuitAtSeconds = FPlatformTime::Seconds() + Duration + QuitAudioBufferSeconds;
+		else
+			QuitGame(World);
+	}
+
 	void PaintPanelBox(FUIDrawList& DrawList, const FUIRect& Box, float S, float Opacity)
 	{
 		DrawList.AddRect(Box, FLinearColor(PanelColor.R, PanelColor.G, PanelColor.B, PanelColor.A * Opacity));
@@ -162,6 +175,22 @@ namespace
 		DrawList.AddRect({ R - Arm, B - Th, Arm, Th }, Color);
 		DrawList.AddRect({ R - Th, B - Arm, Th, Arm }, Color);
 	}
+}
+
+// 커서가 버튼으로 들어올 때 호버음을 한 번 재생한다.
+void UMenuSoundButton::OnMouseEnter()
+{
+	if (!bMenuHovered && SoundWorld)
+		PhotoAudio::PlayOneShot(SoundWorld, PhotoAudio::EEvent::MenuHover);
+	bMenuHovered = true;
+	Super::OnMouseEnter();
+}
+
+// 커서가 버튼을 벗어나면 다음 진입에서 다시 호버음을 재생할 수 있게 한다.
+void UMenuSoundButton::OnMouseLeave()
+{
+	bMenuHovered = false;
+	Super::OnMouseLeave();
 }
 
 void UMainMenuButton::Setup(const FString& InLabel, const FString& IconPath, bool bInPlain)
@@ -220,10 +249,9 @@ FVector2 USettingsPanel::GetPanelSize()
 	return FVector2(PanelWidth, PanelHeight);
 }
 
-void USettingsPanel::Init(UWorld* InWorld, bool bInPlayClickSounds)
+void USettingsPanel::Init(UWorld* InWorld, bool bApplySavedVolume)
 {
 	World = InWorld;
-	bPlayClickSounds = bInPlayClickSounds;
 	Font = UAssetManager::GetAssetByPath<UFont>(FontPath);
 
 	// 저장된 값이 없으면 지금 시작 설정(DefaultGame.ini)을 기준으로 한다.
@@ -237,7 +265,7 @@ void USettingsPanel::Init(UWorld* InWorld, bool bInPlayClickSounds)
 			UserSettings.Height = Defaults.Height;
 		}
 	}
-	if (bPlayClickSounds)
+	if (bApplySavedVolume)
 		if (FAudioDevice* AudioDevice = GEngine ? GEngine->GetMainAudioDevice() : nullptr)
 			AudioDevice->SetTransientPrimaryVolume(UserSettings.MasterVolume);
 
@@ -247,11 +275,11 @@ void USettingsPanel::Init(UWorld* InWorld, bool bInPlayClickSounds)
 	// 패널 안 아래쪽의 돌아가기 버튼
 	auto* Back = NewObject<UMainMenuButton>(this);
 	Back->Setup("돌아가기", "Content/MainMenu/Icon_Back.png");
+	Back->SetSoundWorld(World);
 	Back->Offsets = FVector4(60.0f, PanelHeight - 100.0f - ButtonHeight * 0.5f, PanelWidth - 120.0f, ButtonHeight);
 	Back->OnClicked = [this]()
 	{
-		if (bPlayClickSounds)
-			PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
+		PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
 		if (OnClosed)
 			OnClosed();
 	};
@@ -263,7 +291,8 @@ void USettingsPanel::AddSettingArrows(ESetting Setting)
 	const float RowY = SettingRowTop + static_cast<int32>(Setting) * SettingRowHeight + (SettingRowHeight - ArrowSize) * 0.5f;
 	for (const int32 Direction : {-1, +1})
 	{
-		auto* Arrow = NewObject<UButton>(this);
+		auto* Arrow = NewObject<UMenuSoundButton>(this);
+		Arrow->SetSoundWorld(World);
 		Arrow->Offsets = FVector4(Direction < 0 ? ArrowLeftX : ArrowRightX, RowY, ArrowSize, ArrowSize); // 패널 왼쪽 위 기준
 		Arrow->NormalColor = FLinearColor(0.20f, 0.20f, 0.22f, 1.0f);
 		Arrow->HoveredColor = HighlightColor;
@@ -308,8 +337,7 @@ void USettingsPanel::ChangeSetting(ESetting Setting, int32 Direction)
 		return;
 	}
 
-	if (bPlayClickSounds)
-		PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
+	PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
 	if (Setting != ESetting::Volume)
 		ApplyWindowSettings();
 	UserSettings.Save();
@@ -439,18 +467,7 @@ void UMainMenuWidget::NativeConstruct()
 	};
 
 	UMainMenuButton* Quit = AddMenuButton(Canvas, "나가기", "Content/MainMenu/Icon_Quit.png", 1.5f * ButtonSpacing);
-	Quit->OnClicked = [this]()
-	{
-		if (QuitAtSeconds > 0.0)
-			return;
-
-		UWorld* World = GetOwningWorld();
-		const float Duration = PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
-		if (Duration > 0.0f && World && World->GetWorldType() != EWorldType::PIE)
-			QuitAtSeconds = FPlatformTime::Seconds() + Duration + QuitAudioBufferSeconds;
-		else
-			QuitGame(World);
-	};
+	Quit->OnClicked = [this]() { QuitAfterMenuClick(GetOwningWorld(), QuitAtSeconds); };
 
 	// 크레딧 패널 안 아래쪽에 놓이는 돌아가기 버튼. 크레딧이 열렸을 때만 보인다.
 	BackButton = AddMenuButton(Canvas, "돌아가기", "Content/MainMenu/Icon_Back.png", PanelHeight * 0.5f - 100.0f);
@@ -488,6 +505,7 @@ UMainMenuButton* UMainMenuWidget::AddMenuButton(UCanvasPanel* Canvas, const FStr
 {
 	auto* Button = NewObject<UMainMenuButton>(Canvas);
 	Button->Setup(Label, IconPath);
+	Button->SetSoundWorld(GetOwningWorld());
 	Button->Anchors = FVector4(MenuAnchorX, 0.5f, MenuAnchorX, 0.5f);
 	Button->Offsets = FVector4(0.0f, Y, ButtonWidth, ButtonHeight);
 	Button->AlignmentY = 0.5f;
@@ -575,6 +593,7 @@ void UPauseMenuWidget::NativeConstruct()
 	{
 		auto* Item = NewObject<UMainMenuButton>(Canvas);
 		Item->Setup(Label, IconPath, true);
+		Item->SetSoundWorld(GetOwningWorld());
 		Item->Anchors = FVector4(0.5f, 0.5f, 0.5f, 0.5f);
 		Item->Offsets = FVector4(-PauseItemWidth * 0.5f + 20.0f, Y, PauseItemWidth, PauseItemHeight);
 		Item->AlignmentY = 0.5f;
@@ -585,15 +604,28 @@ void UPauseMenuWidget::NativeConstruct()
 
 	AddItem("계속하기", "Content/MainMenu/Icon_Start.png", -1.5f * PauseItemSpacing)->OnClicked = [this]()
 	{
+		if (QuitAtSeconds > 0.0)
+			return;
+		PhotoAudio::PlayOneShot(GetOwningWorld(), PhotoAudio::EEvent::MenuClick);
 		// 이 호출이 위젯을 지운다. 지워지는 멤버를 부르지 않게 복사해서 부른다
 		if (const auto Resume = OnResume)
 			Resume();
 	};
-	AddItem("설정", "Content/MainMenu/Icon_Settings.png", -0.5f * PauseItemSpacing)->OnClicked = [this]() { ShowSettings(true); };
+	AddItem("설정", "Content/MainMenu/Icon_Settings.png", -0.5f * PauseItemSpacing)->OnClicked = [this]()
+	{
+		PhotoAudio::PlayOneShot(GetOwningWorld(), PhotoAudio::EEvent::MenuClick);
+		ShowSettings(true);
+	};
 	AddItem("메뉴로 나가기", "Content/MainMenu/Icon_Back.png", 0.5f * PauseItemSpacing)->OnClicked = [this]()
-	{ UGameplayStatics::OpenLevel(GetOwningWorld(), MainMenuMap); };
+	{
+		if (QuitAtSeconds > 0.0)
+			return;
+		// 씬 전환 중에도 짧은 클릭음을 끝까지 재생한다.
+		PhotoAudio::PlayOneShot(nullptr, PhotoAudio::EEvent::MenuClick);
+		UGameplayStatics::OpenLevel(GetOwningWorld(), MainMenuMap);
+	};
 	AddItem("바탕화면으로 나가기", "Content/MainMenu/Icon_Quit.png", 1.5f * PauseItemSpacing)->OnClicked = [this]()
-	{ QuitGame(GetOwningWorld()); };
+	{ QuitAfterMenuClick(GetOwningWorld(), QuitAtSeconds); };
 
 	SettingsPanel = NewObject<USettingsPanel>(Canvas);
 	SettingsPanel->Anchors = FVector4(0.5f, 0.5f, 0.5f, 0.5f);
@@ -608,6 +640,13 @@ void UPauseMenuWidget::NativeConstruct()
 	ShowSettings(false);
 }
 
+// 월드가 일시정지 중이어도 클릭음이 출력된 뒤 패키지 게임을 종료한다.
+void UPauseMenuWidget::NativeTick(float)
+{
+	if (QuitAtSeconds > 0.0 && FPlatformTime::Seconds() >= QuitAtSeconds)
+		QuitGame(GetOwningWorld());
+}
+
 void UPauseMenuWidget::ShowSettings(bool bShow)
 {
 	const auto VisibleIf = [](bool bVisible) { return static_cast<int32>(bVisible ? EUIVisibility::Visible : EUIVisibility::Collapsed); };
@@ -618,6 +657,8 @@ void UPauseMenuWidget::ShowSettings(bool bShow)
 
 bool UPauseMenuWidget::CloseSubPanel()
 {
+	if (QuitAtSeconds > 0.0)
+		return true;
 	if (!SettingsPanel || SettingsPanel->IsCollapsed())
 		return false;
 	ShowSettings(false);
@@ -719,10 +760,12 @@ void AMainMenuPlayerController::BeginPlay()
 	Menu->AddToViewport();
 	if (!Menu->IsInViewport())
 		Menu->Destroy();
+	BackgroundMusic.Start(*this, PhotoAudio::ELoop::MenuMusic);
 }
 
 void AMainMenuPlayerController::EndPlay()
 {
+	BackgroundMusic.Stop();
 	if (Menu)
 		Menu->Destroy();
 	Super::EndPlay();

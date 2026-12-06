@@ -14,6 +14,7 @@
 #include "Engine/World.h"
 #include "Engine/Level.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameSettings.h"
 #include "Engine/GameViewportClient.h"
 
 #include "Render/Renderer.h"
@@ -479,6 +480,11 @@ UWorld* UEditorEngine::CreatePIEWorldByDuplication(FWorldContext& PIEContext, UW
 	UWorld* NewPIEWorld = UWorld::GetDuplicatedWorldForPIE(InEditorWorld);
 	if (!NewPIEWorld)
 		return nullptr;
+	NewPIEWorld->URL.Map = FEditorFileUtils::CurrentScenePath;
+	FGameUserSettings Settings;
+	FGameUserSettings::Load(Settings);
+	if (FAudioDevice* AudioDevice = GetMainAudioDevice())
+		AudioDevice->SetTransientPrimaryVolume(Settings.MasterVolume);
 	const int32 StartView = PIEStartEditorViewIndex;
 	if (StartView >= 0 && StartView < AllViewportClients.Num() && AllViewportClients[StartView] && NewPIEWorld->GetMainCamera())
 	{

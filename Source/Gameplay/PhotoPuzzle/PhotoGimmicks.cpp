@@ -1,4 +1,5 @@
 #include "EnginePCH.h"
+#include "Gameplay/PhotoPuzzle/PhotoAudio.h"
 #include "Gameplay/PhotoPuzzle/PhotoGimmicks.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
@@ -17,6 +18,17 @@
 
 namespace
 {
+// 되감기 중 복원되는 전원 변화는 조용히 처리한다.
+void PlayPowerSound(const AActor& Actor, PhotoAudio::EEvent Event)
+{
+	const UWorld* World = Actor.GetWorld();
+	if (!World)
+		return;
+	const auto* PC = Cast<APhotoPuzzlePlayerController>(World->GetPlayerController());
+	if (!PC || !PC->IsRewinding())
+		PhotoAudio::PlayOneShotAtLocation(World, Actor.GetActorLocation(), Event);
+}
+
 UMaterial* MakeGimmickMat(const FVector4& Color, EMaterialShadingModel Shading = EMaterialShadingModel::DefaultLit)
 {
 	const auto* Base = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial");
@@ -244,7 +256,10 @@ void APhotoPowerPad::Tick(float DeltaTime)
 	}
 	const bool bPowered = BatteryCount == Required;
 	if (bPowered != bIsPowered)
+	{
 		ApplyPowerState(bPowered);
+		PlayPowerSound(*this, bPowered ? PhotoAudio::EEvent::PowerPadOn : PhotoAudio::EEvent::PowerPadOff);
+	}
 }
 
 void APhotoPowerPad::ApplyPowerState(bool bNewPowered)
@@ -287,9 +302,19 @@ void APhotoPowerPad::NotifyTargets(bool bNewPowered)
 				continue;
 
 			if (auto* Exit = Cast<APhotoPuzzleExit>(Actor))
+			{
+				const bool bWasPowered = Exit->IsPowered();
 				Exit->SetPowerSourceState(SourceId, bNewPowered);
+				if (!bWasPowered && Exit->IsPowered())
+					PlayPowerSound(*Exit, PhotoAudio::EEvent::PortalActivate);
+			}
 			else if (auto* Portal = Cast<APortalActor>(Actor))
+			{
+				const bool bWasOperational = Portal->IsOperational();
 				Portal->SetPowerSourceState(SourceId, bNewPowered);
+				if (!bWasOperational && Portal->IsOperational())
+					PlayPowerSound(*Portal, PhotoAudio::EEvent::PortalActivate);
+			}
 			else if (auto* Door = Cast<APhotoPowerDoor>(Actor))
 				Door->SetPowerSourceState(SourceId, bNewPowered);
 			else if (auto* TV = Cast<APhotoTVActor>(Actor))
@@ -353,12 +378,15 @@ void APhotoPowerDoor::BeginPlay()
 
 void APhotoPowerDoor::SetPowerSourceState(const FString& SourceName, bool bPowered)
 {
+	const bool bWasOpen = bIsOpen;
 	const int32 Idx = ActivePowerSources.Find(SourceName);
 	if (bPowered && Idx == INDEX_NONE)
 		ActivePowerSources.Add(SourceName);
 	else if (!bPowered && Idx != INDEX_NONE)
 		ActivePowerSources.RemoveAt(Idx);
 	RefreshState();
+	if (bWasOpen != bIsOpen)
+		PlayPowerSound(*this, bIsOpen ? PhotoAudio::EEvent::PowerDoorOpen : PhotoAudio::EEvent::PowerDoorClose);
 }
 
 void APhotoPowerDoor::RefreshState()

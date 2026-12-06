@@ -54,11 +54,16 @@ void FAudioMixer::UpdateSource(uint32 SourceId, const FMixerSourceParams& Params
 			if (FMixerSource* Source = FindSource(SourceId)) Source->Params = Params; });
 }
 
-void FAudioMixer::StopSource(uint32 SourceId)
+void FAudioMixer::StopSource(uint32 SourceId, bool bImmediate)
 {
-	EnqueueCommand([this, SourceId]()
+	EnqueueCommand([this, SourceId, bImmediate]()
 	               {
-			if (FMixerSource* Source = FindSource(SourceId)) Source->bStopping = true; });
+			if (FMixerSource* Source = FindSource(SourceId))
+			{
+				Source->bStopping = true;
+				Source->bStopImmediately = bImmediate;
+			}
+		});
 }
 
 void FAudioMixer::StopAllSources()
@@ -124,6 +129,8 @@ void FAudioMixer::OnRender(float* Out, uint32 NumFrames, uint32 NumChannels)
 
 bool FAudioMixer::MixSource(FMixerSource& Source, float* Out, uint32 NumFrames, uint32 NumChannels)
 {
+	if (Source.bStopImmediately)
+		return true;
 	if (Source.Params.bPaused && !Source.bStopping)
 		return false;
 

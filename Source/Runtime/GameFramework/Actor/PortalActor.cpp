@@ -431,6 +431,7 @@ bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalVi
 	Controller.StopFollowingPath();
 	StopPawnMovement(Pawn);
 	Controller.ActivePortal = this;
+	Controller.OnPortalEntered();
 	return true;
 }
 
@@ -458,6 +459,7 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	}
 	// 프레임 간격이 길어도 창 크기의 시작 프레임과 화면을 덮은 마지막 프레임을 그린다.
 	const float PhaseEnd = TransitionElapsed < ApproachDuration ? ApproachDuration : TotalDuration;
+	const float PreviousElapsed = TransitionElapsed;
 	TransitionElapsed = FMath::Clamp(TransitionElapsed + DeltaTime, 0.0f, PhaseEnd);
 	const float T = FMath::Clamp(TransitionElapsed / ApproachDuration, 0.0f, 1.0f);
 	const float Alpha = T * T * (3.0f - 2.0f * T);
@@ -472,6 +474,8 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	StopPawnMovement(*Pawn);
 	Root->SetWorldLocationAndRotation(PawnPose.Location, PawnPose.Rotation.ToFRotator(), false);
 	Controller.ControlRotation = ViewPose.Rotation.ToFRotator();
+	if (PreviousElapsed <= ApproachDuration && TransitionElapsed > ApproachDuration)
+		Controller.OnPortalExpansionStarted();
 	return !bCrossing;
 }
 

@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
+#include "Gameplay/PhotoPuzzle/PhotoAudio.h"
 #include "Math/Frustum.h"
 #include "Render/Material.h"
 #include "Render/StaticMeshData.h"
@@ -315,12 +316,16 @@ public:
 	APhotoPuzzleCharacter();
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
+	void Jump() override;
+	void Landed(const FHitResult& Hit) override;
 	void AddControllerPitchInput(float Value) override {}
 	UCameraComponent* GetEyeCamera() const { return EyeCamera; }
 
 private:
 	UCameraComponent* EyeCamera = nullptr;
 	FVector StartLocation;
+	FVector LastFootstepLocation = FVector::ZeroVector;
+	float FootstepTravel = 0.0f;
 };
 
 UCLASS()
@@ -346,6 +351,10 @@ public:
 	void SetRewindEnabled(bool bInEnabled);
 	EHeldObjectState GetHeldState() const { return HeldState; }
 	AActor* GetHeldActor() const { return HeldActor.Get(); }
+
+protected:
+	void OnPortalEntered() override;
+	void OnPortalExpansionStarted() override;
 
 private:
 	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
@@ -430,6 +439,8 @@ private:
 	int32 ActivePhotoIndex = -1;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
 	TArray<FRewindSample> RewindSamples;
+	PhotoAudio::FLoop BackgroundMusic;
+	PhotoAudio::FLoop RewindSound;
 	TArray<FRewindPhotoEvent> RewindEvents;
 	USceneComponent* HeldPhotoRoot = nullptr;
 	UStaticMeshComponent* HeldPhotoFrameMesh = nullptr;
