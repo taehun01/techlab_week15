@@ -910,23 +910,24 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 			}
 			else if (auto* Portal = Cast<APortalActor>(Actor))
 			{
-				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent())
-					continue;
-				if (!IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::Portal;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.DestinationCameraName = Portal->DestinationCameraName;
-				Cap.NextMapPath = Portal->NextMapPath;
-				Cap.bRequiresPower = Portal->bRequiresPower;
-				Cap.RequiredPowerSources = Portal->RequiredPowerSources;
-				Cap.SourcePowerTargetName = Portal->GetName();
-				Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
-				Cap.bShowLockScreen = Portal->bShowLockScreen;
-				Cap.bPhotoCaptureTarget = true;
-				OutActors.Add(std::move(Cap));
-				if (OutSourceActors)
+				const PhotoBackdropCapture::FPortalBackdropClassification Classification =
+					PhotoBackdropCapture::ClassifyPortalForCapture(*Portal, Volume);
+				if (Classification.bCloneActor)
+				{
+					FPhotoCapturedActor Cap;
+					Cap.Kind = ECapturedActorKind::Portal;
+					Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
+					Cap.DestinationCameraName = Portal->DestinationCameraName;
+					Cap.NextMapPath = Portal->NextMapPath;
+					Cap.bRequiresPower = Portal->bRequiresPower;
+					Cap.RequiredPowerSources = Portal->RequiredPowerSources;
+					Cap.SourcePowerTargetName = Portal->GetName();
+					Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
+					Cap.bShowLockScreen = Portal->bShowLockScreen;
+					Cap.bPhotoCaptureTarget = true;
+					OutActors.Add(std::move(Cap));
+				}
+				if (OutSourceActors && Classification.bHideInBackdrop)
 					OutSourceActors->Add(Actor);
 			}
 		}

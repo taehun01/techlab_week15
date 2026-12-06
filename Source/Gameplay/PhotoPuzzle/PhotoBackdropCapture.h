@@ -7,15 +7,33 @@
 #include <functional>
 
 class AActor;
+class APortalActor;
 class UPrimitiveComponent;
 class UTexture2D;
 class UWorld;
+struct FFrustumPlanes;
 struct FPhotoFrame;
 struct FSceneRenderOptions;
 struct FSceneView;
 
 namespace PhotoBackdropCapture
 {
+	struct FPortalBackdropClassification
+	{
+		bool bHideInBackdrop = false;
+		bool bCloneActor = false;
+	};
+
+	// 촬영 볼륨과 순간이동기(APortalActor)의 교차·가시성을 판정하여
+	// 배경판 전경 숨김 여부(bPhotoCaptureTarget 무관)와 복제 여부(ADR 0006)를 반환한다.
+	FPortalBackdropClassification ClassifyPortalForCapture(const APortalActor& Portal, const FFrustumPlanes& Volume);
+
+	// 월드 내 촬영 볼륨에 포함된 순간이동기를 배경판 전경 숨김 목록에 추가한다.
+	void CollectPortalForegroundActors(
+		const UWorld& World,
+		const FFrustumPlanes& Volume,
+		TArray<TWeakObjectPtr<AActor>>& OutForegroundActors);
+
 	// TWeakObjectPtr<AActor> 목록에서 살아 있고 파괴 대기 중이 아닌 전경 액터를 순서대로 중복 없이 수집한다.
 	TArray<AActor*> CollectForegroundActors(const UWorld* World, const TArray<TWeakObjectPtr<AActor>>& RawActors);
 
