@@ -298,6 +298,9 @@ UStaticMeshComponent* UPhotoCuttableComponent::GetTargetMeshComponent() const
 			return Explicit;
 	}
 
+	if (!TargetMeshName.IsNone())
+		return Cast<UStaticMeshComponent>(Owner->FindComponentByName(TargetMeshName));
+
 	if (const auto* StaticActor = Cast<AStaticMeshActor>(Owner))
 	{
 		if (UStaticMeshComponent* DefaultMesh = StaticActor->GetStaticMeshComponent())

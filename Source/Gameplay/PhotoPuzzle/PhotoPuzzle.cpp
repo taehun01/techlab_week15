@@ -3911,13 +3911,10 @@ bool APhotoPuzzlePlayerController::FindCutTargetsForVolume(const FFrustumPlanes&
 	if (!World)
 		return true;
 
-	auto EvaluateActor = [&](AActor* Actor) -> bool
+	// 사진 배치 볼륨과 교차하는 절삭 컴포넌트를 수집한다.
+	auto EvaluateCuttable = [&](UPhotoCuttableComponent* Cuttable) -> bool
 	{
-		if (!Actor || World->IsPendingDestroy(Actor))
-			return true;
-		UPhotoCuttableComponent* Cuttable = PhotoCuttable::FindMutable(Actor);
-		if (!Cuttable || !Cuttable->CanBeCut() || Cuttable->HasDebugPhotoCut() ||
-			Cuttable->IsSimulatingPhysics() || (ExcludedOwner && ExcludedOwner->IsTargetActor(Actor)))
+		if (!Cuttable->CanBeCut() || Cuttable->HasDebugPhotoCut() || Cuttable->IsSimulatingPhysics())
 			return true;
 		if (Cuttable->CutMode == EPhotoCutMode::SurfaceOnly || Cuttable->IsSurfaceCutActive())
 		{
@@ -3943,6 +3940,19 @@ bool APhotoPuzzlePlayerController::FindCutTargetsForVolume(const FFrustumPlanes&
 			if (OutFailureReason)
 				*OutFailureReason = SolidError;
 			return false;
+		}
+		return true;
+	};
+
+	// 메시가 여러 개인 액터는 등록된 절삭 컴포넌트를 각각 검사한다.
+	auto EvaluateActor = [&](AActor* Actor) -> bool
+	{
+		if (!Actor || World->IsPendingDestroy(Actor) || (ExcludedOwner && ExcludedOwner->IsTargetActor(Actor)))
+			return true;
+		for (UActorComponent* Component : Actor->GetComponents())
+		{
+			if (auto* Cuttable = Cast<UPhotoCuttableComponent>(Component); Cuttable && !EvaluateCuttable(Cuttable))
+				return false;
 		}
 		return true;
 	};

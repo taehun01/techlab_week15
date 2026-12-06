@@ -108,6 +108,9 @@ public:
 	EPhotoCutMode CutMode = EPhotoCutMode::Auto;
 
 	UPROPERTY(EditAnywhere)
+	FName TargetMeshName;
+
+	UPROPERTY(EditAnywhere)
 	FVector DebugCutHalfExtent = FVector(0.0f, 0.0f, 0.0f);
 
 	UPROPERTY(EditAnywhere)
