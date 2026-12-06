@@ -1651,19 +1651,6 @@ namespace
 	constexpr float PlacementSnapDuration = 0.22f;
 	constexpr float PhotoAimHandoff = 0.32f;
 	constexpr float PhotoAimFadeStart = 0.10f;
-
-	// 뷰파인더에 표시할 사진 필터 이름을 반환한다.
-	const char* GetPhotoFilterLabel(EMaterialRenderStyle Style)
-	{
-		switch (Style)
-		{
-		case EMaterialRenderStyle::Grayscale: return "흑백";
-		case EMaterialRenderStyle::Painterly: return "수채화";
-		case EMaterialRenderStyle::Sketch: return "스케치";
-		case EMaterialRenderStyle::PixelArt: return "픽셀아트";
-		default: return "기본";
-		}
-	}
 }
 
 UPhotoPuzzleFrame::UPhotoPuzzleFrame()
