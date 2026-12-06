@@ -861,8 +861,11 @@ int32 AddCapturedActorSafetyCollider(
 	return INDEX_NONE;
 }
 AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Cap, const FTransform& Anchor,
-	const TSharedPtr<const FPreCapturedPhoto>& ContainingPhoto)
+	const TSharedPtr<const FPreCapturedPhoto>& ContainingPhoto, const FFrustumPlanes* ClipVolume = nullptr,
+	bool* OutClippedEmpty = nullptr)
 {
+	if (OutClippedEmpty)
+		*OutClippedEmpty = false;
 	const FTransform WorldPose = PlaceBox(Cap.ActorInPhoto, Anchor);
 	if (Cap.Kind == ECapturedActorKind::StaticMesh)
 	{
@@ -884,6 +887,62 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 			for (int32 Slot = 0; Slot < Cap.Materials.Num(); ++Slot)
 				if (Cap.Materials[Slot])
 					Comp->SetMaterial(Slot, Cap.Materials[Slot]);
+			if (auto* Cuttable = Cast<UPhotoCuttableComponent>(
+				NewActor->AddComponent(UPhotoCuttableComponent::StaticClass(), NAME_None, true)))
+			{
+				Cuttable->SetTargetMeshComponent(Comp);
+				Cuttable->bCanBeCut = true;
+				Cuttable->bCanBeCaptured = false;
+				Cuttable->CutMode = EPhotoCutMode::SurfaceOnly;
+
+				if (ClipVolume)
+				{
+					const FMatrix CompWorldMatrix = Comp->GetWorldMatrix();
+					const FBox WorldBox = Comp->CalcLocalBounds().GetWorldAABB(CompWorldMatrix);
+					uint32 FrustumMask = FrustumAllPlanesMask;
+					const EFrustumTest Test = ClassifyBoxInFrustum(WorldBox, *ClipVolume, FrustumMask);
+					if (Test == EFrustumTest::Outside)
+					{
+						if (OutClippedEmpty)
+							*OutClippedEmpty = true;
+						World.DestroyActor(NewActor);
+						return nullptr;
+					}
+					if (Test == EFrustumTest::Intersect)
+					{
+						const FFrustumPlanes LocalVolume = PhotoAsset::ToLocalVolume(*ClipVolume, CompWorldMatrix);
+						FStaticMeshData ClippedData;
+						const EMeshClipResult ClipStatus = ClipMeshSurfaceToVolume(
+							Mesh->GetMeshData(), LocalVolume.Planes, CaptureClipTolerance, ClippedData);
+						if (ClipStatus == EMeshClipResult::Empty)
+						{
+							if (OutClippedEmpty)
+								*OutClippedEmpty = true;
+							World.DestroyActor(NewActor);
+							return nullptr;
+						}
+						if (ClipStatus == EMeshClipResult::Captured)
+						{
+							TArray<UMaterial*> Materials;
+							const int32 SlotCount = Comp->GetNumMaterials();
+							Materials.Reserve(SlotCount);
+							for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+								Materials.Add(Comp->GetMaterial(Slot));
+
+							if (TUniquePtr<UStaticMesh> ClippedMesh = PhotoCuttable::CreatePhotoMesh(
+								NewActor, std::move(ClippedData), Materials, INDEX_NONE))
+							{
+								if (UStaticMeshComponent* Staged = Cuttable->StagePhotoMesh(*ClippedMesh, Comp->GetTransform()))
+								{
+									Cuttable->CommitPhotoMesh(Staged, std::move(ClippedMesh), nullptr, false, true);
+									if (!Staged->IsRegistered())
+										Staged->RegisterComponent();
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 		return NewActor;
 	}
@@ -1345,13 +1404,19 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				UStaticMeshComponent* MeshComp = StaticActor->GetStaticMeshComponent();
 				if (!MeshComp || !MeshComp->GetStaticMesh() || !MeshComp->IsShown(true))
 					continue;
-				const FBox WorldBox = MeshComp->CalcLocalBounds().GetWorldAABB(MeshComp->GetWorldMatrix());
+				const FMatrix CompWorldMatrix = MeshComp->GetWorldMatrix();
+				const FBox WorldBox = MeshComp->CalcLocalBounds().GetWorldAABB(CompWorldMatrix);
 				uint32 Mask = FrustumAllPlanesMask;
-				if (ClassifyBoxInFrustum(WorldBox, Volume, Mask) == EFrustumTest::Outside)
+				const EFrustumTest FrustumTest = ClassifyBoxInFrustum(WorldBox, Volume, Mask);
+				if (FrustumTest == EFrustumTest::Outside)
 					continue;
-				const FVector Center = (WorldBox.Min + WorldBox.Max) * 0.5f;
-				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Center, 65.0f))
-					continue;
+				if (FrustumTest == EFrustumTest::Intersect)
+				{
+					const FFrustumPlanes LocalVolume = PhotoAsset::ToLocalVolume(Volume, CompWorldMatrix);
+					if (!DoesMeshSurfaceIntersectVolume(
+						MeshComp->GetStaticMesh()->GetMeshData(), LocalVolume.Planes, CaptureClipTolerance))
+						continue;
+				}
 
 				FPhotoCapturedActor Cap;
 				Cap.Kind = ECapturedActorKind::StaticMesh;
@@ -1484,9 +1549,15 @@ bool PhotoCaptureShared::SpawnBakedActorsForPreview(UWorld& World, const FPhotoA
 			ActorData.bRepeatContainingPhoto = false;
 			ActorData.PickupPhotoAssetPath = AssetPath;
 		}
-		AActor* Actor = SpawnCapturedActorFromPhoto(World, ActorData, FTransform::Identity, nullptr);
+		bool bClippedEmpty = false;
+		AActor* Actor = SpawnCapturedActorFromPhoto(
+			World, ActorData, FTransform::Identity, nullptr, &Asset.VolumeInPhoto, &bClippedEmpty);
 		if (!Actor)
+		{
+			if (bClippedEmpty)
+				continue;
 			return false;
+		}
 		Actor->SetActorEnableCollision(false);
 		if (ActorData.Kind == ECapturedActorKind::PowerPad || ActorData.Kind == ECapturedActorKind::TV)
 			Actor->BeginPlay(); // 프리뷰 월드는 게임 틱을 돌리지 않으므로 표시 메시를 여기서 준비한다.
@@ -4157,9 +4228,10 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		// Only inventory slots refer back to the source. Captured data never owns itself.
 		ContainingPhoto = Slot.SourceCapture ? Slot.SourceCapture : std::make_shared<FPreCapturedPhoto>(FPreCapturedPhoto{Slot});
 	}
+	const FFrustumPlanes CaptureVolume = PhotoAsset::ToLocalVolume(VolumeInPhoto, PlacementAnchor.GetLocalMatrix().Inverse());
 	for (const FPhotoCapturedActor& Cap : PhotoCapturedActors)
 	{
-		AActor* Cloned = SpawnCapturedActorFromPhoto(World, Cap, PlacementAnchor, ContainingPhoto);
+		AActor* Cloned = SpawnCapturedActorFromPhoto(World, Cap, PlacementAnchor, ContainingPhoto, &CaptureVolume);
 		if (!Cap.SourcePowerTargetName.empty())
 			SpawnedPowerTargetNames.Add(Cap.SourcePowerTargetName, Cloned ? Cloned->GetName() : FString{});
 		if (Cloned)

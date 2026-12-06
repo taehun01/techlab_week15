@@ -41,6 +41,11 @@ EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& So
 EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source, std::span<const FPlane> Planes,
 	float Tolerance, FStaticMeshData& OutMesh);
 
+EMeshClipResult ClipMeshSurfaceToVolume(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance, FStaticMeshData& OutMesh);
+
+bool DoesMeshSurfaceIntersectVolume(const FStaticMeshData& Source, std::span<const FPlane> Planes, float Tolerance);
+
 struct FMeshCutSolid;
 
 enum class EMeshCutSolidInitError : uint8

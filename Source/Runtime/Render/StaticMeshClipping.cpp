@@ -753,6 +753,94 @@ EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source,
 		? EMeshSubtractResult::Subtracted : EMeshSubtractResult::Failed;
 }
 
+// 메시 표면을 절두체 평면들의 양의 반공간 안쪽만 남기도록 절단한다.
+EMeshClipResult ClipMeshSurfaceToVolume(const FStaticMeshData& Source, std::span<const FPlane> Planes,
+	float Tolerance, FStaticMeshData& OutMesh)
+{
+	OutMesh = {};
+	FString Error;
+	if (!IsValidCutVolume(Planes, Tolerance) || !Source.Validate(Error))
+		return EMeshClipResult::UnsupportedMesh;
+
+	TArray<FPolygon> Kept;
+	uint32 NextIndex = 0;
+	for (int32 SectionIndex = 0; SectionIndex < Source.Sections.Num(); ++SectionIndex)
+	{
+		const FStaticMeshSection& Section = Source.Sections[SectionIndex];
+		if (Section.StartIndex != NextIndex || Section.IndexCount % 3 != 0)
+			return EMeshClipResult::UnsupportedMesh;
+		NextIndex += Section.IndexCount;
+		for (uint32 Index = Section.StartIndex; Index < NextIndex; Index += 3)
+		{
+			FPolygon Inside{{Source.Vertices[Source.Indices[Index]], Source.Vertices[Source.Indices[Index + 1]],
+				Source.Vertices[Source.Indices[Index + 2]]}, SectionIndex};
+			if (!HasArea(Inside.Vertices))
+				continue;
+
+			for (const FPlane& Plane : Planes)
+			{
+				Inside = ClipPolygon(Inside, Plane, 0.0f);
+				if (!HasArea(Inside.Vertices))
+					break;
+			}
+
+			const bool bHasInterior = HasArea(Inside.Vertices) &&
+				std::all_of(Planes.begin(), Planes.end(), [&](const FPlane& Plane) {
+					return std::any_of(Inside.Vertices.begin(), Inside.Vertices.end(),
+						[&](const FVertex& Vertex) { return SignedDistance(Plane, Vertex.Position) > Tolerance; });
+				});
+			if (bHasInterior)
+				Kept.Add(std::move(Inside));
+		}
+	}
+
+	if (Kept.IsEmpty())
+		return EMeshClipResult::Empty;
+	int32 UnusedCutSlot = INDEX_NONE;
+	return WritePolygons(Source, Kept, OutMesh, UnusedCutSlot, false)
+		? EMeshClipResult::Captured : EMeshClipResult::UnsupportedMesh;
+}
+
+// 메시 표면 삼각형 중 절두체 내부에 면적이 남는 부분이 있는지 검사한다.
+bool DoesMeshSurfaceIntersectVolume(const FStaticMeshData& Source, std::span<const FPlane> Planes, float Tolerance)
+{
+	FString Error;
+	if (!IsValidCutVolume(Planes, Tolerance) || !Source.Validate(Error))
+		return false;
+
+	uint32 NextIndex = 0;
+	for (int32 SectionIndex = 0; SectionIndex < Source.Sections.Num(); ++SectionIndex)
+	{
+		const FStaticMeshSection& Section = Source.Sections[SectionIndex];
+		if (Section.StartIndex != NextIndex || Section.IndexCount % 3 != 0)
+			return false;
+		NextIndex += Section.IndexCount;
+		for (uint32 Index = Section.StartIndex; Index < NextIndex; Index += 3)
+		{
+			FPolygon Inside{{Source.Vertices[Source.Indices[Index]], Source.Vertices[Source.Indices[Index + 1]],
+				Source.Vertices[Source.Indices[Index + 2]]}, SectionIndex};
+			if (!HasArea(Inside.Vertices))
+				continue;
+
+			for (const FPlane& Plane : Planes)
+			{
+				Inside = ClipPolygon(Inside, Plane, 0.0f);
+				if (!HasArea(Inside.Vertices))
+					break;
+			}
+
+			const bool bHasInterior = HasArea(Inside.Vertices) &&
+				std::all_of(Planes.begin(), Planes.end(), [&](const FPlane& Plane) {
+					return std::any_of(Inside.Vertices.begin(), Inside.Vertices.end(),
+						[&](const FVertex& Vertex) { return SignedDistance(Plane, Vertex.Position) > Tolerance; });
+				});
+			if (bHasInterior)
+				return true;
+		}
+	}
+	return false;
+}
+
 struct FMeshCutSolid
 {
 	TArray<TArray<FPolygon>> Cells;
