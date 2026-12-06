@@ -42,7 +42,7 @@ class USettingsPanel : public UCanvasPanel
 	GENERATED_BODY()
 
 public:
-	void Init(UWorld* InWorld);
+	void Init(UWorld* InWorld, bool bInPlayClickSounds = false);
 	static FVector2 GetPanelSize();
 
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
@@ -61,6 +61,7 @@ private:
 	FString GetSettingValueText(ESetting Setting) const;
 
 	UWorld* World = nullptr;
+	bool bPlayClickSounds = false;
 	FGameUserSettings UserSettings;
 	UFont* Font = nullptr;
 };
@@ -77,6 +78,7 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
+	virtual void NativeTick(float DeltaTime) override;
 
 private:
 	enum class EPanel : uint8 { None, Settings, Credits };
@@ -86,6 +88,7 @@ private:
 	void PaintCredits(FUIDrawList& DrawList, float Opacity) const;
 
 	EPanel Panel = EPanel::None;
+	double QuitAtSeconds = 0.0;
 	TArray<UMainMenuButton*> MenuButtons;
 	UMainMenuButton* BackButton = nullptr; // 크레딧 패널의 돌아가기
 	USettingsPanel* SettingsPanel = nullptr;

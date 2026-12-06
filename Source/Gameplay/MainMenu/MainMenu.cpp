@@ -4,10 +4,12 @@
 #include "Asset/AssetManager.h"
 #include "Audio/AudioDevice.h"
 #include "Core/Window.h"
+#include "Core/Windows/WindowsPlatformTime.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
+#include "Gameplay/PhotoPuzzle/PhotoAudio.h"
 #include "Launch/LaunchEngineLoop.h"
 #include "Text/Font.h"
 #include "UI/PanelWidget.h"
@@ -49,6 +51,7 @@ namespace
 	constexpr float ArrowLeftX = 300.0f;
 	constexpr float ArrowRightX = PanelWidth - 60.0f - ArrowSize;
 	constexpr float VolumeStep = 0.1f;
+	constexpr double QuitAudioBufferSeconds = 0.03;
 
 	// 일시 정지 메뉴 (디자인 해상도 기준)
 	const FLinearColor ScreenDimColor(0.0f, 0.0f, 0.0f, 0.30f);
@@ -217,9 +220,10 @@ FVector2 USettingsPanel::GetPanelSize()
 	return FVector2(PanelWidth, PanelHeight);
 }
 
-void USettingsPanel::Init(UWorld* InWorld)
+void USettingsPanel::Init(UWorld* InWorld, bool bInPlayClickSounds)
 {
 	World = InWorld;
+	bPlayClickSounds = bInPlayClickSounds;
 	Font = UAssetManager::GetAssetByPath<UFont>(FontPath);
 
 	// 저장된 값이 없으면 지금 시작 설정(DefaultGame.ini)을 기준으로 한다.
@@ -233,6 +237,10 @@ void USettingsPanel::Init(UWorld* InWorld)
 			UserSettings.Height = Defaults.Height;
 		}
 	}
+	if (bPlayClickSounds)
+		if (FAudioDevice* AudioDevice = GEngine ? GEngine->GetMainAudioDevice() : nullptr)
+			AudioDevice->SetTransientPrimaryVolume(UserSettings.MasterVolume);
+
 	for (int32 Index = 0; Index < static_cast<int32>(ESetting::Count); ++Index)
 		AddSettingArrows(static_cast<ESetting>(Index));
 
@@ -242,6 +250,8 @@ void USettingsPanel::Init(UWorld* InWorld)
 	Back->Offsets = FVector4(60.0f, PanelHeight - 100.0f - ButtonHeight * 0.5f, PanelWidth - 120.0f, ButtonHeight);
 	Back->OnClicked = [this]()
 	{
+		if (bPlayClickSounds)
+			PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
 		if (OnClosed)
 			OnClosed();
 	};
@@ -298,6 +308,8 @@ void USettingsPanel::ChangeSetting(ESetting Setting, int32 Direction)
 		return;
 	}
 
+	if (bPlayClickSounds)
+		PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
 	if (Setting != ESetting::Volume)
 		ApplyWindowSettings();
 	UserSettings.Save();
@@ -402,27 +414,58 @@ void UMainMenuWidget::NativeConstruct()
 	auto* Canvas = NewObject<UCanvasPanel>(this);
 
 	UMainMenuButton* Start = AddMenuButton(Canvas, "게임 시작", "Content/MainMenu/Icon_Start.png", -1.5f * ButtonSpacing);
-	Start->OnClicked = [this]() { UGameplayStatics::OpenLevel(GetOwningWorld(), FirstStage); };
+	Start->OnClicked = [this]()
+	{
+		if (QuitAtSeconds > 0.0)
+			return;
+
+		// 메인 메뉴 월드가 정리된 뒤에도 짧은 클릭음을 끝까지 재생한다.
+		PhotoAudio::PlayOneShot(nullptr, PhotoAudio::EEvent::MenuClick);
+		UGameplayStatics::OpenLevel(GetOwningWorld(), FirstStage);
+	};
 
 	UMainMenuButton* Settings = AddMenuButton(Canvas, "설정", "Content/MainMenu/Icon_Settings.png", -0.5f * ButtonSpacing);
-	Settings->OnClicked = [this]() { ShowPanel(EPanel::Settings); };
+	Settings->OnClicked = [this]()
+	{
+		PhotoAudio::PlayOneShot(GetOwningWorld(), PhotoAudio::EEvent::MenuClick);
+		ShowPanel(EPanel::Settings);
+	};
 
 	UMainMenuButton* Credits = AddMenuButton(Canvas, "크레딧", "Content/MainMenu/Icon_Credits.png", 0.5f * ButtonSpacing);
-	Credits->OnClicked = [this]() { ShowPanel(EPanel::Credits); };
+	Credits->OnClicked = [this]()
+	{
+		PhotoAudio::PlayOneShot(GetOwningWorld(), PhotoAudio::EEvent::MenuClick);
+		ShowPanel(EPanel::Credits);
+	};
 
 	UMainMenuButton* Quit = AddMenuButton(Canvas, "나가기", "Content/MainMenu/Icon_Quit.png", 1.5f * ButtonSpacing);
-	Quit->OnClicked = [this]() { QuitGame(GetOwningWorld()); };
+	Quit->OnClicked = [this]()
+	{
+		if (QuitAtSeconds > 0.0)
+			return;
+
+		UWorld* World = GetOwningWorld();
+		const float Duration = PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::MenuClick);
+		if (Duration > 0.0f && World && World->GetWorldType() != EWorldType::PIE)
+			QuitAtSeconds = FPlatformTime::Seconds() + Duration + QuitAudioBufferSeconds;
+		else
+			QuitGame(World);
+	};
 
 	// 크레딧 패널 안 아래쪽에 놓이는 돌아가기 버튼. 크레딧이 열렸을 때만 보인다.
 	BackButton = AddMenuButton(Canvas, "돌아가기", "Content/MainMenu/Icon_Back.png", PanelHeight * 0.5f - 100.0f);
 	BackButton->Offsets.X = 60.0f;
-	BackButton->OnClicked = [this]() { ShowPanel(EPanel::None); };
+	BackButton->OnClicked = [this]()
+	{
+		PhotoAudio::PlayOneShot(GetOwningWorld(), PhotoAudio::EEvent::MenuClick);
+		ShowPanel(EPanel::None);
+	};
 
 	// 설정 패널은 메뉴 버튼 자리(화면 폭 MenuAnchorX, 세로 가운데)에 뜬다.
 	SettingsPanel = NewObject<USettingsPanel>(Canvas);
 	SettingsPanel->Anchors = FVector4(MenuAnchorX, 0.5f, MenuAnchorX, 0.5f);
 	SettingsPanel->Offsets = FVector4(0.0f, -PanelHeight * 0.5f, PanelWidth, PanelHeight);
-	SettingsPanel->Init(GetOwningWorld());
+	SettingsPanel->Init(GetOwningWorld(), true);
 	SettingsPanel->OnClosed = [this]() { ShowPanel(EPanel::None); };
 	Canvas->AddChild(SettingsPanel);
 
@@ -432,6 +475,13 @@ void UMainMenuWidget::NativeConstruct()
 	MenuButtons.Add(Quit);
 	SetRootWidget(Canvas);
 	ShowPanel(EPanel::None);
+}
+
+// 클릭음이 출력될 시간을 준 뒤 패키지 게임을 종료한다.
+void UMainMenuWidget::NativeTick(float)
+{
+	if (QuitAtSeconds > 0.0 && FPlatformTime::Seconds() >= QuitAtSeconds)
+		QuitGame(GetOwningWorld());
 }
 
 UMainMenuButton* UMainMenuWidget::AddMenuButton(UCanvasPanel* Canvas, const FString& Label, const FString& IconPath, float Y)
