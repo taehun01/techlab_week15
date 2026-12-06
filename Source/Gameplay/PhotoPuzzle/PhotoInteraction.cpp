@@ -451,8 +451,10 @@ APhotoPickupActor::APhotoPickupActor()
 
 	PictureMesh = CreateDefaultSubobject<UStaticMeshComponent>("PhotoPictureMesh");
 	PictureMesh->SetupAttachment(Box);
-	// Plane의 +X가 이미지 가로(U), +Y가 위쪽(-V)이므로 아래 여백(-Y)을 남기고 위쪽으로 살짝 올린다
+	// Plane의 +X가 이미지 가로(U), +Y가 위쪽(-V)이므로 아래 여백(-Y)을 남기고 위쪽으로 살짝 올린다.
+	// 왼손 좌표계에서 +Z 위에서 내려다볼 때 좌우반전을 막기 위해 Pitch=180도로 -Z 정면이 위를 향하게 둔다.
 	PictureMesh->SetRelativeLocation(FVector(0.0f, 2.2f, 1.15f));
+	PictureMesh->SetRelativeRotation(FRotator(180.0f, 0.0f, 0.0f));
 	PictureMesh->SetRelativeScale3D(FVector(0.36f, 0.24f, 1.0f));
 	PictureMesh->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("Plane"));
 	PictureMesh->SetCollisionProfileName(FName("NoCollision"));
@@ -583,6 +585,7 @@ void APhotoPickupActor::RefreshPhotoVisual()
 	if (FrameMesh)
 		FrameMesh->SetRelativeScale3D(FVector(FrameW / 100.0f, FrameH / 100.0f, 0.02f));
 	PictureMesh->SetRelativeLocation(FVector(0.0f, (BottomBorder - TopBorder) * 0.5f, 1.15f));
+	PictureMesh->SetRelativeRotation(FRotator(180.0f, 0.0f, 0.0f));
 	PictureMesh->SetRelativeScale3D(FVector(PhotoW / 100.0f, PhotoH / 100.0f, 1.0f));
 	if (Box)
 		Box->BoxExtent = FVector(FrameW * 0.5f + 1.0f, FrameH * 0.5f + 1.0f, 4.0f);
