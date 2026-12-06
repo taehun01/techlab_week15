@@ -5,6 +5,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Gameplay/PhotoPuzzle/PhotoAudio.h"
+#include "Gameplay/PhotoPuzzle/PhotoGameplayState.h"
+#include "Gameplay/PhotoPuzzle/PhotoPlacementSafety.h"
 #include "Math/Frustum.h"
 #include "Render/Material.h"
 #include "Render/StaticMeshData.h"
@@ -33,18 +35,12 @@ class UTexture2D;
 class UUserWidget;
 class UPauseMenuWidget;
 class APortalActor;
+class FPhysScene;
 class UPhotoCuttableComponent;
 struct FPhotoFrame;
 struct FPreCapturedPhoto;
 struct FSceneView;
 struct FMeshCutSolid;
-
-enum class EHeldObjectState : uint8
-{
-	None,
-	Item,
-	Photo
-};
 
 struct FHeldPhotoSlot
 {
@@ -335,8 +331,10 @@ private:
 	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
-	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold = true);
+	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bHoldAfterAdd = true);
 	void SyncActivePhotoFromInventory();
+	PhotoGameplayState::FPhotoStateSnapshot BuildGameplayStateSnapshot() const;
+	void ApplyGameplayStateSnapshot(const PhotoGameplayState::FPhotoStateSnapshot& State);
 	void CycleHeldPhoto();
 	void ApplyStageSettings();
 	void StartSubtitleSequence(const FString& Speaker, const TArray<FString>& Lines);
@@ -351,6 +349,9 @@ private:
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	bool IsPhotoPlacementRollAligned() const;
+	FTransform GetPlacementPieceWorldTransform(int32 Index) const;
+	PhotoPlacementSafety::FPlacementEscapeResult EvaluatePreviewPlacementSafety(
+		UWorld& World, const APhotoPuzzleCharacter& Character, const FTransform& Anchor);
 	void PlacePhoto();
 	bool FindCutTargets(TArray<UPhotoCuttableComponent*>& OutTargets, FString* OutFailedAsset = nullptr,
 		FString* OutFailureReason = nullptr) const;
@@ -370,6 +371,11 @@ private:
 	FFrustumPlanes PlacementVolume{};
 	FTransform PlacementAnchor;
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
+	TUniquePtr<PhotoPlacementSafety::FStagedPlacementColliders> PreviewSafetyColliders;
+	const FPhysScene* PreviewSafetyBoundScene = nullptr;
+	TArray<int32> PreviewPieceColliderIndices;
+	TArray<int32> PreviewCapturedActorColliderIndices;
+	bool bPreviewSafetyCollidersBuilt = false;
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void ConfigureRewindBridge(const FString& PartPrefix, const FString& TriggerPlank);
 	void TickRewindBridge(const APhotoPuzzleCharacter& Character);
@@ -476,12 +482,7 @@ private:
 	float QuickRewindDuration = 0.0f;
 	uint64 NextRewindEventSequence = 1;
 	uint64 QuickRewindTargetSequence = 0;
-	enum class EPhotoHoldState : uint8
-	{
-		None,
-		Ready,
-		Aiming,
-	};
+	using EPhotoHoldState = PhotoGameplayState::EPhotoHoldState;
 	bool IsPhotoHeld() const { return HoldState != EPhotoHoldState::None; }
 	bool IsPhotoAiming() const { return HoldState == EPhotoHoldState::Aiming; }
 
@@ -492,6 +493,7 @@ private:
 	float PerspectiveInputCooldown = 0.0f;
 	bool bPerspectiveLookInputThisFrame = false;
 	bool bPlaceHolding = false;
+	bool bPlacementBlockedBySafety = false;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
 	bool bHasPhoto = false;

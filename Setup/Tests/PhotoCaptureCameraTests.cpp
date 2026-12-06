@@ -4,9 +4,11 @@
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoCuttableComponent.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Actor/PortalActor.h"
 #include "GameFramework/Actor/StaticMeshActor.h"
 #include "Physics/BodySetup.h"
 #include "Physics/PhysScene.h"
@@ -1898,6 +1900,211 @@ int main()
 		}
 		delete PieWorld;
 
+		PhysicsSystem.Shutdown();
+	}
+
+	// 12. APortalActor backdrop foreground hiding & non-destructive capture (ADR 0006)
+	{
+		FPhysicsSystem PhysicsSystem;
+		bPassed &= Check(PhysicsSystem.Init(), "FPhysicsSystem::Init must succeed for APortalActor tests");
+
+		UWorld* World = UWorld::CreateWorld(EWorldType::EditorPreview, false, FName("PortalBackdropTestWorld"), &PhysicsSystem);
+		bPassed &= Check(World != nullptr && World->GetPhysicsScene() != nullptr,
+			"Headless UWorld::CreateWorld must succeed for APortalActor tests");
+		if (World && World->GetPhysicsScene())
+		{
+			World->SetPreviewPhysicsEnabled(true);
+			const FVector CamLoc(0.0f, 0.0f, 100.0f);
+			const FRotator CamRot(0.0f, 0.0f, 0.0f);
+			const float VFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
+			const FMinimalViewInfo POV = PhotoCaptureCameraMath::BuildCaptureView(
+				CamLoc, CamRot, 1.5f, 10.0f, 100000.0f, VFov);
+			const FFrustumPlanes CaptureVol = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, 600.0f);
+
+			const FTransform InsideDefaultPose(FQuat::Identity(), FVector(300.0f, 0.0f, 100.0f));
+			const FTransform InsideCapturablePose(FQuat::Identity(), FVector(350.0f, 40.0f, 100.0f));
+			const FTransform OutsidePose(FQuat::Identity(), FVector(1200.0f, 0.0f, 100.0f));
+			const FTransform ProtectedPose(FQuat::Identity(), FVector(320.0f, -40.0f, 100.0f));
+			const FTransform EdgePose(FQuat::Identity(), FVector(670.0f, 0.0f, 100.0f));
+
+			auto* PortalDefault = World->SpawnActor<APortalActor>(FName("PortalDefault"), &InsideDefaultPose);
+			auto* PortalCapturable = World->SpawnActor<APortalActor>(FName("PortalCapturable"), &InsideCapturablePose);
+			auto* PortalOutside = World->SpawnActor<APortalActor>(FName("PortalOutside"), &OutsidePose);
+			auto* PortalProtected = World->SpawnActor<APortalActor>(FName("PortalProtected"), &ProtectedPose);
+			auto* PortalEdgeMesh = World->SpawnActor<APortalActor>(FName("PortalEdgeMesh"), &EdgePose);
+
+			bPassed &= Check(PortalDefault != nullptr && PortalCapturable != nullptr &&
+				PortalOutside != nullptr && PortalProtected != nullptr && PortalEdgeMesh != nullptr,
+				"Spawning APortalActor test actors must succeed");
+
+			if (PortalDefault && PortalCapturable && PortalOutside && PortalProtected && PortalEdgeMesh)
+			{
+				bPassed &= Check(!PortalDefault->bPhotoCaptureTarget,
+					"APortalActor::bPhotoCaptureTarget must default to false (ADR 0006)");
+
+				PortalDefault->bRequiresPower = true;
+				PortalDefault->SetPowerSourceState("PadA", true);
+
+				PortalCapturable->bPhotoCaptureTarget = true;
+				PortalOutside->bPhotoCaptureTarget = true;
+
+				auto* Prot = Cast<UPhotoProtectionComponent>(
+					PortalProtected->AddComponent(UPhotoProtectionComponent::StaticClass(), NAME_None, true));
+				bPassed &= Check(Prot != nullptr && !PhotoProtection::CanCapture(PortalProtected),
+					"APortalActor with default UPhotoProtectionComponent must be capture-protected");
+
+				UStaticMesh* EdgeMesh = NewObject<UStaticMesh>();
+				EdgeMesh->MeshData = MakeClosedCube(200.0f);
+				EdgeMesh->GetBodySetup()->FitBox(EdgeMesh->MeshData, false);
+				UStaticMeshComponent* Cut = PortalEdgeMesh->StagePhotoCut(*EdgeMesh);
+				bPassed &= Check(Cut != nullptr && Cut->GetBodyInstance().AddToScene(),
+					"Staging CutFrame on APortalActor for edge intersection test must succeed");
+				if (Cut)
+				{
+					TUniquePtr<UStaticMesh> OwnedEdgeMesh(EdgeMesh);
+					PortalEdgeMesh->CommitPhotoCut(Cut, std::move(OwnedEdgeMesh), CaptureVol);
+				}
+				else
+				{
+					delete EdgeMesh;
+				}
+
+				// 12a. Portal backdrop hiding classification & shared frustum helpers without cloning policy (ADR 0006)
+				bPassed &= Check(PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalDefault, CaptureVol),
+					"APortalActor inside capture volume with bPhotoCaptureTarget=false must hide in backdrop (ADR 0006)");
+				bPassed &= Check(PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalCapturable, CaptureVol),
+					"APortalActor inside capture volume with bPhotoCaptureTarget=true must hide in backdrop");
+				bPassed &= Check(!PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalOutside, CaptureVol),
+					"APortalActor outside capture volume must not hide in backdrop");
+				bPassed &= Check(!PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalProtected, CaptureVol),
+					"Protected APortalActor must not hide in backdrop");
+				bPassed &= Check(PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalEdgeMesh, CaptureVol),
+					"Cut APortalActor whose CutFrame mesh intersects volume must hide in backdrop");
+				bPassed &= Check(PhotoCaptureCameraMath::VolumeMayIntersectActorMeshes(CaptureVol, *PortalEdgeMesh, false) &&
+					!PhotoCaptureCameraMath::IsPointInsideVolume(CaptureVol, PortalEdgeMesh->GetActorLocation(), 40.0f) &&
+					PhotoCaptureCameraMath::IsPointInsideVolume(CaptureVol, PortalDefault->GetActorLocation(), 40.0f),
+					"Shared PhotoCaptureCameraMath volume helpers must distinguish center-inside vs edge-mesh-intersecting portals");
+
+				TArray<TWeakObjectPtr<AActor>> PortalForeground;
+				APortalActor* CandidatePortals[] = {PortalDefault, PortalCapturable, PortalOutside, PortalProtected, PortalEdgeMesh};
+				for (APortalActor* Portal : CandidatePortals)
+				{
+					if (PhotoBackdropCapture::ShouldHidePortalInBackdrop(*Portal, CaptureVol))
+						PortalForeground.Add(Portal);
+				}
+				const TArray<AActor*> ResolvedPortals = PhotoBackdropCapture::CollectForegroundActors(World, PortalForeground);
+				bPassed &= Check(ResolvedPortals.Num() == 3 &&
+					ResolvedPortals.Find(PortalDefault) != INDEX_NONE &&
+					ResolvedPortals.Find(PortalCapturable) != INDEX_NONE &&
+					ResolvedPortals.Find(PortalEdgeMesh) != INDEX_NONE &&
+					ResolvedPortals.Find(PortalOutside) == INDEX_NONE &&
+					ResolvedPortals.Find(PortalProtected) == INDEX_NONE,
+					"ShouldHidePortalInBackdrop + CollectForegroundActors must gather only unprotected in-volume portals for backdrop hiding");
+
+				// 12b. FScopedHideForegroundActors / ResolveBackdropWithHiddenForeground hides portal primitives and restores exact visibility & operational state
+				struct FPrimitiveSnapshot
+				{
+					UPrimitiveComponent* Comp = nullptr;
+					bool bVisible = false;
+					bool bHiddenInGame = false;
+				};
+				auto SnapshotPrimitives = [](AActor& Actor) -> TArray<FPrimitiveSnapshot>
+				{
+					TArray<FPrimitiveSnapshot> Out;
+					for (UActorComponent* Comp : Actor.GetComponents())
+					{
+						if (auto* Prim = Cast<UPrimitiveComponent>(Comp))
+							Out.Add({Prim, Prim->IsVisible(), Prim->IsHiddenInGame()});
+					}
+					return Out;
+				};
+				auto AllPrimitivesHidden = [](const AActor& Actor) -> bool
+				{
+					bool bHasAny = false;
+					for (UActorComponent* Comp : Actor.GetComponents())
+					{
+						if (const auto* Prim = Cast<UPrimitiveComponent>(Comp))
+						{
+							bHasAny = true;
+							if (Prim->IsVisible() || !Prim->IsHiddenInGame() || Prim->IsShown(true) || Prim->IsShown(false))
+								return false;
+						}
+					}
+					return bHasAny;
+				};
+				auto SnapshotMatches = [](const TArray<FPrimitiveSnapshot>& Snap) -> bool
+				{
+					for (const FPrimitiveSnapshot& Entry : Snap)
+					{
+						if (!Entry.Comp || Entry.Comp->IsVisible() != Entry.bVisible ||
+							Entry.Comp->IsHiddenInGame() != Entry.bHiddenInGame)
+						{
+							return false;
+						}
+					}
+					return !Snap.IsEmpty();
+				};
+
+				const TArray<FPrimitiveSnapshot> DefaultBefore = SnapshotPrimitives(*PortalDefault);
+				const TArray<FPrimitiveSnapshot> CapturableBefore = SnapshotPrimitives(*PortalCapturable);
+				const TArray<FPrimitiveSnapshot> EdgeBefore = SnapshotPrimitives(*PortalEdgeMesh);
+				const bool bDefaultShownGameBefore = PortalDefault->IsVisualShown(true);
+				const bool bDefaultShownEditorBefore = PortalDefault->IsVisualShown(false);
+				const bool bDefaultOpBefore = PortalDefault->IsOperational();
+				const bool bCapturableOpBefore = PortalCapturable->IsOperational();
+				const bool bEdgeOpBefore = PortalEdgeMesh->IsOperational();
+
+				bPassed &= Check(bDefaultShownGameBefore && bDefaultShownEditorBefore && bDefaultOpBefore &&
+					bCapturableOpBefore && !bEdgeOpBefore && EdgeBefore.Num() >= 3,
+					"Pre-backdrop portal visibility and operational state baseline must be valid");
+
+				const TSharedPtr<UTexture2D> PrimaryTex(NewObject<UTexture2D>());
+				const TSharedPtr<UTexture2D> BackdropTex(NewObject<UTexture2D>());
+				bool bHiddenInBackdropPass = false;
+				bool bOutsideStillShownInPass = false;
+				const TSharedPtr<UTexture2D> ResolvedBackdrop = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+					World, PortalForeground, PrimaryTex,
+					[&]() -> TSharedPtr<UTexture2D>
+					{
+						bHiddenInBackdropPass =
+							!PortalDefault->IsVisualShown(true) && !PortalDefault->IsVisualShown(false) &&
+							!PortalCapturable->IsVisualShown(true) && !PortalCapturable->IsVisualShown(false) &&
+							AllPrimitivesHidden(*PortalDefault) &&
+							AllPrimitivesHidden(*PortalCapturable) &&
+							AllPrimitivesHidden(*PortalEdgeMesh);
+						bOutsideStillShownInPass = PortalOutside->IsVisualShown(true);
+						return BackdropTex;
+					});
+
+				bPassed &= Check(ResolvedBackdrop == BackdropTex && bHiddenInBackdropPass && bOutsideStillShownInPass,
+					"ResolveBackdropWithHiddenForeground must hide in-volume portal primitives during backdrop pass without hiding outside portals");
+				bPassed &= Check(PortalDefault->IsVisualShown(true) == bDefaultShownGameBefore &&
+					PortalDefault->IsVisualShown(false) == bDefaultShownEditorBefore &&
+					PortalDefault->IsOperational() == bDefaultOpBefore &&
+					PortalDefault->GetActivePowerCount() == 1 &&
+					PortalCapturable->IsOperational() == bCapturableOpBefore &&
+					PortalEdgeMesh->IsOperational() == bEdgeOpBefore &&
+					SnapshotMatches(DefaultBefore) &&
+					SnapshotMatches(CapturableBefore) &&
+					SnapshotMatches(EdgeBefore),
+					"Portal visibility, per-component flags, and operational state must be restored after backdrop pass");
+
+				// Failed backdrop pass must still restore all portal component flags and operational state
+				const TSharedPtr<UTexture2D> FallbackBackdrop = PhotoBackdropCapture::ResolveBackdropWithHiddenForeground(
+					World, PortalForeground, PrimaryTex,
+					[]() -> TSharedPtr<UTexture2D> { return nullptr; });
+				bPassed &= Check(FallbackBackdrop == PrimaryTex &&
+					PortalDefault->IsVisualShown(true) &&
+					PortalDefault->IsOperational() == bDefaultOpBefore &&
+					SnapshotMatches(DefaultBefore) &&
+					SnapshotMatches(CapturableBefore) &&
+					SnapshotMatches(EdgeBefore),
+					"Failed backdrop pass must still restore portal visibility and operational state");
+			}
+
+			World->DestroyWorld();
+		}
+		delete World;
 		PhysicsSystem.Shutdown();
 	}
 

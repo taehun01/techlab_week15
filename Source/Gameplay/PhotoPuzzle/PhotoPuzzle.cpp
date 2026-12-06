@@ -7,6 +7,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoCuttableComponent.h"
 #include "Gameplay/PhotoPuzzle/PhotoGimmicks.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
+#include "Gameplay/PhotoPuzzle/PhotoPlacementSafety.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Gameplay/MainMenu/MainMenu.h"
 
@@ -31,6 +32,7 @@
 #include "GameFramework/Actor/StaticMeshActor.h"
 #include "Launch/LaunchEngineLoop.h"
 #include "Physics/BodyInstance.h"
+#include "Physics/BodySetup.h"
 #include "Render/Material.h"
 #include "Render/RenderCommand.h"
 #include "Render/Renderer.h"
@@ -276,21 +278,6 @@ bool VolumeMayIntersectBounds(const FFrustumPlanes& Volume, const UPrimitiveComp
 {
 	uint32 PlaneMask = FrustumAllPlanesMask;
 	return ClassifyBoxInFrustum(Component.CalcBounds(), Volume, PlaneMask) != EFrustumTest::Outside;
-}
-
-bool VolumeMayIntersectActorMeshes(const FFrustumPlanes& Volume, const AActor& Actor, bool bIgnoreFarPlane = false)
-{
-	const uint32 InitialPlaneMask = bIgnoreFarPlane ? (FrustumAllPlanesMask & ~(1u << 5)) : FrustumAllPlanesMask;
-	for (UActorComponent* Component : Actor.GetComponents())
-	{
-		const auto* Mesh = Cast<UStaticMeshComponent>(Component);
-		if (!Mesh || Mesh->IsEditorIcon() || !Mesh->GetStaticMesh() || !Mesh->IsShown(true))
-			continue;
-		uint32 PlaneMask = InitialPlaneMask;
-		if (ClassifyBoxInFrustum(Mesh->CalcLocalBounds().GetWorldAABB(Mesh->GetWorldMatrix()), Volume, PlaneMask) != EFrustumTest::Outside)
-			return true;
-	}
-	return false;
 }
 
 TUniquePtr<UStaticMesh> MakePhotoMesh(UObject* Owner, FStaticMeshData Data,
@@ -671,10 +658,10 @@ public:
 		return true;
 	}
 
-	bool Apply(UWorld& World, TArray<TWeakObjectPtr<UPhotoCuttableComponent>>& CutTargets,
-		TArray<TWeakObjectPtr<AActor>>& Spawned, TArray<TWeakObjectPtr<APortalActor>>& CutPortals,
-		FSlicingEventRecord* StatsEvent = nullptr)
+	bool Stage(FSlicingEventRecord* StatsEvent = nullptr)
 	{
+		if (bStaged)
+			return true;
 		for (FPreparedPhotoChange& Change : Changes)
 			if (Change.Mesh)
 			{
@@ -697,6 +684,47 @@ public:
 					return SetFailure(Asset, "Failed to stage mesh or cook physics collision");
 				}
 			}
+		bStaged = true;
+		return true;
+	}
+
+	void CollectPlacementSafetyBodies(
+		TArray<const FBodyInstance*>& OutIncomingBodies,
+		TArray<const FBodyInstance*>& OutWorldReplacementBodies,
+		TArray<const UPrimitiveComponent*>& OutIgnoredWorldComponents) const
+	{
+		for (const FPreparedPhotoChange& Change : Changes)
+		{
+			if (Change.NewActor)
+			{
+				if (Change.Replacement)
+					OutIncomingBodies.Add(&Change.Replacement->GetBodyInstance());
+				continue;
+			}
+			if (Change.Portal)
+			{
+				if (const UStaticMeshComponent* Source = Change.Portal->GetPhotoCutSource())
+					OutIgnoredWorldComponents.Add(Source);
+				if (Change.Replacement)
+					OutWorldReplacementBodies.Add(&Change.Replacement->GetBodyInstance());
+				continue;
+			}
+			if (Change.Target)
+			{
+				if (const UStaticMeshComponent* Source = Change.Target->GetMesh())
+					OutIgnoredWorldComponents.Add(Source);
+				if (Change.Replacement)
+					OutWorldReplacementBodies.Add(&Change.Replacement->GetBodyInstance());
+			}
+		}
+	}
+
+	bool Apply(UWorld& World, TArray<TWeakObjectPtr<UPhotoCuttableComponent>>& CutTargets,
+		TArray<TWeakObjectPtr<AActor>>& Spawned, TArray<TWeakObjectPtr<APortalActor>>& CutPortals,
+		FSlicingEventRecord* StatsEvent = nullptr)
+	{
+		if (!Stage(StatsEvent))
+			return false;
 		for (FPreparedPhotoChange& Change : Changes)
 		{
 			if (!Change.Replacement)
@@ -752,6 +780,7 @@ public:
 
 private:
 	TArray<FPreparedPhotoChange> Changes;
+	bool bStaged = false;
 };
 
 // 복제된 기믹이 재질을 바꿔도 촬영 스타일을 계속 사용하도록 설정한다.
@@ -764,21 +793,53 @@ void ApplyFilterStyleToActor(AActor& Actor, EMaterialRenderStyle Style)
 			Mesh->PhotoRenderStyle = Style;
 }
 
-bool IsPointInsideVolume(const FFrustumPlanes& Volume, const FVector& P, float Tolerance = 18.0f)
-{
-	for (int32 i = 0; i < 6; ++i)
-	{
-		if (FVector::Dot(Volume.Planes[i].Normal, P) + Volume.Planes[i].Distance < -Tolerance)
-			return false;
-	}
-	return true;
-}
-
 FTransform GetComponentWorldTransform(const USceneComponent& Comp)
 {
 	return FTransform(Comp.GetWorldRotation(), Comp.GetWorldLocation(), Comp.GetWorldScale3D());
 }
 
+PhotoPlacementSafety::FPlayerCapsuleParams MakePlayerCapsuleParams(
+	const APhotoPuzzleCharacter& Character,
+	const FTransform& Anchor)
+{
+	PhotoPlacementSafety::FPlayerCapsuleParams CapsuleParams;
+	if (Character.CapsuleComponent)
+	{
+		CapsuleParams.Center = Character.CapsuleComponent->GetWorldLocation();
+		CapsuleParams.Radius = Character.CapsuleComponent->GetScaledCapsuleRadius();
+		CapsuleParams.HalfHeight = Character.CapsuleComponent->GetScaledCapsuleHalfHeight();
+	}
+	CapsuleParams.IgnoreActor = &Character;
+	CapsuleParams.PreferredHorizontalForward = Anchor.GetForward();
+	return CapsuleParams;
+}
+
+int32 AddCapturedActorSafetyCollider(
+	PhotoPlacementSafety::FStagedPlacementColliders& Colliders,
+	FPhysScene& PhysScene,
+	const FPhotoCapturedActor& Cap,
+	const FTransform& WorldPose)
+{
+	if (Cap.CollisionProfile == FName("NoCollision"))
+		return INDEX_NONE;
+	if (Cap.Kind == ECapturedActorKind::StaticMesh)
+	{
+		if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(Cap.MeshPath))
+		{
+			UBodySetup* PrimarySetup = Cap.bUseTriangleMeshCollision
+				? Mesh->GetTriangleMeshBodySetup()
+				: Mesh->GetBodySetup();
+			return Colliders.AddMeshCollider(
+				PhysScene, WorldPose, PrimarySetup, Cap.CollisionProfile, nullptr, Mesh->GetBodySetup());
+		}
+		return INDEX_NONE;
+	}
+	if (Cap.Kind == ECapturedActorKind::PowerPad)
+		return Colliders.AddBoxCollider(PhysScene, WorldPose, APhotoPowerPad::GetCollisionHalfExtent(), FName("BlockAll"));
+	if (Cap.Kind == ECapturedActorKind::TV)
+		return Colliders.AddBoxCollider(PhysScene, WorldPose, APhotoTVActor::GetCollisionHalfExtent(), FName("BlockAll"));
+	return INDEX_NONE;
+}
 AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Cap, const FTransform& Anchor,
 	const TSharedPtr<const FPreCapturedPhoto>& ContainingPhoto)
 {
@@ -981,7 +1042,7 @@ FNonDestructivePlatformExtractionResult ExtractCapturedCuttablePiecesInVolume(
 			// 촬영 면역 오브젝트가 촬영 볼륨 안에 있으면 셔터 완료 시 보호막 이펙트를 재생한다 (배경판 제외)
 			if (!PhotoProtection::CanCapture(Actor) && !Cast<APhotoPuzzleBackdrop>(Actor))
 			{
-				if (OutBlockedActors && VolumeMayIntersectActorMeshes(Volume, *Actor, true))
+				if (OutBlockedActors && PhotoCaptureCameraMath::VolumeMayIntersectActorMeshes(Volume, *Actor, true))
 					OutBlockedActors->Add(Actor);
 				continue;
 			}
@@ -1270,7 +1331,7 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				if (ClassifyBoxInFrustum(WorldBox, Volume, Mask) == EFrustumTest::Outside)
 					continue;
 				const FVector Center = (WorldBox.Min + WorldBox.Max) * 0.5f;
-				if (!IsPointInsideVolume(Volume, Center, 65.0f))
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Center, 65.0f))
 					continue;
 
 				FPhotoCapturedActor Cap;
@@ -1296,7 +1357,7 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 					continue;
 				if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
 					continue;
-				if (!IsPointInsideVolume(Volume, Battery->GetActorLocation(), 20.0f))
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Battery->GetActorLocation(), 20.0f))
 					continue;
 				FPhotoCapturedActor Cap;
 				Cap.Kind = ECapturedActorKind::Battery;
@@ -1308,7 +1369,7 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 			else if (auto* Pickup = Cast<APhotoPickupActor>(Actor))
 			{
 				if (!Pickup->bPhotoCaptureTarget || Pickup->IsPickedUp() ||
-					!IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
+					!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
 					continue;
 				if (!Pickup->bRepeatContainingPhoto && Pickup->PhotoAssetPath.empty() &&
 					(bBakingAsset || (!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())))
@@ -1332,7 +1393,7 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 			{
 				if (!Pad->bPhotoCaptureTarget)
 					continue;
-				if (!IsPointInsideVolume(Volume, Pad->GetActorLocation(), 30.0f))
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Pad->GetActorLocation(), 30.0f))
 					continue;
 				FPhotoCapturedActor Cap;
 				Cap.Kind = ECapturedActorKind::PowerPad;
@@ -1348,7 +1409,7 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 			{
 				if (!TV->bPhotoCaptureTarget)
 					continue;
-				if (!IsPointInsideVolume(Volume, TV->GetActorLocation(), 30.0f))
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, TV->GetActorLocation(), 30.0f))
 					continue;
 				FPhotoCapturedActor Cap;
 				Cap.Kind = ECapturedActorKind::TV;
@@ -1361,10 +1422,14 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 			}
 			else if (auto* Portal = Cast<APortalActor>(Actor))
 			{
-				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent())
+				const bool bShouldHide = OutSourceActors && PhotoBackdropCapture::ShouldHidePortalInBackdrop(*Portal, Volume);
+				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent() ||
+					!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
+				{
+					if (bShouldHide)
+						OutSourceActors->Add(Actor);
 					continue;
-				if (!IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
-					continue;
+				}
 				FPhotoCapturedActor Cap;
 				Cap.Kind = ECapturedActorKind::Portal;
 				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
@@ -2257,10 +2322,68 @@ void APhotoPuzzlePlayerController::ApplyRewindBridgePose(float Time)
 	}
 }
 
+namespace
+{
+PhotoGameplayState::FPhotoSlotSummary MakeSlotSummary(const FHeldPhotoSlot& Slot)
+{
+	return {
+		Slot.Pieces.Num(),
+		Slot.CapturedActors.Num(),
+		(Slot.BackdropTexture || Slot.Texture) && !Slot.BackdropMesh.Vertices.IsEmpty()
+	};
+}
+}
+
+PhotoGameplayState::FPhotoStateSnapshot APhotoPuzzlePlayerController::BuildGameplayStateSnapshot() const
+{
+	PhotoGameplayState::FPhotoStateSnapshot State;
+	State.InventoryCount = PhotoInventory.Num();
+	State.ActivePhotoIndex = ActivePhotoIndex;
+	State.HoldState = HoldState;
+	State.HeldState = HeldState;
+	State.bHasHeldItem = HeldActor.IsValid();
+	State.bHasPhoto = bHasPhoto;
+	State.bPhotoUsed = bPhotoUsed;
+	State.bPhotoPreviewDirty = bPhotoPreviewDirty;
+	State.bPlaceHolding = bPlaceHolding;
+	State.bPlacementBlockedBySafety = bPlacementBlockedBySafety;
+	State.PlaceHoldTime = PlaceHoldTime;
+	State.PhotoRollAngle = PhotoRollAngle;
+	State.AimBlendAlpha = AimBlendAlpha;
+	State.CaptureStatus = CaptureStatus;
+	State.PlacementStatus = PlacementStatus;
+	State.ActiveSlot = {
+		PhotoPieces.Num(),
+		PhotoCapturedActors.Num(),
+		(BackdropTexture || CapturedTexture) && !PhotoBackdropMesh.Vertices.IsEmpty()
+	};
+	return State;
+}
+
+void APhotoPuzzlePlayerController::ApplyGameplayStateSnapshot(const PhotoGameplayState::FPhotoStateSnapshot& State)
+{
+	ActivePhotoIndex = State.ActivePhotoIndex;
+	HoldState = State.HoldState;
+	HeldState = State.HeldState;
+	bHasPhoto = State.bHasPhoto;
+	bPhotoUsed = State.bPhotoUsed;
+	bPhotoPreviewDirty = State.bPhotoPreviewDirty;
+	bPlaceHolding = State.bPlaceHolding;
+	bPlacementBlockedBySafety = State.bPlacementBlockedBySafety;
+	PlaceHoldTime = State.PlaceHoldTime;
+	PhotoRollAngle = State.PhotoRollAngle;
+	AimBlendAlpha = State.AimBlendAlpha;
+	CaptureStatus = State.CaptureStatus;
+	PlacementStatus = State.PlacementStatus;
+}
+
 void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 {
+	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
 	if (ActivePhotoIndex < 0 || ActivePhotoIndex >= PhotoInventory.Num())
 	{
+		PhotoGameplayState::ApplySyncActiveSlot(State, nullptr);
+		ApplyGameplayStateSnapshot(State);
 		PhotoPieces.Reset();
 		PhotoCapturedActors.Reset();
 		CapturedTexture.reset();
@@ -2268,14 +2391,16 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 		CurrentPhotoAssetPath.clear();
 		PhotoBackdropMesh = FStaticMeshData{};
 		PhotoFrozenLight = FFrozenPhotoLightData{};
-		bHasPhoto = false;
-		bPhotoUsed = true;
-		bPhotoPreviewDirty = true;
+		ClearPreviews();
+		bPhotoPreviewDirty = false;
 		UpdateHeldPhotoVisual(nullptr, 300.0f / 188.0f);
 		return;
 	}
 
 	const FHeldPhotoSlot& Slot = PhotoInventory[ActivePhotoIndex];
+	const PhotoGameplayState::FPhotoSlotSummary Summary = MakeSlotSummary(Slot);
+	PhotoGameplayState::ApplySyncActiveSlot(State, &Summary);
+	ApplyGameplayStateSnapshot(State);
 	PhotoPieces = Slot.Pieces;
 	PhotoCapturedActors = Slot.CapturedActors;
 	VolumeInPhoto = Slot.Volume;
@@ -2285,33 +2410,26 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 	CapturedTexture = Slot.Texture;
 	BackdropTexture = Slot.BackdropTexture ? Slot.BackdropTexture : Slot.Texture;
 	CurrentPhotoAssetPath = Slot.PhotoAssetPath;
-	bHasPhoto = true;
-	bPhotoUsed = false;
-	bPhotoPreviewDirty = true;
 	RebuildPreviews();
+	bPhotoPreviewDirty = false;
 
-	if (CapturedTexture)
+	UpdateHeldPhotoVisual(CapturedTexture.get(), Slot.Aspect);
+	if (CapturedTexture && PhotoImage)
 	{
-		UpdateHeldPhotoVisual(CapturedTexture.get(), Slot.Aspect);
-		if (PhotoImage)
-		{
-			PhotoImage->SetTexture(CapturedTexture.get());
-			PhotoImage->SetThumbnailSize(Slot.ThumbnailSize);
-			PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
-		}
+		PhotoImage->SetTexture(CapturedTexture.get());
+		PhotoImage->SetThumbnailSize(Slot.ThumbnailSize);
+		PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
 	}
 }
 
-void APhotoPuzzlePlayerController::AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold)
+void APhotoPuzzlePlayerController::AddPhotoToInventory(FHeldPhotoSlot Slot, bool bHoldAfterAdd)
 {
 	PhotoInventory.Add(std::move(Slot));
-	if (bSelectAndHold || ActivePhotoIndex < 0)
-	{
-		ActivePhotoIndex = PhotoInventory.Num() - 1;
-		SyncActivePhotoFromInventory();
-		if (bSelectAndHold)
-			SetPhotoHeld(true);
-	}
+	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+	const PhotoGameplayState::FPhotoSlotSummary Summary = MakeSlotSummary(PhotoInventory.Last());
+	PhotoGameplayState::ApplyAddPhoto(State, Summary, bHoldAfterAdd);
+	ApplyGameplayStateSnapshot(State);
+	SyncActivePhotoFromInventory();
 }
 
 void APhotoPuzzlePlayerController::CycleHeldPhoto()
@@ -2656,33 +2774,14 @@ void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& 
 
 void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
 {
-	if (bInHeld && (!bHasPhoto || bPhotoUsed || HeldState == EHeldObjectState::Item))
-		return;
-
-	PlacementStatus.clear();
-	bPlaceHolding = false;
-	PlaceHoldTime = 0.0f;
-	PhotoRollAngle = 0.0f;
-	AimBlendAlpha = 0.0f;
-	if (bInHeld)
-	{
-		const bool bPickingUpPhoto = !IsPhotoHeld();
-		HoldState = EPhotoHoldState::Ready;
-		HeldState = EHeldObjectState::Photo;
-		if (bPickingUpPhoto)
-			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoLift);
-		if (bPhotoPreviewDirty)
-		{
-			RebuildPreviews();
-			bPhotoPreviewDirty = false;
-		}
-	}
-	else
-	{
-		HoldState = EPhotoHoldState::None;
-		if (HeldState == EHeldObjectState::Photo)
-			HeldState = HeldActor.IsValid() ? EHeldObjectState::Item : EHeldObjectState::None;
-	}
+	const bool bPickingUpPhoto = bInHeld && !IsPhotoHeld();
+	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+	const bool bShouldRebuild = PhotoGameplayState::ApplySetPhotoHeld(State, bInHeld);
+	ApplyGameplayStateSnapshot(State);
+	if (bPickingUpPhoto && IsPhotoHeld())
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoLift);
+	if (bShouldRebuild)
+		RebuildPreviews();
 }
 
 void APhotoPuzzlePlayerController::StandUpFromChair()
@@ -3197,8 +3296,11 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	NewSlot.Aspect = CapturedAspect;
 	NewSlot.ThumbnailSize = FVector2(ThumbW, ThumbH);
 	AddPhotoToInventory(std::move(NewSlot), false);
-	CaptureStatus = (PhotoPieces.IsEmpty() && PhotoCapturedActors.IsEmpty())
-		? "Photo captured (no geometry)" : "Photo captured";
+	CaptureStatus = PhotoGameplayState::ComputeInstantCaptureStatus({
+		PhotoPieces.Num(),
+		PhotoCapturedActors.Num(),
+		(BackdropTexture || CapturedTexture) && !PhotoBackdropMesh.Vertices.IsEmpty()
+	});
 
 	// 셔터 연출: 촬영 영역에 셔터 커튼을 내렸다가 올린다.
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
@@ -3243,6 +3345,13 @@ void UPhotoPuzzleImage::SetMeshOverlay(const TArray<FPhotoPuzzlePiece>& Pieces, 
 
 void APhotoPuzzlePlayerController::ClearPreviews()
 {
+	if (PreviewSafetyColliders)
+		PreviewSafetyColliders->Reset();
+	PreviewSafetyBoundScene = nullptr;
+	PreviewPieceColliderIndices.Reset();
+	PreviewCapturedActorColliderIndices.Reset();
+	bPreviewSafetyCollidersBuilt = false;
+
 	for (UStaticMeshComponent* Preview : PlacementPreviews)
 	{
 		auto* Anchor = Preview->GetAttachParent();
@@ -3281,6 +3390,104 @@ bool APhotoPuzzlePlayerController::IsPhotoPlacementRollAligned() const
 	return !Required || std::abs(std::remainder(PhotoRollAngle - *Required, 360.0f)) <= RollTolerance;
 }
 
+FTransform APhotoPuzzlePlayerController::GetPlacementPieceWorldTransform(int32 Index) const
+{
+	if (PlacementPreviews.IsValidIndex(Index) && PlacementPreviews[Index])
+		return GetComponentWorldTransform(*PlacementPreviews[Index]);
+	const FTransform BoxWorld = PlaceBox(PhotoPieces[Index].BoxInPhoto, PlacementAnchor);
+	const FTransform& LocalMesh = PhotoPieces[Index].MeshInBox;
+	return FTransform(
+		BoxWorld.Rotation * LocalMesh.Rotation,
+		BoxWorld.Location + BoxWorld.Rotation.RotateVector(LocalMesh.Location * BoxWorld.Scale),
+		BoxWorld.Scale * LocalMesh.Scale);
+}
+
+PhotoPlacementSafety::FPlacementEscapeResult APhotoPuzzlePlayerController::EvaluatePreviewPlacementSafety(
+	UWorld& World,
+	const APhotoPuzzleCharacter& Character,
+	const FTransform& Anchor)
+{
+	FPhysScene* PhysScene = World.GetPhysicsScene();
+	if (!PhysScene || !Character.CapsuleComponent)
+		return {};
+
+	if (!PreviewSafetyColliders)
+		PreviewSafetyColliders = MakeUnique<PhotoPlacementSafety::FStagedPlacementColliders>();
+
+	if (!bPreviewSafetyCollidersBuilt || PreviewSafetyBoundScene != PhysScene)
+	{
+		PreviewSafetyColliders->Reset();
+		PreviewPieceColliderIndices.Reset();
+		PreviewCapturedActorColliderIndices.Reset();
+		PreviewPieceColliderIndices.Reserve(PhotoPieces.Num());
+		PreviewCapturedActorColliderIndices.Reserve(PhotoCapturedActors.Num());
+
+		for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
+		{
+			const FPhotoPuzzlePiece& Piece = PhotoPieces[Index];
+			const FTransform WorldPose = GetPlacementPieceWorldTransform(Index);
+			int32 ColliderIdx = INDEX_NONE;
+			if (Piece.CapturedSolid)
+			{
+				ColliderIdx = PreviewSafetyColliders->AddConvexHullsCollider(
+					*PhysScene,
+					WorldPose,
+					GetMeshCutSolidConvexHulls(*Piece.CapturedSolid),
+					FName("BlockAll"),
+					Piece.PhysicsSettings.get());
+			}
+			if (ColliderIdx == INDEX_NONE && PreviewMeshes.IsValidIndex(Index) && PreviewMeshes[Index])
+			{
+				ColliderIdx = PreviewSafetyColliders->AddMeshCollider(
+					*PhysScene,
+					WorldPose,
+					PreviewMeshes[Index]->GetBodySetup(),
+					FName("BlockAll"),
+					Piece.PhysicsSettings.get());
+			}
+			PreviewPieceColliderIndices.Add(ColliderIdx);
+		}
+
+		for (const FPhotoCapturedActor& Cap : PhotoCapturedActors)
+		{
+			const FTransform WorldPose = PlaceBox(Cap.ActorInPhoto, Anchor);
+			PreviewCapturedActorColliderIndices.Add(
+				AddCapturedActorSafetyCollider(*PreviewSafetyColliders, *PhysScene, Cap, WorldPose));
+		}
+
+		PreviewSafetyBoundScene = PhysScene;
+		bPreviewSafetyCollidersBuilt = true;
+	}
+	else
+	{
+		for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
+		{
+			if (PreviewPieceColliderIndices.IsValidIndex(Index))
+			{
+				PreviewSafetyColliders->SetColliderTransform(
+					PreviewPieceColliderIndices[Index], GetPlacementPieceWorldTransform(Index));
+			}
+		}
+		for (int32 Index = 0; Index < PhotoCapturedActors.Num(); ++Index)
+		{
+			if (PreviewCapturedActorColliderIndices.IsValidIndex(Index))
+			{
+				PreviewSafetyColliders->SetColliderTransform(
+					PreviewCapturedActorColliderIndices[Index],
+					PlaceBox(PhotoCapturedActors[Index].ActorInPhoto, Anchor));
+			}
+		}
+	}
+
+	TArray<const FBodyInstance*> IncomingBodies;
+	PreviewSafetyColliders->AppendBodyPtrs(IncomingBodies);
+	if (IncomingBodies.IsEmpty())
+		return {};
+
+	const PhotoPlacementSafety::FPlayerCapsuleParams CapsuleParams = MakePlayerCapsuleParams(Character, Anchor);
+	return PhotoPlacementSafety::ResolvePlayerPlacementEscape(World, CapsuleParams, IncomingBodies);
+}
+
 void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Character)
 {
 	FMinimalViewInfo View;
@@ -3302,13 +3509,38 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 	for (int32 Index = 0; Index < PhotoPieces.Num(); ++Index)
 	{
 		const FTransform Box = PlaceBox(PhotoPieces[Index].BoxInPhoto, Anchor);
+		if (!PlacementPreviews.IsValidIndex(Index))
+		{
+			bCanPlace = false;
+			continue;
+		}
 		UStaticMeshComponent* Preview = PlacementPreviews[Index];
 		Preview->GetAttachParent()->SetTransform(Box);
 		if (!Preview->GetStaticMesh())
 			bCanPlace = false;
 	}
 
-	UMaterial* Material = bCanPlace ? ValidPreviewMaterial : BlockedPreviewMaterial;
+	if (bCanPlace)
+	{
+		if (UWorld* World = GetWorld(); World && World->GetPhysicsScene() && Character.CapsuleComponent)
+		{
+			const PhotoPlacementSafety::FPlacementEscapeResult EscapeResult =
+				EvaluatePreviewPlacementSafety(*World, Character, Anchor);
+			PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+			PhotoGameplayState::ApplyUpdatePlacementSafety(State, EscapeResult.IsAllowed(), EscapeResult.BlockedReason);
+			ApplyGameplayStateSnapshot(State);
+			if (!EscapeResult.IsAllowed())
+				bCanPlace = false;
+		}
+	}
+	else if (bPlacementBlockedBySafety)
+	{
+		PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+		PhotoGameplayState::ApplyUpdatePlacementSafety(State, true);
+		ApplyGameplayStateSnapshot(State);
+	}
+
+	UMaterial* Material = (bCanPlace && PlacementStatus.empty()) ? ValidPreviewMaterial : BlockedPreviewMaterial;
 	for (UStaticMeshComponent* Preview : PlacementPreviews)
 		for (int32 Slot = 0; Slot < Preview->GetNumMaterials(); ++Slot)
 			if (Preview->GetMaterial(Slot) != Material)
@@ -3605,7 +3837,8 @@ void APhotoPuzzlePlayerController::MaterializePerspectivePhoto(APerspectivePhoto
 				if (!Actor || World.IsPendingDestroy(Actor) || Actor == &Puzzle ||
 					Puzzle.IsTargetActor(Actor) || Cast<APhotoPuzzleBackdrop>(Actor))
 					continue;
-				if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(CutVolume, *Actor, true))
+				if (!PhotoProtection::CanOverwrite(Actor) &&
+					PhotoCaptureCameraMath::VolumeMayIntersectActorMeshes(CutVolume, *Actor, true))
 					PhotoProtection::TriggerBlockedEffect(Actor);
 			}
 	}
@@ -3675,7 +3908,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	}
 	for (int32 Index = 0; bPrepared && Index < PhotoPieces.Num(); ++Index)
 	{
-		const FTransform PieceWorldTransform = GetComponentWorldTransform(*PlacementPreviews[Index]);
+		const FTransform PieceWorldTransform = GetPlacementPieceWorldTransform(Index);
 		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], PieceWorldTransform, &StatsEvent,
 			&PhotoFrozenLight, &PlacementAnchor);
 		if (!bPrepared)
@@ -3684,8 +3917,56 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			FailureReason = Changes.FailureReason;
 		}
 	}
+	if (bPrepared && !Changes.Stage(&StatsEvent))
+	{
+		FailedAsset = Changes.FailedAsset;
+		FailureReason = Changes.FailureReason;
+		bPrepared = false;
+	}
+
+	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
+	PhotoPlacementSafety::FStagedPlacementColliders CapturedColliders;
+	PhotoPlacementSafety::FPlacementEscapeResult EscapeResult;
+	if (bPrepared && Character && Character->CapsuleComponent && World.GetPhysicsScene())
+	{
+		FPhysScene& PhysScene = *World.GetPhysicsScene();
+		TArray<const FBodyInstance*> IncomingBodies;
+		TArray<const FBodyInstance*> ReplacementBodies;
+		TArray<const UPrimitiveComponent*> IgnoredComponents;
+		Changes.CollectPlacementSafetyBodies(IncomingBodies, ReplacementBodies, IgnoredComponents);
+
+		for (const FPhotoCapturedActor& Cap : PhotoCapturedActors)
+			AddCapturedActorSafetyCollider(CapturedColliders, PhysScene, Cap, PlaceBox(Cap.ActorInPhoto, PlacementAnchor));
+		CapturedColliders.AppendBodyPtrs(IncomingBodies);
+
+		const PhotoPlacementSafety::FPlayerCapsuleParams CapsuleParams =
+			MakePlayerCapsuleParams(*Character, PlacementAnchor);
+
+		EscapeResult = PhotoPlacementSafety::ResolvePlayerPlacementEscape(
+			World, CapsuleParams, IncomingBodies, ReplacementBodies, IgnoredComponents);
+		if (!EscapeResult.IsAllowed())
+		{
+			const FString BlockedReason = EscapeResult.BlockedReason.empty()
+				? FString("Placement blocked - no safe space for player")
+				: EscapeResult.BlockedReason;
+			PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+			PhotoGameplayState::ApplyPlacementBlocked(State, BlockedReason);
+			ApplyGameplayStateSnapshot(State);
+			StatsEvent.bSucceeded = false;
+			StatsEvent.FailureSummary = BlockedReason;
+			StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
+			FSlicingStats::RecordEvent(std::move(StatsEvent));
+			KRS_LOG(Warning, "[PhotoPuzzle] Placement aborted atomically - {}", BlockedReason);
+			return;
+		}
+	}
+
+	const FVector PrePushLocation = (Character && Character->CapsuleComponent)
+		? Character->CapsuleComponent->GetWorldLocation()
+		: FVector::ZeroVector;
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
-	auto BeforeAction = bPrepared ? CaptureRewindMarker("Placement", Cast<APhotoPuzzleCharacter>(GetPawn())) : nullptr;
+	// Capture rewind marker BEFORE moving the player so rewind restores exact pre-push state (ADR 0001).
+	auto BeforeAction = bPrepared ? CaptureRewindMarker("Placement", Character) : nullptr;
 	if (!bPrepared || !Changes.Apply(World, CutTargets, Spawned, CutPortals, &StatsEvent))
 	{
 		if (FailedAsset.empty())
@@ -3693,6 +3974,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		if (FailureReason.empty())
 			FailureReason = Changes.FailureReason.empty() ? FString("Placement apply failed") : Changes.FailureReason;
 		PlacementStatus = "Placement failed - photo kept";
+		bPlacementBlockedBySafety = false;
 		StatsEvent.bSucceeded = false;
 		StatsEvent.FailureSummary = std::format("{}: {}", FailedAsset, FailureReason);
 		StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
@@ -3700,6 +3982,19 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		KRS_LOG(Warning, "[PhotoPuzzle] Placement aborted - asset '{}' failed: {} ({})",
 			FailedAsset, FailureReason, PlacementStatus);
 		return;
+	}
+
+	if (Character && Character->CapsuleComponent && EscapeResult.RequiresMove())
+	{
+		Character->CapsuleComponent->SetWorldLocation(EscapeResult.SafeLocation, false);
+		if (Character->CharacterMovementComponent &&
+			EscapeResult.SafeLocation.Z > PrePushLocation.Z + KINDA_SMALL_NUMBER &&
+			Character->CharacterMovementComponent->Velocity.Z < 0.0f)
+		{
+			Character->CharacterMovementComponent->Velocity.Z = 0.0f;
+		}
+		KRS_LOG(Info, "[PhotoPuzzle] Pushed player out of overlapping photo placement by {:.2f}cm",
+			EscapeResult.DisplacementDistance);
 	}
 
 	StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
@@ -3776,21 +4071,26 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		{
 			if (!Actor || World.IsPendingDestroy(Actor) || Cast<APhotoPuzzleBackdrop>(Actor))
 				continue;
-			if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(PlacementVolume, *Actor, true))
+			if (!PhotoProtection::CanOverwrite(Actor) &&
+				PhotoCaptureCameraMath::VolumeMayIntersectActorMeshes(PlacementVolume, *Actor, true))
 				PhotoProtection::TriggerBlockedEffect(Actor);
 		}
 
 	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr,
 		std::move(BeforeAction), EPhotoRewindAction::Placement, std::move(CutPortals));
 	const int32 PlacedPieces = PhotoPieces.Num();
-	if (ActivePhotoIndex >= 0 && ActivePhotoIndex < PhotoInventory.Num())
-	{
+	PhotoGameplayState::FPhotoStateSnapshot PostPlaceState = BuildGameplayStateSnapshot();
+	if (PhotoInventory.IsValidIndex(ActivePhotoIndex))
 		PhotoInventory.RemoveAt(ActivePhotoIndex);
-		if (PhotoInventory.IsEmpty())
-			ActivePhotoIndex = -1;
-		else if (ActivePhotoIndex >= PhotoInventory.Num())
-			ActivePhotoIndex = PhotoInventory.Num() - 1;
-	}
+	const int32 NextIndex = PhotoInventory.IsEmpty()
+		? -1
+		: std::min(ActivePhotoIndex, PhotoInventory.Num() - 1);
+	const std::optional<PhotoGameplayState::FPhotoSlotSummary> NextSummary =
+		PhotoInventory.IsValidIndex(NextIndex)
+		? std::optional<PhotoGameplayState::FPhotoSlotSummary>(MakeSlotSummary(PhotoInventory[NextIndex]))
+		: std::nullopt;
+	PhotoGameplayState::ApplyPlacementCommitted(PostPlaceState, NextSummary ? &*NextSummary : nullptr);
+	ApplyGameplayStateSnapshot(PostPlaceState);
 	SyncActivePhotoFromInventory();
 	SetPhotoHeld(false);
 	PhotoAudio::PlayOneShot(&World, PhotoAudio::EEvent::PlacementCommit);
@@ -3898,6 +4198,7 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	PhotoBackdropMesh = Ev.BackdropMesh;
 	PhotoFrozenLight = Ev.FrozenLight;
 	PlacementStatus.clear();
+	bPlacementBlockedBySafety = false;
 	PhotoPieces = Ev.Pieces;
 	PhotoCapturedActors = Ev.CapturedActors;
 	CapturedTexture = Ev.Texture;
@@ -4533,6 +4834,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 				bPlaceHolding = false;
 				PlaceHoldTime = 0.0f;
 				PlacementStatus.clear();
+				bPlacementBlockedBySafety = false;
 				UpdatePlacement(*Character);
 				if (bCanPlace)
 					PlacePhoto();
@@ -4811,11 +5113,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		{
 			DropHeldItem(*Character);
 		}
-		else if (SeatedChair.IsValid())
-	{
-		PhotoPrompt->SetText("[E] Stand up");
-	}
-	else if (FocusedInteractable.IsValid())
+		else if (FocusedInteractable.IsValid())
 		{
 			MarkKeyHintLearned(KeyHint_Interact);
 			if (AActor* Target = FocusedInteractable->GetOwner())
@@ -4875,6 +5173,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	else if (Key == static_cast<int32>(EKeyCode::LButton) && bHeld)
 	{
 		PlacementStatus.clear();
+		bPlacementBlockedBySafety = false;
 		if (HoldState == EPhotoHoldState::Ready)
 		{
 			HoldState = EPhotoHoldState::Aiming;

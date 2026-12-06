@@ -3,12 +3,18 @@
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 
 #include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/Level.h"
 #include "Engine/PhotoCapture.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Actor/PortalActor.h"
+#include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
+#include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Launch/LaunchEngineLoop.h"
+#include "Math/Frustum.h"
 #include "Render/RenderDevice.h"
 #include "Render/Renderer.h"
 #include "Render/SceneRenderData.h"
@@ -97,7 +103,28 @@ FSceneRenderOptions BuildCleanBackdropOptions(UWorld& World, const FSceneRenderO
 	Options.ShowFlags.VisualizeDepthOfField = false;
 	return Options;
 }
+bool HasAnyShownPrimitive(const AActor& Actor)
+{
+	for (UActorComponent* Comp : Actor.GetComponents())
+	{
+		const auto* Primitive = Cast<UPrimitiveComponent>(Comp);
+		if (Primitive && Primitive->IsShown(true))
+			return true;
+	}
+	return false;
+}
 } // namespace
+
+bool ShouldHidePortalInBackdrop(const APortalActor& Portal, const FFrustumPlanes& Volume)
+{
+	const UWorld* World = Portal.GetWorld();
+	if (!Portal.GetRootComponent() || (World && World->IsPendingDestroy(&Portal)) || !PhotoProtection::CanCapture(&Portal))
+		return false;
+
+	const bool bPointInside = PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Portal.GetActorLocation(), 40.0f);
+	const bool bMeshIntersects = PhotoCaptureCameraMath::VolumeMayIntersectActorMeshes(Volume, Portal, false);
+	return (bPointInside || bMeshIntersects) && HasAnyShownPrimitive(Portal);
+}
 
 TArray<AActor*> CollectForegroundActors(const UWorld* World, const TArray<TWeakObjectPtr<AActor>>& RawActors)
 {
