@@ -33,6 +33,11 @@ public:
 	FNavigationPathResult FindPathToLocationSynchronously(const FVector& Start, const FVector& Goal,
 		const FNavAgentProperties& QueryAgent, const FNavQueryExtent* GoalExtent = nullptr);
 
+	bool ProjectPointToNavigation(const FVector& Point, FVector& OutProjected,
+		const FNavQueryExtent* Extent = nullptr) const;
+	bool ProjectPointToNavigation(const FVector& Point, const FNavAgentProperties& QueryAgent,
+		FVector& OutProjected, const FNavQueryExtent* Extent = nullptr) const;
+
 	// 반경·높이가 질의 에이전트를 모두 덮는 것 중 가장 작은 에이전트, 없으면 가장 가까운 에이전트. 없으면 -1.
 	int32 FindBestAgentIndex(const FNavAgentProperties& QueryAgent) const;
 	int32 GetAgentCount() const { return Entries.Num(); }

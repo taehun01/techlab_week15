@@ -150,6 +150,50 @@ namespace LuaBindingsDetail
 			                 return {NavResultName(Result.Status), Points};
 		                 });
 
+		// 지정 좌표를 내비메시 표면에 투영한다. 실패하거나 내비 데이터가 없으면 nil을 반환한다.
+		// AgentRadius/AgentHeight를 하나라도 주면 해당 에이전트 규격에 맞는 내비메시를 사용하고,
+		// ExtentH/ExtentV를 하나라도 주면 탐색 반경(생략 축은 기본값 75 / 100)을 덮어쓴다.
+		Lua.set_function("ProjectPointToNavigation",
+		                 [](sol::this_environment Env, const FVector& Point,
+		                    sol::optional<float> AgentRadius, sol::optional<float> AgentHeight,
+		                    sol::optional<float> ExtentH, sol::optional<float> ExtentV)
+		                     -> sol::optional<FVector>
+		                 {
+			                 AActor* Owner = OwnerFromEnv(Env);
+			                 UWorld* World = Owner ? Owner->GetWorld() : nullptr;
+			                 UNavigationSystemV1* Navigation = UNavigationSystemV1::GetCurrent(World);
+			                 if (!Navigation)
+				                 return sol::nullopt;
+
+			                 FNavQueryExtent Extent;
+			                 if (ExtentH)
+				                 Extent.Horizontal = *ExtentH;
+			                 if (ExtentV)
+				                 Extent.Vertical = *ExtentV;
+			                 const bool bOverrideExtent = ExtentH.has_value() || ExtentV.has_value();
+			                 const FNavQueryExtent* ExtentPtr = bOverrideExtent ? &Extent : nullptr;
+
+			                 FVector Projected = FVector::ZeroVector;
+			                 bool bProjected = false;
+			                 if (AgentRadius || AgentHeight)
+			                 {
+				                 FNavAgentProperties QueryAgent;
+				                 if (AgentRadius)
+					                 QueryAgent.Radius = *AgentRadius;
+				                 if (AgentHeight)
+					                 QueryAgent.Height = *AgentHeight;
+				                 bProjected = Navigation->ProjectPointToNavigation(Point, QueryAgent, Projected, ExtentPtr);
+			                 }
+			                 else
+			                 {
+				                 bProjected = Navigation->ProjectPointToNavigation(Point, Projected, ExtentPtr);
+			                 }
+
+			                 if (!bProjected)
+				                 return sol::nullopt;
+			                 return Projected;
+		                 });
+
 		Lua.set_function("IsKeyDown", [](const std::string& K)
 		                 { return FInputSystem::IsKeyDown(ToKeyCode(K)); });
 		Lua.set_function("IsKeyPressed", [](const std::string& K)

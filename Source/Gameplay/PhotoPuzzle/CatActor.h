@@ -4,6 +4,10 @@
 #include "GameFramework/Actor.h"
 #include "CatActor.generated.h"
 
+class UAnimGraphInstance;
+class UPathFollowingComponent;
+struct FLuaScriptInstance;
+
 // 가이드 고양이 메시: 재생 중인 애니메이션(Idle 등) 위에 머리 본만 플레이어 쪽으로 돌린다 (UE LookAt 노드와 같은 역할).
 //   - 이 모델은 머리가 옆으로 꺾여 있어, 얼굴 방향은 얼굴 앞에 놓인 look 본(머리 → look)으로 정한다.
 //   - 플레이어가 반경 밖이거나 몸 뒤쪽에 있으면 서서히 원래 애니메이션으로 돌아온다.
@@ -35,16 +39,20 @@ public:
 	UPROPERTY(EditAnywhere)
 	float BlendSpeed = 4.0f;
 
+	// 바인드 포즈(Pelvis -> Neck)의 컴포넌트 공간 Yaw(도). DesiredYaw - Offset으로 액터 Yaw를 맞춘다.
+	float GetMeshForwardYawOffsetDegrees() const;
+
 protected:
 	void PostEvaluateAnimation(float DeltaTime) override;
 
 private:
-	bool CacheBones();
+	bool CacheBones() const;
 
-	int32 HeadIndex = -1;
-	int32 NeckIndex = -1;
-	int32 PelvisIndex = -1;
-	FVector HeadLocalForward = FVector(1, 0, 0); // 머리 본 로컬 공간의 얼굴 방향
+	mutable int32 HeadIndex = -1;
+	mutable int32 NeckIndex = -1;
+	mutable int32 PelvisIndex = -1;
+	mutable FVector HeadLocalForward = FVector(1, 0, 0); // 머리 본 로컬 공간의 얼굴 방향
+	mutable float MeshForwardYawOffsetDegrees = 0.0f;
 	FVector LastLookDirection = FVector::ZeroVector; // 컴포넌트 공간, 플레이어가 사라져도 이 방향으로 풀린다
 	float LookWeight = 0.0f;
 };
@@ -56,8 +64,70 @@ class ACatActor : public AActor
 
 public:
 	ACatActor();
+	~ACatActor() override;
+
+	void BeginPlay() override;
+	void Tick(float DeltaTime) override;
 
 	UCatMeshComponent* GetCatMesh() const { return CatMesh; }
+	UPathFollowingComponent* GetPathFollower() const { return PathFollower; }
+
+	UPROPERTY(EditAnywhere)
+	bool bFollowPlayer = true;
+
+	UPROPERTY(EditAnywhere)
+	float FollowSpeed = 120.0f;
+
+	UPROPERTY(EditAnywhere)
+	float StartFollowDistance = 250.0f;
+
+	UPROPERTY(EditAnywhere)
+	float StopFollowDistance = 160.0f;
+
+	UPROPERTY(EditAnywhere)
+	float RotationSpeed = 5.0f;
+
+	UPROPERTY(EditAnywhere)
+	float RepathInterval = 0.35f;
+
+	UPROPERTY(EditAnywhere)
+	float WaypointAcceptanceRadius = 25.0f;
+
+	UPROPERTY(EditAnywhere)
+	float WaypointVerticalAcceptance = 80.0f;
+
+	UPROPERTY(EditAnywhere)
+	float AgentRadius = 20.0f;
+
+	UPROPERTY(EditAnywhere)
+	float AgentHeight = 55.0f;
+
+	UPROPERTY(EditAnywhere)
+	float SitDelay = 3.0f;
+
+	UPROPERTY(EditAnywhere)
+	float GroundOffsetZ = 0.0f;
+
+	UPROPERTY(EditAnywhere)
+	float WarpDistance = 1500.0f;
+
+	UPROPERTY(EditAnywhere)
+	float WarpDelay = 2.0f;
+
+	UPROPERTY(EditAnywhere)
+	FString WarpRuleScriptPath = "Content/Scripts/CatWarpRule.lua";
+
+	UPROPERTY(EditAnywhere)
+	FString WalkAnimationPath = "FBX/Cat/Cat_CatRig_Walk.anim.bin";
+
+	UPROPERTY(EditAnywhere)
+	FString SitDownAnimationPath = "FBX/Cat/Cat_CatRig_SitDown.anim.bin";
+
+	UPROPERTY(EditAnywhere)
+	FString SitIdleAnimationPath = "FBX/Cat/Cat_CatRig_SitIdle.anim.bin";
+
+	UPROPERTY(EditAnywhere)
+	FString StandUpAnimationPath = "FBX/Cat/Cat_CatRig_StandUp.anim.bin";
 
 	static constexpr const char* DefaultMeshPath = "FBX/Cat/Cat.fbx.bin";
 	static constexpr const char* DefaultIdlePath = "FBX/Cat/Cat_CatRig_Idle.anim.bin";
@@ -67,6 +137,23 @@ public:
 private:
 	// 메뉴에서 새로 놓을 때 쓸 메시·Idle·머티리얼. 씬에서 불러오면 저장된 값이 덮어쓴다
 	void ApplyDefaultAssets();
+	void BuildFollowAnimGraph();
+	void LoadWarpRuleScript();
+	void ResetFollowState();
+	bool TryWarpToTarget(const FVector& WarpTarget, const FVector& PlayerLocation, AActor* PlayerPawn);
+	float ResolveGroundZ(const FVector& Location, float FallbackZ, AActor* PlayerPawn) const;
 
 	UCatMeshComponent* CatMesh = nullptr;
+	UPathFollowingComponent* PathFollower = nullptr;
+	UAnimGraphInstance* AnimGraph = nullptr;
+	int32 StateMachineNode = INDEX_NONE;
+	TUniquePtr<FLuaScriptInstance> WarpRuleScript;
+
+	bool bIsFollowingPlayer = false;
+	float RepathTimer = 0.0f;
+	float IdleSitTimer = 0.0f;
+	float UnreachableTimer = 0.0f;
+	float BlockedRetryTimer = 0.0f;
+	FVector LastRepathCatLocation = FVector::ZeroVector;
+	FString LastPathStatus = "Idle";
 };

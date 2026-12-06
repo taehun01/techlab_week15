@@ -2271,6 +2271,7 @@ void UEditorEngine::BuildNavigation()
 			Result.GridSizeX, Result.GridSizeZ, BuildSettings.MaxGridCells, Result.EffectiveCellSize);
 		return;
 	}
+	UndoHistory.MarkDirty();
 	KRS_LOG(Info, "[NavMesh] Build Navigation 완료: 에이전트 {}, 지형 {}, 정적 메시 {}, 입력 삼각형 {}, 다각형(기본 에이전트) {}, 셀 크기 {}, 격자 {} x {} (Auto {})",
 		Agents.Num(), Result.LandscapeCount, Result.MeshComponentCount, Result.TriangleCount, Result.PolygonCount,
 		Result.EffectiveCellSize, Result.GridSizeX, Result.GridSizeZ, BuildSettings.bAutoCellSize);
@@ -2396,6 +2397,21 @@ void UEditorEngine::DrawNavigationSettings()
 		ImGui::SetItemTooltip("Points within this horizontal range snap to the nearest navmesh point. No rebuild needed.");
 		ImGui::InputFloat("Query Extent Z (cm)", &Agent.QueryExtentVertical, 0.0f, 0.0f, "%.3f");
 		ImGui::SetItemTooltip("Vertical snap range. Keep it small so goals do not snap to another floor.");
+		if (auto* Nav = UNavigationSystemV1::GetCurrent(EditorWorld); Nav && Nav->IsNavigationBuilt(Index))
+		{
+			if (Nav->GetDebugAgentIndex() == Index)
+			{
+				ImGui::TextDisabled("(Previewing)");
+			}
+			else if (ImGui::Button("Preview"))
+			{
+				Nav->SetDebugAgentIndex(Index);
+				if (EditorSettings)
+					EditorSettings->GetMutableSettings().ShowFlags.NavMesh = true;
+			}
+			if (Index > 0)
+				ImGui::SameLine();
+		}
 		if (Index > 0 && ImGui::Button("Remove Agent"))
 			RemoveIndex = Index;
 		if (!ValidationError)

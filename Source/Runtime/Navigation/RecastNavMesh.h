@@ -19,6 +19,7 @@ public:
 	FNavigationPathResult FindPath(const FVector& WorldStart, const FVector& WorldGoal,
 		const FNavQueryExtent& StartExtent, const FNavQueryExtent& GoalExtent,
 		FNavigationDebugData* DebugData = nullptr) const;
+	bool ProjectPoint(const FVector& WorldPoint, const FNavQueryExtent& Extent, FVector& OutProjected) const;
 	bool GatherDebugGeometry(FNavigationDebugData& DebugData) const;
 	bool CopyFrom(const FRecastNavMesh& Source);
 	const TArray<uint8>& GetTileData() const { return TileData; }

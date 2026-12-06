@@ -532,6 +532,29 @@ FNavigationPathResult FRecastNavMesh::FindPath(const FVector& WorldStart, const 
 	return Result;
 }
 
+bool FRecastNavMesh::ProjectPoint(const FVector& WorldPoint, const FNavQueryExtent& Extent, FVector& OutProjected) const
+{
+	if (!NavMesh || !IsFinite(WorldPoint) || !Extent.IsValid())
+		return false;
+
+	dtNavMeshQuery Query;
+	if (dtStatusFailed(Query.init(NavMesh.get(), MaxSearchNodes)))
+		return false;
+
+	dtQueryFilter Filter;
+	Filter.setIncludeFlags(WalkFlag);
+	const float Point[] = {WorldPoint.X, WorldPoint.Z, WorldPoint.Y};
+	const float HalfExtents[] = {Extent.Horizontal, Extent.Vertical, Extent.Horizontal};
+	dtPolyRef PolyRef = 0;
+	float NearestPoint[3];
+	const dtStatus Status = Query.findNearestPoly(Point, HalfExtents, &Filter, &PolyRef, NearestPoint);
+	if (dtStatusFailed(Status) || !PolyRef)
+		return false;
+
+	OutProjected = ToWorldPosition(NearestPoint);
+	return true;
+}
+
 bool FRecastNavMesh::GatherDebugGeometry(FNavigationDebugData& DebugData) const
 {
 	DebugData.SurfaceTriangles.Reset();
