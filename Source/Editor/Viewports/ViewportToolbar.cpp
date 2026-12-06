@@ -582,6 +582,8 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
 		Spawn("Photo Capture Camera", PhotoCamClass);
 	if (UClass* PhotoPickupClass = FindClass("APhotoPickupActor"))
 		Spawn("Photo Pickup", PhotoPickupClass);
+	if (UClass* CatClass = FindClass("ACatActor"))
+		Spawn("Cat", CatClass);
 	if (UClass* PhotoCuttableClass = FindClass("UPhotoCuttableComponent"))
 	{
 		if (ImGui::MenuItem("Photo Cuttable Mesh"))
