@@ -811,7 +811,9 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 						if (Batch.bIsMasked && UnlitBase)
 						{
 							// Masked 머티리얼은 알파 클립을 실행해 투명 픽셀의 깊이를 기록하지 않는다
-							FShaderProgram* MaskedShader = FRenderResourceManager::ResolveShader(UnlitBase, Batch.VertexFactory->GetType());
+							FShaderProgram* MaskedShader = Batch.bDepthUsesOwnShader
+							    ? Batch.Pipeline.Shader
+							    : FRenderResourceManager::ResolveShader(UnlitBase, Batch.VertexFactory->GetType());
 							Batch.Pipeline = *DepthPipeline;
 							Batch.Pipeline.RasterizerState = OriginalRasterizer;
 							if (MaskedShader)

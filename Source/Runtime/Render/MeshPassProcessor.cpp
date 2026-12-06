@@ -94,7 +94,9 @@ namespace
 			    (LightingModel == ELightingModel::Unlit || Material->IsUnlit()) ? ELightingModel::Unlit : LightingModel;
 			const bool bSupportsStyle = bStaticMesh && VFType == EVertexFactoryType::Local;
 			const bool bOverrideStyle = bSupportsStyle && !Material->bInverseToneMap && PhotoStyle != EMaterialRenderStyle::Default;
-			const EMaterialRenderStyle MaterialStyle = bSupportsStyle ? Material->RenderStyle : EMaterialRenderStyle::Default;
+			// 필름 슬라이스만 정점 타입별 변형이 있어 스키닝 메시(고양이)에도 적용한다
+			const bool bFilmSlice = !bOverrideStyle && !bWorldNormal && Material->RenderStyle == EMaterialRenderStyle::FilmSlice;
+			const EMaterialRenderStyle MaterialStyle = bSupportsStyle || bFilmSlice ? Material->RenderStyle : EMaterialRenderStyle::Default;
 			const EMaterialRenderStyle RenderStyle = bOverrideStyle ? PhotoStyle : MaterialStyle;
 			FShaderProgram* Shader = bWorldNormal ? (Base ? Base->Shader : nullptr)
 			                                      : FRenderResourceManager::GetForwardShaderProgram(EffectiveLighting, RenderStyle);
@@ -105,7 +107,8 @@ namespace
 			if (Material->bTwoSided)
 				Batch.Pipeline.RasterizerState = ERasterizerState::SolidNone;
 			const bool bPaintReveal = Material->PaintReveal >= 0.0f;
-			Batch.bIsMasked = Material->IsMasked() || bPaintReveal;
+			Batch.bIsMasked = Material->IsMasked() || bPaintReveal || bFilmSlice;
+			Batch.bDepthUsesOwnShader = bFilmSlice;
 			Batch.bUseObjectSlots = false;
 			Batch.bBindViewConstants = false;
 			Batch.ObjectBindingSlot = 0;
@@ -128,6 +131,9 @@ namespace
 				Params.Emissive.W = -(1.0f + std::clamp(Material->PaintReveal, 0.0f, 1.0f));
 			else
 				Params.Emissive.W = Material->bInverseToneMap ? 1.0f : 0.0f;
+			// 필름 슬라이스: Emissive.z로 시간(초)을 넘긴다. float 정밀도를 지키려고 한 시간마다 되돌린다
+			if (bFilmSlice)
+				Params.Emissive.Z = std::fmod(static_cast<float>(EngineTimer::GetTotalTime()), 3600.0f);
 			Params.SpecularColorShininess = FVector4(Material->SpecularColor.X,
 			                                         Material->SpecularColor.Y, Material->SpecularColor.Z, std::max(1.0f, Material->Shininess));
 			UTexture2D* Color = Material->Textures.IsEmpty() ? nullptr : Material->Textures[0];

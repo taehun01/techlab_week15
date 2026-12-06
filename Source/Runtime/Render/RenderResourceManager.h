@@ -78,7 +78,8 @@ public:
 private:
 	static FString MakeVFKey(const FString& BaseKey, EVertexFactoryType VF);
 	void LoadOrCompileShader(const FString& Path);
-	void CompileVertexFactoryVariants(const FString& Path, const FString& BaseKey, const char* ExtraMacro);
+	void CompileVertexFactoryVariants(const FString& Path, const FString& BaseKey, const char* ExtraMacro,
+	                                  const char* StyleMacro = nullptr);
 	void CompileForwardStyleShader(const FString& BaseKey, const char* LightingMacro, const char* StyleMacro);
 	void InitPipelineStates();
 

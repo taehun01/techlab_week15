@@ -61,6 +61,8 @@ struct FMeshDrawBatch
 	bool bForceWireframe = false;
 	// Masked 머티리얼: 깊이 프리패스가 알파 클립을 실행하는 셰이더로 그린다
 	bool bIsMasked = false;
+	// 깊이 프리패스도 이 배치의 셰이더로 그린다. 머티리얼 스타일이 픽셀을 버릴 때(필름 슬라이스) 쓴다
+	bool bDepthUsesOwnShader = false;
 	bool bDrawOutline = false;
 	// 이미 톤맵·안개가 구워진 사진 배경판(Unlit + bInverseToneMap): HeightFog 이후 원래 색감으로 복원
 	bool bIgnoreHeightFog = false;

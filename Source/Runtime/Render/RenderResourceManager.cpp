@@ -16,6 +16,7 @@ namespace
 	constexpr char PainterlyMacro[] = "MATERIAL_RENDER_STYLE_PAINTERLY";
 	constexpr char SketchMacro[] = "MATERIAL_RENDER_STYLE_SKETCH";
 	constexpr char PixelArtMacro[] = "MATERIAL_RENDER_STYLE_PIXEL_ART";
+	constexpr char FilmSliceMacro[] = "MATERIAL_RENDER_STYLE_FILM_SLICE";
 }
 
 struct FPipelineTableEntry
@@ -98,6 +99,8 @@ void FRenderResourceManager::InitPipelineStates()
 		CompileForwardStyleShader(Key, Name, PainterlyMacro);
 		CompileForwardStyleShader(Key, Name, SketchMacro);
 		CompileForwardStyleShader(Key, Name, PixelArtMacro);
+		// 필름 슬라이스는 스키닝 메시(고양이)에도 쓰므로 픽셀 셰이더만이 아니라 정점 타입별 변형을 모두 만든다
+		CompileVertexFactoryVariants(UberLitPath, Key + "#" + FilmSliceMacro, Name, FilmSliceMacro);
 	}
 
 	const FString WorldNormalKey = FString(UberLitPath) + "#VIEW_MODE_WORLD_NORMAL";
@@ -135,6 +138,7 @@ FShaderProgram* FRenderResourceManager::GetForwardShaderProgram(ELightingModel M
 	case EMaterialRenderStyle::Painterly: StyleMacro = PainterlyMacro; break;
 	case EMaterialRenderStyle::Sketch: StyleMacro = SketchMacro; break;
 	case EMaterialRenderStyle::PixelArt: StyleMacro = PixelArtMacro; break;
+	case EMaterialRenderStyle::FilmSlice: StyleMacro = FilmSliceMacro; break;
 	default: break;
 	}
 	if (StyleMacro)
@@ -296,7 +300,8 @@ FString FRenderResourceManager::MakeVFKey(const FString& BaseKey, EVertexFactory
 }
 
 // 정점 타입마다 VS/PS를 같은 매크로로 컴파일하고, VS 입력 레이아웃은 정점 타입이 정한 것으로 만든다
-void FRenderResourceManager::CompileVertexFactoryVariants(const FString& Path, const FString& BaseKey, const char* ExtraMacro)
+void FRenderResourceManager::CompileVertexFactoryVariants(const FString& Path, const FString& BaseKey, const char* ExtraMacro,
+                                                          const char* StyleMacro)
 {
 	for (uint8 Index = 0; Index < static_cast<uint8>(EVertexFactoryType::Count); ++Index)
 	{
@@ -305,10 +310,12 @@ void FRenderResourceManager::CompileVertexFactoryVariants(const FString& Path, c
 		if (Info.Elements.empty())
 			continue;
 
-		D3D_SHADER_MACRO Defines[3] = {};
+		D3D_SHADER_MACRO Defines[4] = {};
 		int32 Count = 0;
 		if (ExtraMacro)
 			Defines[Count++] = {ExtraMacro, "1"};
+		if (StyleMacro)
+			Defines[Count++] = {StyleMacro, "1"};
 		Defines[Count++] = {Info.Define, "1"};
 
 		// .cso 캐시 파일 이름에 매크로가 들어가므로 변형마다 따로 캐시된다

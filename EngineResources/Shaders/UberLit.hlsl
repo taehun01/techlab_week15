@@ -98,6 +98,29 @@ struct FUberOutput
 #endif
 };
 
+#if defined(MATERIAL_RENDER_STYLE_FILM_SLICE)
+// 필름 슬라이스: 몸을 월드 높이 기준 가로 띠로 자르고, 띠 사이 틈을 버린다. 띠는 시간에 따라 위로 흐른다.
+// 시간은 머티리얼 상수 Emissive.z(초)로 받는다.
+static const float FilmBandHeight = 2.5f;   // 띠 + 틈 한 주기 (월드 단위)
+static const float FilmGapRatio = 0.3f;     // 한 주기에서 잘려 나가는 비율
+static const float FilmScrollSpeed = 3.0f;  // 띠가 올라가는 속도 (월드 단위/초)
+
+float FilmHash(float N)
+{
+    return frac(sin(N * 91.345f) * 47453.5453f);
+}
+
+// 이 픽셀이 속한 띠 안에서의 위치(0~1, 틈이면 음수)를 돌려준다. 가끔 띠 하나가 거의 끊긴 것처럼 틈을 넓힌다
+float FilmBandCoverage(float3 WorldPosition, float Time)
+{
+    const float Coord = (WorldPosition.z - Time * FilmScrollSpeed) / FilmBandHeight;
+    const float Band = floor(Coord);
+    const float Flicker = step(0.88f, FilmHash(Band * 17.0f + floor(Time * 8.0f)));
+    const float Gap = lerp(FilmGapRatio, 0.75f, Flicker);
+    return (frac(Coord) - Gap) / (1.0f - Gap);
+}
+#endif
+
 #if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
 // 뷰포트 높이에 맞춰 픽셀 아트 셀 크기를 계산한다.
 float GetPixelArtCellSize()
@@ -738,6 +761,11 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     {
         ShadingNormal = -ShadingNormal;
     }
+#if defined(MATERIAL_RENDER_STYLE_FILM_SLICE)
+    // 띠 사이 틈은 버린다. 깊이 프리패스도 이 셰이더로 그리므로 틈으로 뒤 배경이 보인다
+    const float FilmCoverage = FilmBandCoverage(Input.WorldPosition, Emissive.z);
+    clip(FilmCoverage);
+#endif
     // Masked: 알파가 임계값보다 작은 픽셀은 버린다 (깊이 프리패스도 이 셰이더로 그린다)
     if (SurfaceParams.y >= 0.0f)
     {
@@ -887,7 +915,12 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #endif
     }
 
+#if defined(MATERIAL_RENDER_STYLE_FILM_SLICE)
+    // Emissive.z는 시간이므로 더하지 않는다. 색은 원래 머티리얼 그대로 두고 잘린 모양만 낸다
+    float3 LitColor = Albedo * Diffuse + Specular;
+#else
     float3 LitColor = Albedo * Diffuse + Specular + Emissive.rgb;
+#endif
 #if defined(MATERIAL_RENDER_STYLE_GRAYSCALE)
     LitColor = PhotoStyleApplyGrayscale(LitColor, Input.Position.xy, true);
 #elif defined(MATERIAL_RENDER_STYLE_PAINTERLY)
