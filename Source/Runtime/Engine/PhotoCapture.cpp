@@ -145,8 +145,13 @@ namespace
 
 FPhotoFrame FPhotoFrame::Centered(uint32 ScreenWidth, uint32 ScreenHeight, float HeightFraction, float Aspect)
 {
-	const uint32 Height = std::min(ScreenHeight, static_cast<uint32>(ScreenHeight * HeightFraction + 0.5f));
-	const uint32 Width = std::min(ScreenWidth, static_cast<uint32>(Height * Aspect + 0.5f));
+	uint32 Height = std::min(ScreenHeight, static_cast<uint32>(ScreenHeight * HeightFraction + 0.5f));
+	uint32 Width = static_cast<uint32>(Height * Aspect + 0.5f);
+	if (Width > ScreenWidth)
+	{
+		Width = ScreenWidth;
+		Height = std::min(Height, static_cast<uint32>(Width / Aspect + 0.5f));
+	}
 	return { (ScreenWidth - Width) / 2, (ScreenHeight - Height) / 2, Width, Height };
 }
 

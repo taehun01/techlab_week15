@@ -29,7 +29,8 @@ namespace PhotoGameplayState
 
 	bool ApplySetPhotoHeld(FPhotoStateSnapshot& State, bool bInHeld)
 	{
-		if (bInHeld && (!State.bHasPhoto || State.bPhotoUsed || State.HeldState == EHeldObjectState::Item))
+		if (bInHeld && (!State.bHasPhoto || State.bPhotoUsed ||
+			State.HeldState == EHeldObjectState::Item || State.HeldState == EHeldObjectState::Camera))
 			return false;
 
 		State.PlacementStatus.clear();

@@ -176,11 +176,14 @@ public:
 	void UpdateShutter(float DeltaTime);
 	bool IsShutterPlaying() const;
 	float FilmAspect;
-	bool bShowCaptureFrame = true;
+	int32 RemainingFilm = -1;
+	EMaterialRenderStyle FilterStyle = EMaterialRenderStyle::Default;
+	bool bShowCaptureFrame = false;
 	bool bShowCrosshair = true;
 	bool bInteractFocused = false;
 
 private:
+	UFont* Font = nullptr;
 	float ShutterElapsed = -1.0f;
 };
 
@@ -321,6 +324,10 @@ protected:
 private:
 	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
 	void SetPauseMenuOpen(bool bOpen);
+	void SetCameraMode(bool bActive);
+	void TryCapturePhoto(APhotoPuzzleCharacter& Character);
+	void CancelPendingPhotoCapture();
+	void CancelPlacementHold();
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void FinishPhotoCapture();
 	void CreateHeldPhotoCard();
@@ -484,6 +491,8 @@ private:
 	uint64 NextRewindEventSequence = 1;
 	uint64 QuickRewindTargetSequence = 0;
 	using EPhotoHoldState = PhotoGameplayState::EPhotoHoldState;
+	// 인스턴트 카메라를 들고 있는지 확인한다.
+	bool IsInCameraMode() const { return HeldState == EHeldObjectState::Camera; }
 	bool IsPhotoHeld() const { return HoldState != EPhotoHoldState::None; }
 	bool IsPhotoAiming() const { return HoldState == EPhotoHoldState::Aiming; }
 
