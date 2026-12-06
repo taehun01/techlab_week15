@@ -10,6 +10,8 @@
 #include "Render/PostProcess/FinalPostProcessSettings.h"
 #include <algorithm>
 
+class AActor;
+
 // Immutable description of one camera view for the duration of a render.
 struct FSceneView
 {
@@ -32,6 +34,7 @@ struct FSceneView
 	bool bIsPerspective = true;
 	bool bIsWireframe = false;
 	bool bGameView = false;
+	const AActor* FirstPersonPropOwner = nullptr;
 	EMaterialRenderStyle PhotoFilterStyle = EMaterialRenderStyle::Default;
 	FRect PhotoFilterRect{};
 
@@ -61,6 +64,7 @@ struct FSceneView
 		Context.NearZ = NearClip;
 		Context.bOrthographic = !bIsPerspective;
 		Context.bGameView = bGameView;
+		Context.FirstPersonPropOwner = FirstPersonPropOwner;
 		const float ScaleX = ProjectionMatrix.M[1][0];
 		const float ScaleY = ProjectionMatrix.M[2][1];
 		Context.ProjectionScaleSquared = std::max(ScaleX * ScaleX, ScaleY * ScaleY);

@@ -8,6 +8,8 @@ class UBoxComponent;
 class UInteractableComponent;
 class UStaticMeshComponent;
 
+const char* GetPhotoFilterLabel(EMaterialRenderStyle Style);
+
 // 스테이지별 뷰파인더 규칙 설정 (카메라 해금 여부, 필름 수, 기본 필터, 스테이지 제목)
 UCLASS()
 class APhotoStageSettingsActor : public AActor
@@ -20,7 +22,7 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString StageTitle = "Viewfinder";
 
-	// false면 챕터 1~2처럼 주운 사진·복사기·고정 카메라만 사용하고, 인스턴트 카메라를 주워야 [F] 촬영이 열린다
+	// false면 인스턴트 카메라를 주워야 [F] 카메라 모드를 사용할 수 있다.
 	UPROPERTY(EditAnywhere)
 	bool bStartWithInstantCamera = true;
 
@@ -393,10 +395,10 @@ public:
 	FVector MeshScale = FVector(1.0f, 1.0f, 1.0f);
 
 	UPROPERTY(EditAnywhere)
-	FString ActionLabel = "Examine";
+	FString ActionLabel = "살펴보기";
 
 	UPROPERTY(EditAnywhere)
-	FString DisplayName = "Note";
+	FString DisplayName = "메모";
 
 	UPROPERTY(EditAnywhere)
 	FString SpeakerName;

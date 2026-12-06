@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Camera/CameraShakeBase.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
@@ -175,16 +176,32 @@ public:
 	void TriggerShutter();
 	void UpdateShutter(float DeltaTime);
 	bool IsShutterPlaying() const;
+	void TriggerPlacementSnap(float Aspect, float RollDegrees);
+	void UpdatePlacementSnap(float DeltaTime);
+	void ClearPlacementSnap();
 	float FilmAspect;
 	int32 RemainingFilm = -1;
 	EMaterialRenderStyle FilterStyle = EMaterialRenderStyle::Default;
-	bool bShowCaptureFrame = false;
+	float ViewfinderAlpha = 0.0f;
 	bool bShowCrosshair = true;
 	bool bInteractFocused = false;
 
 private:
+	void PaintPlacementSnap(FUIDrawList& DrawList, float ParentOpacity) const;
 	UFont* Font = nullptr;
 	float ShutterElapsed = -1.0f;
+	float PlacementSnapRemaining = 0.0f;
+	float PlacementSnapAspect = 1.5f;
+	float PlacementSnapRoll = 0.0f;
+};
+
+UCLASS()
+class UPhotoPlacementShake : public UCameraShakeBase
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoPlacementShake();
 };
 
 UCLASS()
@@ -217,6 +234,29 @@ private:
 	float RotationDeg = 0.0f;
 	float HoldProgress = 0.0f;
 	bool bShowMeshOverlay = false;
+};
+
+UCLASS()
+class UPhotoInventoryWidget : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoInventoryWidget();
+	void SetPhotos(const TArray<FHeldPhotoSlot>& Slots, int32 SelectedIndex, bool bAnimateSelection);
+	void Tick(float DeltaTime) override;
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+
+private:
+	struct FCard
+	{
+		TSharedPtr<UTexture2D> Texture;
+		float Aspect = 1.5f;
+		float SelectionAlpha = 0.0f;
+	};
+	TArray<FCard> Cards;
+	int32 ActiveIndex = -1;
+	UFont* Font = nullptr;
 };
 
 // 화면 아래 반투명 검은 띠에 "화자: 대사"를 왼쪽 정렬 흰 굵은 글씨로 그린다
@@ -325,22 +365,26 @@ private:
 	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
 	void SetPauseMenuOpen(bool bOpen);
 	void SetCameraMode(bool bActive);
+	void ResetPhotoInput();
 	void TryCapturePhoto(APhotoPuzzleCharacter& Character);
 	void CancelPendingPhotoCapture();
 	void CancelPlacementHold();
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void FinishPhotoCapture();
 	void CreateHeldPhotoCard();
+	void CreateHeldCameraProp();
+	void UpdateHeldProps(APhotoPuzzleCharacter* Character, float DeltaTime);
 	void UpdateHeldPhotoVisual(UTexture2D* Texture, float Aspect);
-	void UpdateHeldPhotoTransform(APhotoPuzzleCharacter& Character);
+	void UpdateHeldPhotoTransform(const FMinimalViewInfo& View);
+	void ClearPlacementFeedback();
 	void UpdateInteractionFocus(APhotoPuzzleCharacter& Character);
 	void ClearInteractionFocus();
 	void TryPickUp(APhotoPuzzleCharacter& Character, AActor& Target, UInteractableComponent& Interactable);
 	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
-	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bHoldAfterAdd = true);
-	void SyncActivePhotoFromInventory();
+	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bInstantCapture = false);
+	void SyncActivePhotoFromInventory(bool bAnimateSelection = false);
 	PhotoGameplayState::FPhotoStateSnapshot BuildGameplayStateSnapshot() const;
 	void ApplyGameplayStateSnapshot(const PhotoGameplayState::FPhotoStateSnapshot& State);
 	void CycleHeldPhoto();
@@ -426,12 +470,17 @@ private:
 	UStaticMeshComponent* HeldPhotoFrameMesh = nullptr;
 	UStaticMeshComponent* HeldPhotoPictureMesh = nullptr;
 	UMaterial* HeldPhotoPictureMaterial = nullptr;
+	UStaticMeshComponent* HeldCameraMesh = nullptr;
+	FVector HeldCameraMeshCenter = FVector::ZeroVector;
+	float HeldCameraMeshScale = 1.0f;
+	TWeakObjectPtr<UCameraShakeBase> PlacementShake;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
 	UPauseMenuWidget* PauseMenu = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
+	UPhotoInventoryWidget* InventoryWidget = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
 	UPhotoSubtitleBar* SubtitleBar = nullptr;
 	UPhotoKeyHint* KeyHint = nullptr;
@@ -462,6 +511,12 @@ private:
 	FString PlacementStatus;
 	EHeldObjectState HeldState = EHeldObjectState::None;
 	float HeldPhotoAspect = 300.0f / 188.0f;
+	float HeldPhotoSwitchAlpha = 1.0f;
+	float HeldPhotoLiftAlpha = 0.0f;
+	float HeldCameraLiftAlpha = 0.0f;
+	float CameraAimAlpha = 0.0f;
+	bool bCameraAiming = false;
+	float HeldCameraKickAlpha = 0.0f;
 	float RecordTime = 0.0f;
 	float SampleAccum = 0.0f;
 	float LastGroundedTime = 0.0f;
@@ -584,7 +639,7 @@ public:
 	bool bRequireInteractToExit = false;
 
 	UPROPERTY(EditAnywhere)
-	FString ClearMessage = "Exit reached";
+	FString ClearMessage = "순간이동기에 도착했습니다.";
 
 	// 비어 있지 않으면 텔레포터 연출 종료 후 해당 씬 파일로 자동 전환한다
 	UPROPERTY(EditAnywhere)

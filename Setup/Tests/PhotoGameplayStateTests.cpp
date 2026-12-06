@@ -122,29 +122,29 @@ int main()
 
 	// Slice 2: Capture status reflects newly captured slot (pieces / captured actors), not previous active slot
 	{
-		// 2a. Previous active slot empty -> new slot has pieces -> "Photo captured"
+		// 2a. The new photo has geometry after an empty first capture.
 		PhotoGameplayState::FPhotoStateSnapshot State;
 		PhotoGameplayState::ApplyInstantCapture(State, {0, 0, true});
 		bPassed &= Check(State.ActivePhotoIndex == 0 &&
-			State.CaptureStatus == "Photo captured (no geometry)",
-			"Empty first instant capture must report 'Photo captured (no geometry)'");
+			State.CaptureStatus == "사진을 촬영했습니다. 담긴 촬영 대상이 없습니다.",
+			"Empty first instant capture must report that the photo has no captured targets");
 
 		PhotoGameplayState::ApplyInstantCapture(State, {2, 0, true});
 		bPassed &= Check(State.ActivePhotoIndex == 1 &&
-			State.CaptureStatus == "Photo captured",
-			"Instant capture with pieces after empty active slot must report 'Photo captured'");
+			State.CaptureStatus == "사진을 촬영했습니다.",
+			"Instant capture with pieces after an empty slot must report success");
 
-		// 2b. Previous active slot has geometry -> new slot is empty -> "Photo captured (no geometry)"
+		// 2b. The new photo is empty after capturing geometry.
 		PhotoGameplayState::ApplyInstantCapture(State, {0, 0, true});
 		bPassed &= Check(State.ActivePhotoIndex == 2 &&
-			State.CaptureStatus == "Photo captured (no geometry)",
-			"Empty instant capture after non-empty active slot must report 'Photo captured (no geometry)'");
+			State.CaptureStatus == "사진을 촬영했습니다. 담긴 촬영 대상이 없습니다.",
+			"Empty instant capture after a non-empty slot must report that no targets were captured");
 
-		// 2c. Previous active slot empty -> new slot has only captured actors (0 pieces, 1 actor) -> "Photo captured"
+		// 2c. The new photo contains an actor and no mesh pieces.
 		PhotoGameplayState::ApplyInstantCapture(State, {0, 1, true});
 		bPassed &= Check(State.ActivePhotoIndex == 3 &&
-			State.CaptureStatus == "Photo captured",
-			"Instant capture with captured actors and 0 pieces must report 'Photo captured'");
+			State.CaptureStatus == "사진을 촬영했습니다.",
+			"Instant capture with captured actors and no pieces must report success");
 	}
 
 	// Slice 3: SetPhotoHeld / SyncActiveSlot / camera mode vs hold-to-place transitions
@@ -159,10 +159,12 @@ int main()
 
 		// Simulate putting photo away and leaving stale roll/status before instant capture
 		PhotoGameplayState::ApplySetPhotoHeld(State, false);
+		PhotoGameplayState::ApplySetCameraMode(State, true);
 		State.PhotoRollAngle = 15.0f;
 		State.AimBlendAlpha = 0.5f;
 		State.bPlaceHolding = true;
 		State.PlaceHoldTime = 0.2f;
+		State.bCapturePending = true;
 		State.PlacementStatus = "Old placement status";
 
 		const PhotoGameplayState::FPhotoSlotSummary CapturedSlot{4, 2, true};
@@ -171,15 +173,17 @@ int main()
 			!State.IsPhotoHeld() &&
 			!State.IsPhotoAiming() &&
 			State.HoldState == PhotoGameplayState::EPhotoHoldState::None &&
-			State.HeldState == EHeldObjectState::None &&
+			State.HeldState == EHeldObjectState::Camera &&
+			!State.bCapturePending &&
 			!State.bPlaceHolding &&
 			State.PlaceHoldTime == 0.0f &&
 			State.PhotoRollAngle == 0.0f &&
 			State.AimBlendAlpha == 0.0f &&
 			State.PlacementStatus.empty() &&
-			State.CaptureStatus == "Photo captured",
+			State.CaptureStatus == "사진을 촬영했습니다.",
 			"Instant capture must stay unheld in camera mode with clean placement state and newest active slot");
 
+		PhotoGameplayState::ApplySetCameraMode(State, false);
 		const bool bRebuilt = PhotoGameplayState::ApplySetPhotoHeld(State, true);
 		bPassed &= Check(bRebuilt &&
 			State.IsPhotoHeld() &&
@@ -217,6 +221,91 @@ int main()
 			!EmptyState.IsPhotoHeld() &&
 			EmptyState.HeldState == EHeldObjectState::None,
 			"Syncing invalid slot must clear photo state and refuse SetPhotoHeld(true)");
+	}
+
+	// Camera and photo input contracts shared with the player controller.
+	{
+		using namespace PhotoGameplayState;
+		using EAction = EPhotoInputAction;
+		FPhotoStateSnapshot State;
+		bPassed &= Check(ResolvePhotoInput(EKeyCode::F, State, 2, false) == EAction::ToggleCamera &&
+			ResolvePhotoInput(EKeyCode::LButton, State, 2, false) == EAction::None &&
+			ResolvePhotoInput(EKeyCode::H, State, 2, false) == EAction::None,
+			"F must enter camera mode while the empty-handed LMB and H do not operate the camera");
+
+		const FPhotoSlotSummary Slot{2, 1, true};
+		ApplyAddPhoto(State, Slot, true);
+		ApplyAddPhoto(State, Slot, true);
+		bPassed &= Check(ResolvePhotoInput(EKeyCode::LButton, State, 2, false) == EAction::AimPhoto &&
+			ResolvePhotoInput(EKeyCode::RButton, State, 2, false) == EAction::ToggleHeldPhoto,
+			"LMB must aim a ready photo and RMB must lower it");
+		State.HoldState = EPhotoHoldState::Aiming;
+		State.bPlaceHolding = true;
+		State.PlaceHoldTime = 0.3f;
+		State.PhotoRollAngle = 45.0f;
+		bPassed &= Check(ResolvePhotoInput(EKeyCode::LButton, State, 2, false) == EAction::StartPlacement &&
+			ResolvePhotoInput(EKeyCode::RButton, State, 2, false) == EAction::CancelAim &&
+			ResolvePhotoInput(EKeyCode::Q, State, 2, false) == EAction::CyclePhoto,
+			"Aiming must route LMB to placement, RMB to cancel aim, and Q to cycle");
+		ApplyCyclePhotoSelection(State);
+		bPassed &= Check(State.ActivePhotoIndex == 0 && State.IsPhotoAiming() &&
+			!State.bPlaceHolding && State.PlaceHoldTime == 0.0f && State.PhotoRollAngle == 0.0f,
+			"Q must wrap to the first photo and require a fresh placement hold");
+
+		State.bPlaceHolding = true;
+		State.PlaceHoldTime = 0.2f;
+		bPassed &= Check(ResolvePhotoInput(EKeyCode::F, State, 2, false) == EAction::ToggleCamera &&
+			ApplySetCameraMode(State, true) && State.HeldState == EHeldObjectState::Camera &&
+			!State.bCameraAiming && !State.IsPhotoHeld() && !State.bPlaceHolding &&
+			State.PlaceHoldTime == 0.0f && State.InventoryCount == 2,
+			"F from photo aim must hold the camera with the viewfinder closed and clear placement");
+		ApplySetPhotoHeld(State, true);
+		bPassed &= Check(!State.IsPhotoHeld() && State.HeldState == EHeldObjectState::Camera &&
+			ResolvePhotoInput(EKeyCode::Q, State, 2, false) == EAction::None &&
+			ResolvePhotoInput(EKeyCode::H, State, 2, false) == EAction::ToggleAspect &&
+			ResolvePhotoInput(EKeyCode::RButton, State, 2, false) == EAction::ToggleCameraAim &&
+			ResolvePhotoInput(EKeyCode::F, State, 2, false) == EAction::ToggleCamera,
+			"Camera mode must reserve H for aspect, ignore Q, and route RMB to the viewfinder");
+		ApplyToggleCameraAim(State);
+		bPassed &= Check(State.bCameraAiming && State.HeldState == EHeldObjectState::Camera,
+			"RMB must bring up the viewfinder without changing the held object");
+		ApplyToggleCameraAim(State);
+		bPassed &= Check(!State.bCameraAiming && State.HeldState == EHeldObjectState::Camera,
+			"A second RMB press must close the viewfinder while keeping the camera held");
+		bPassed &= Check(ResolvePhotoInput(EKeyCode::LButton, State, 0, false) == EAction::ShowEmptyFilm &&
+			ResolvePhotoInput(EKeyCode::LButton, State, -1, false) == EAction::Capture &&
+			ResolvePhotoInput(EKeyCode::LButton, State, 1, false) == EAction::Capture &&
+			ResolvePhotoInput(EKeyCode::LButton, State, 1, true) == EAction::None,
+			"LMB must block empty film and shutter animation while allowing positive or unlimited film");
+
+		State.bCapturePending = true;
+		bPassed &= Check(ResolvePhotoInput(EKeyCode::LButton, State, 1, false) == EAction::None &&
+			ResolvePhotoInput(EKeyCode::H, State, 1, false) == EAction::None &&
+			ResolvePhotoInput(EKeyCode::RButton, State, 1, false) == EAction::ToggleCameraAim,
+			"A pending capture must block repeated shutter and aspect input and still allow viewfinder input");
+		ApplyToggleCameraAim(State);
+		ApplyResetPhotoInput(State);
+		bPassed &= Check(State.HeldState == EHeldObjectState::None && !State.bCameraAiming && !State.bCapturePending &&
+			State.InventoryCount == 2 && State.ActivePhotoIndex == 0 &&
+			ResolvePhotoInput(EKeyCode::Q, State, 1, false) == EAction::CyclePhoto,
+			"Pause or rewind must cancel camera input and leave the selected inventory slot available");
+
+		ApplySetPhotoHeld(State, true);
+		State.HoldState = EPhotoHoldState::Aiming;
+		State.bPlaceHolding = true;
+		State.PlaceHoldTime = 0.4f;
+		ApplyResetPhotoInput(State);
+		bPassed &= Check(State.IsPhotoAiming() && !State.bPlaceHolding && State.PlaceHoldTime == 0.0f,
+			"Pause or rewind must clear a placement hold while preserving the current photo state");
+		State.HoldState = EPhotoHoldState::None;
+		State.HeldState = EHeldObjectState::Item;
+		bPassed &= Check(ResolvePhotoInput(EKeyCode::F, State, 2, false) == EAction::None &&
+			!ApplySetCameraMode(State, true) && State.HeldState == EHeldObjectState::Item,
+			"Holding a world item must prevent camera mode");
+		ApplyUpdatePlacementSafety(State, false);
+		bPassed &= Check(State.bPlacementBlockedBySafety &&
+			State.PlacementStatus == "안전하게 설 공간이 없어 사진을 배치할 수 없습니다.",
+			"A blocked placement without a custom reason must give the Korean safety message");
 	}
 
 	// Slice 4 (Ticket 03 - Slice 1): Upward push-out when placing a floor/platform piece overlapping player's feet

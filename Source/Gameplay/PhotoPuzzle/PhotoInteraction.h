@@ -36,10 +36,10 @@ public:
 	EInteractableKind Kind = EInteractableKind::Holdable;
 
 	UPROPERTY(EditAnywhere)
-	FString DisplayName = "Object";
+	FString DisplayName = "물건";
 
 	UPROPERTY(EditAnywhere)
-	FString ActionLabel = "Pick up";
+	FString ActionLabel = "줍기";
 
 	UPROPERTY(EditAnywhere)
 	bool bInteractable = true;
@@ -71,6 +71,7 @@ public:
 	bool IsHeld() const { return bHeld; }
 
 	FString GetInteractPrompt() const;
+	FString GetPromptDisplayName() const;
 
 private:
 	struct FMaterialSlotBackup

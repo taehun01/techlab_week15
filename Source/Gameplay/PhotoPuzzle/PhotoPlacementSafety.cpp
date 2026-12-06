@@ -559,7 +559,7 @@ FPlacementEscapeResult ResolvePlayerPlacementEscape(
 	}
 
 	Result.Status = EPlacementEscapeStatus::Blocked;
-	Result.BlockedReason = "Placement blocked - no safe space for player";
+	Result.BlockedReason = "안전하게 설 공간이 없어 사진을 배치할 수 없습니다.";
 	return Result;
 }
 }

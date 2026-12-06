@@ -372,16 +372,20 @@ bool FGameViewportClient::Draw(FRenderer* Renderer, FUIRenderer* UIRenderer)
 		SceneView.PhotoFilterStyle = PC->GetPhotoViewFilter(FilmAspect);
 		if (SceneView.PhotoFilterStyle != EMaterialRenderStyle::Default)
 		{
-			const FPhotoFrame Frame = FPhotoFrame::Centered(Width, Height, FPhotoCameraState::FrameHeightOnScreen, FilmAspect);
+			const FPhotoFrame Frame = FPhotoFrame::Centered(Width, Height, FPhotoCameraState::PuzzleFrameHeightOnScreen, FilmAspect);
 			SceneView.PhotoFilterRect = Frame.ToRect();
 		}
 	}
 
+	APlayerCameraManager* PCM = PC ? PC->GetCameraManager() : nullptr;
+	auto* Photo = PCM ? Cast<UCameraModifier_Photo>(PCM->FindCameraModifierByClass(UCameraModifier_Photo::StaticClass())) : nullptr;
+	if (PCM && PC->GetPawn() && PCM->GetViewTarget().Target.Get() == PC->GetPawn() &&
+		!PCM->IsBlending() && (!Photo || !Photo->HasPendingCapture()))
+		SceneView.FirstPersonPropOwner = PC;
+
 	// 보이는 물체와 라이트를 모은 뒤 패스를 순서대로 실행해 ViewTargets에 그린다.
 	FSceneRenderer SceneRenderer(World, SceneView, RenderData);
 	FSceneRenderOptions Options = EngineShowFlags;
- APlayerCameraManager* PCM = PC ? PC->GetCameraManager() : nullptr;
- auto* Photo = PCM ? Cast<UCameraModifier_Photo>(PCM->FindCameraModifierByClass(UCameraModifier_Photo::StaticClass())) : nullptr;
  if (Photo && Photo->GetAlpha() > 0.0f) {
   Options.ShowFlags.DepthOfField = true;
   Options.ShowFlags.Vignette = true;

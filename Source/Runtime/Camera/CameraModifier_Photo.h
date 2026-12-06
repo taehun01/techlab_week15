@@ -21,6 +21,7 @@ struct FPhotoCameraState
 	static constexpr float FilmAspect = 1.5f;
 	static constexpr float HalfFrameAspect = 0.75f;
 	static constexpr float FrameHeightOnScreen = 0.8f;
+	static constexpr float PuzzleFrameHeightOnScreen = 0.56f;
 	static constexpr float MinFocalLength = 24.0f;
 	static constexpr float MaxFocalLength = 135.0f;
 
@@ -66,9 +67,11 @@ public:
 	void TriggerShutter();
 	void RequestPuzzleCapture(float FrameAspect, FPhotoCapture::FOnPhotoReady OnReady)
 	{
-		Capture.Request(FPhotoCameraState::FrameHeightOnScreen, FrameAspect, std::move(OnReady));
+		Capture.Request(FPhotoCameraState::PuzzleFrameHeightOnScreen, FrameAspect, std::move(OnReady));
 	}
 	void CancelCapture() { Capture.Cancel(); }
+	// 씬에 1인칭 프롭을 그리기 전에 현재 프레임의 촬영 여부를 확인한다.
+	bool HasPendingCapture() const { return Capture.HasPendingCapture(); }
 	void ExecutePendingCapture(FTexture2D* FinalColor, const FSceneView& View) { Capture.ExecutePending(FinalColor, View); }
 
 	// 자유 카메라 입력. Move는 (앞, 오른쪽, 위) -1~1 축 값이고 이번 프레임 값으로 덮어쓴다.

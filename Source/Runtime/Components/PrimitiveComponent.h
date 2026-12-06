@@ -151,6 +151,8 @@ public:
 	bool bReceiveShadow = true;
 	UPROPERTY(EditAnywhere)
 	bool bReceivesDecals = true;
+	// 소유 플레이어의 1인칭 뷰에서만 렌더링할 프롭에 지정한다.
+	bool bFirstPersonOnly = false;
 
 	// ---- 충돌 이벤트 (담당: C) ----
 	FComponentOverlapSignature OnComponentBeginOverlap;

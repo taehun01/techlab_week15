@@ -226,11 +226,34 @@ void UInteractableComponent::SyncHeldStateFromRewind(bool bInHeld)
 
 FString UInteractableComponent::GetInteractPrompt() const
 {
-	if (ActionLabel.empty())
-		return "[E] " + DisplayName;
-	if (DisplayName.empty())
-		return "[E] " + ActionLabel;
-	return "[E] " + ActionLabel + " " + DisplayName;
+	if (Kind == EInteractableKind::PhotoPickup)
+		return "[E] 사진 줍기";
+
+	FString Action = ActionLabel;
+	// 기존 씬에 저장된 영문 조작 이름도 HUD에서 한글로 표시한다.
+	if (Action == "Pick up") Action = "줍기";
+	else if (Action == "Listen" || Action == "Listen to") Action = "듣기";
+	else if (Action == "Examine") Action = "살펴보기";
+	else if (Action == "Read") Action = "읽기";
+	else if (Action == "Sit") Action = "앉기";
+
+	const FString Name = GetPromptDisplayName();
+	if (Name.empty())
+		return Action.empty() ? "[E] 상호작용" : "[E] " + Action;
+	return "[E] " + Name + (Action.empty() ? "" : " " + Action);
+}
+
+// 현재 캠페인의 기존 씬에 저장된 영문 오브젝트 이름을 화면 표시용으로 바꾼다.
+FString UInteractableComponent::GetPromptDisplayName() const
+{
+	if (DisplayName == "Battery") return "배터리";
+	if (DisplayName == "Object") return "물건";
+	if (DisplayName == "Instant Camera") return "인스턴트 카메라";
+	if (DisplayName == "Gramophone") return "축음기";
+	if (DisplayName == "Note") return "메모";
+	if (DisplayName == "Sticky Notes") return "붙임 메모";
+	if (DisplayName == "Retro Boombox") return "휴대용 라디오";
+	return DisplayName;
 }
 
 APhotoPuzzleBattery::APhotoPuzzleBattery()
@@ -295,8 +318,8 @@ APhotoPuzzleBattery::APhotoPuzzleBattery()
 
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Holdable;
-	Interactable->DisplayName = "Battery";
-	Interactable->ActionLabel = "Pick up";
+	Interactable->DisplayName = "배터리";
+	Interactable->ActionLabel = "줍기";
 	Interactable->HoldOffset = FVector(68.0f, 24.0f, -18.0f);
 
 	Cuttable = CreateDefaultSubobject<UPhotoCuttableComponent>("PhotoCuttable");
@@ -438,7 +461,7 @@ APhotoPickupActor::APhotoPickupActor()
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::PhotoPickup;
 	Interactable->DisplayName = PhotoTitle;
-	Interactable->ActionLabel = "Pick up";
+	Interactable->ActionLabel = "줍기";
 	Interactable->MaxInteractDistance = 320.0f;
 }
 

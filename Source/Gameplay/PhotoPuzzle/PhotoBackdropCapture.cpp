@@ -234,6 +234,7 @@ TSharedPtr<UTexture2D> CaptureOffscreenBackdrop(
 			}
 
 			FSceneView OffscreenView = CaptureView;
+			OffscreenView.FirstPersonPropOwner = nullptr;
 			OffscreenView.ViewIndex = 0;
 			OffscreenView.bGameView = true;
 			OffscreenView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(RenderW), static_cast<float>(RenderH)};

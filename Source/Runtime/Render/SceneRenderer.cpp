@@ -243,6 +243,7 @@ TUniquePtr<FSceneViewTargets> FSceneRenderer::CaptureMapArrival(FRenderer* Rende
 	    Rotation.Quaternion().RotateVector(EffectiveCameraOffset);
 	FSceneView ArrivalView = MainView;
 	ArrivalView.PhotoFilterStyle = EMaterialRenderStyle::Default;
+	ArrivalView.FirstPersonPropOwner = nullptr;
 	ArrivalView.ViewIndex = INDEX_NONE;
 	ArrivalView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
 	ArrivalView.bGameView = true;
@@ -462,6 +463,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 
 		FSceneView CaptureView = View;
 		CaptureView.PhotoFilterStyle = EMaterialRenderStyle::Default;
+		CaptureView.FirstPersonPropOwner = nullptr;
 		// 위치 보정이 끝날 때 창 안의 시점도 도착 시점에 고정한다.
 		const FVector CaptureSourceLocation = Portal == ActivePortal
 		    ? FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Portal->GetApproachAlpha())
@@ -1646,8 +1648,13 @@ void FSceneRenderer::GatherRenderPackets(FScene& Scene, FSceneRenderData& Data,
 			// Disabled Landscape culling is handled by the full-scene loop below.
 			if (!GLandscapeFrustumCulling && GetLandscapeProxy(Proxy))
 				return;
-			if (Proxy->IsShown(View.bGameView))
-				VisibleProxies.Add(Proxy);
+			if (!Proxy->IsShown(View.bGameView))
+				return;
+			const UPrimitiveComponent* Component = Proxy->GetComponent();
+			if (Component && Component->bFirstPersonOnly &&
+				(!View.FirstPersonPropOwner || Component->GetOwner() != View.FirstPersonPropOwner))
+				return;
+			VisibleProxies.Add(Proxy);
 		};
 
 		if (Frustum)
