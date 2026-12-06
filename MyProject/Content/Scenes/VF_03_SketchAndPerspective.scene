@@ -341,7 +341,7 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 6.8,
+                    "X": 6.0,
                     "Y": 2.6,
                     "Z": 0.3
                   }
@@ -990,7 +990,7 @@
           "Name": "V3_Photo_SketchSun",
           "Properties": {
             "PhotoTitle": "잉크 회랑",
-            "bCaptureFromScene": false,
+            "bCaptureFromScene": true,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -1004,7 +1004,7 @@
             },
             "CaptureFOV": 68,
             "CaptureMaxDepth": 1220,
-            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_Photo_SketchSun.kphoto"
+            "PhotoAssetPath": ""
           },
           "Components": [
             {
@@ -2155,7 +2155,7 @@
                   },
                   "Rotation": {
                     "Pitch": 54,
-                    "Roll": 0.0000029050527245999547,
+                    "Roll": 2.9050527245999547e-06,
                     "Yaw": 142
                   },
                   "Scale": {
@@ -25150,7 +25150,7 @@
           "Name": "V3_Photo_Battery",
           "Properties": {
             "PhotoTitle": "배터리 원본",
-            "bCaptureFromScene": false,
+            "bCaptureFromScene": true,
             "bCaptureGrayscale": true,
             "CaptureLocation": {
               "X": 0,
@@ -25164,7 +25164,7 @@
             },
             "CaptureFOV": 59,
             "CaptureMaxDepth": 339,
-            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_Photo_Battery.kphoto"
+            "PhotoAssetPath": ""
           },
           "Components": [
             {
@@ -30850,7 +30850,7 @@
           "Name": "V3_ComparisonPhotoDefault",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 기본",
-            "bCaptureFromScene": false,
+            "bCaptureFromScene": true,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -30864,7 +30864,7 @@
             },
             "CaptureFOV": 54,
             "CaptureMaxDepth": 520,
-            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoDefault.kphoto"
+            "PhotoAssetPath": ""
           },
           "Components": [
             {
@@ -31438,7 +31438,7 @@
           "Name": "V3_ComparisonPhotoPainterly",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 회화풍",
-            "bCaptureFromScene": false,
+            "bCaptureFromScene": true,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -31452,7 +31452,7 @@
             },
             "CaptureFOV": 54,
             "CaptureMaxDepth": 520,
-            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoPainterly.kphoto"
+            "PhotoAssetPath": ""
           },
           "Components": [
             {
@@ -32026,7 +32026,7 @@
           "Name": "V3_ComparisonPhotoSketch",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 스케치",
-            "bCaptureFromScene": false,
+            "bCaptureFromScene": true,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -32040,7 +32040,7 @@
             },
             "CaptureFOV": 54,
             "CaptureMaxDepth": 520,
-            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoSketch.kphoto"
+            "PhotoAssetPath": ""
           },
           "Components": [
             {
@@ -32614,7 +32614,7 @@
           "Name": "V3_ComparisonPhotoPixelArt",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 픽셀아트",
-            "bCaptureFromScene": false,
+            "bCaptureFromScene": true,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -32628,7 +32628,7 @@
             },
             "CaptureFOV": 54,
             "CaptureMaxDepth": 520,
-            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoPixelArt.kphoto"
+            "PhotoAssetPath": ""
           },
           "Components": [
             {

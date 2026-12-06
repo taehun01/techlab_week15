@@ -14125,7 +14125,7 @@
                         "OpenOffset": {
                             "X": 0.0,
                             "Y": 0.0,
-                            "Z": 280.0
+                            "Z": -310.0
                         },
                         "OpenSpeed": 4.0,
                         "RequiredPowerSources": 1,

@@ -137230,9 +137230,9 @@
                                         "Yaw": 22.0
                                     },
                                     "Scale": {
-                                        "X": 1.25,
-                                        "Y": 1.25,
-                                        "Z": 1.25
+                                        "X": 2.0,
+                                        "Y": 2.0,
+                                        "Z": 1.5
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -137312,8 +137312,8 @@
                                 "StaticMesh": "Models/SkyTower/SkyTower_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
-                                        "X": 10800.0,
-                                        "Y": 11400.0,
+                                        "X": 19500.0,
+                                        "Y": 9500.0,
                                         "Z": -2600.0
                                     },
                                     "Rotation": {
