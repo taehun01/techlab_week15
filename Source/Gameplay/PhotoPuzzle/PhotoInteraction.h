@@ -7,6 +7,8 @@
 
 class UBoxComponent;
 class UMaterial;
+class UParticleSystemComponent;
+class UPhotoCuttableComponent;
 class UPrimitiveComponent;
 class UStaticMeshComponent;
 class UTexture2D;
@@ -34,10 +36,10 @@ public:
 	EInteractableKind Kind = EInteractableKind::Holdable;
 
 	UPROPERTY(EditAnywhere)
-	FString DisplayName = "Object";
+	FString DisplayName = "물건";
 
 	UPROPERTY(EditAnywhere)
-	FString ActionLabel = "Pick up";
+	FString ActionLabel = "줍기";
 
 	UPROPERTY(EditAnywhere)
 	bool bInteractable = true;
@@ -69,6 +71,7 @@ public:
 	bool IsHeld() const { return bHeld; }
 
 	FString GetInteractPrompt() const;
+	FString GetPromptDisplayName() const;
 
 private:
 	struct FMaterialSlotBackup
@@ -112,20 +115,30 @@ public:
 
 	UBoxComponent* GetBox() const { return Box; }
 	UInteractableComponent* GetInteractable() const { return Interactable; }
+	UPhotoCuttableComponent* GetCuttable() const { return Cuttable; }
 	void SetGrayscale();
 	bool IsGrayscale() const { return bGrayscale; }
+	bool IsDamaged() const { return bDamaged; }
+	bool IsCompletelyRemoved() const { return bCompletelyRemoved; }
+	bool CanProvidePower() const { return !bDamaged && !bCompletelyRemoved; }
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = true;
 
 private:
+	void OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved);
+
 	UBoxComponent* Box = nullptr;
 	UStaticMeshComponent* BodyMesh = nullptr;
 	UStaticMeshComponent* AccentBandMesh = nullptr;
 	UStaticMeshComponent* TerminalMesh = nullptr;
 	UStaticMeshComponent* TerminalMesh2 = nullptr;
 	UInteractableComponent* Interactable = nullptr;
+	UPhotoCuttableComponent* Cuttable = nullptr;
+	UParticleSystemComponent* DamagedParticles = nullptr;
 	bool bGrayscale = false;
+	bool bDamaged = false;
+	bool bCompletelyRemoved = false;
 };
 
 struct FPreCapturedPhoto;

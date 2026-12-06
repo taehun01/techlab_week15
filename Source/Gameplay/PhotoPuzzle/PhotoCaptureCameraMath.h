@@ -15,6 +15,7 @@
 #include "Physics/BodyInstance.h"
 #include "Render/StaticMeshData.h"
 
+class AActor;
 class UMaterial;
 struct FMeshCutSolid;
 struct FMeshCutSolidInitResult;
@@ -90,6 +91,9 @@ namespace PhotoCaptureCameraMath
 		float CaptureMaxDepth,
 		float VerticalFovDeg,
 		FVector OutCorners[8]);
+
+	bool IsPointInsideVolume(const FFrustumPlanes& Volume, const FVector& Point, float Tolerance = 18.0f);
+	bool VolumeMayIntersectActorMeshes(const FFrustumPlanes& Volume, const AActor& Actor, bool bIgnoreFarPlane = false);
 
 	EPhotoExtractStatus ExtractPieceNonDestructive(
 		const FPhotoCaptureCandidate& Candidate,

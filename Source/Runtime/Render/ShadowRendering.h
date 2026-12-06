@@ -13,6 +13,7 @@ inline constexpr uint32 ShadowBorder = 4;
 // 깊이 아틀라스 한 장(Texture2DArray 슬라이스 하나)의 크기와 최대 슬라이스 수
 inline constexpr uint32 ShadowAtlasSize = 4096;
 inline constexpr uint32 MaxShadowAtlasSlices = 8;
+inline constexpr uint32 PortalShadowAtlasSize = 2048;
 
 // 그림자 콘솔 변수. 이름과 기본값은 언리얼 r.Shadow.* 와 같다. 콘솔 명령은 OutputLogPanel에서 연결한다.
 struct FShadowConsoleVariables
@@ -120,7 +121,7 @@ struct FShadowProjectionConstants
 {
 	FMatrix InvViewProjection;    // 화면 NDC + 장면 깊이 -> 카메라 기준 위치 (Translated World)
 	FMatrix ShadowViewProjection; // 카메라 기준 위치 -> 그림자 클립
-	FVector4 AtlasRect;           // xy = (X, Y) / ShadowAtlasSize, zw = (ResolutionX, ResolutionY) / ShadowAtlasSize
+	FVector4 AtlasRect;           // xy = 타일 시작 UV, zw = 타일 크기 UV
 	FVector4 ViewportSize;        // xy = 화면 크기, zw = 1 / 화면 크기
 	FVector LightPosition;
 	float ShadowNear; // Spot·Point 선형 깊이 = (dot(World - LightPosition, LightDirection) - ShadowNear) * InvDepthRange
@@ -137,6 +138,7 @@ struct FShadowProjectionConstants
 	float MaxSoftKernelTexels;
 	float WorldTexelScale;    // 텍셀 하나의 월드 크기. Directional은 그대로, Spot·Point는 라이트 공간 거리를 곱해서 쓴다
 	float MaxSoftKernelWorld; // Directional PCSS 탐색·반그림자 반경 상한 (월드). 모든 캐스케이드가 같은 값을 써서 전환 시 블러가 튀지 않는다
-	float Padding[3];
+	float AtlasTexelSize;
+	float Padding[2];
 };
 static_assert(sizeof(FShadowProjectionConstants) == 288);

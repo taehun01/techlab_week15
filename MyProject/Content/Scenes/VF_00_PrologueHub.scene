@@ -97033,7 +97033,7 @@
                         "bActorEnableCollision": true,
                         "bGrayscaleFrame": true,
                         "bPhotoCaptureTarget": true,
-                        "bPhotoCutTarget": false,
+                        "bPhotoCutTarget": true,
                         "bRequiresPower": false,
                         "bShowLockScreen": false,
                         "bUseTeleporterMesh": true
@@ -108022,7 +108022,7 @@
                         "bActorEnableCollision": true,
                         "bGrayscaleFrame": false,
                         "bPhotoCaptureTarget": false,
-                        "bPhotoCutTarget": false,
+                        "bPhotoCutTarget": true,
                         "bRequiresPower": true,
                         "bShowLockScreen": false,
                         "bUseTeleporterMesh": true
@@ -125053,7 +125053,7 @@
                         "bActorEnableCollision": true,
                         "bGrayscaleFrame": false,
                         "bPhotoCaptureTarget": true,
-                        "bPhotoCutTarget": false,
+                        "bPhotoCutTarget": true,
                         "bRequiresPower": true,
                         "bShowLockScreen": true,
                         "bUseTeleporterMesh": true

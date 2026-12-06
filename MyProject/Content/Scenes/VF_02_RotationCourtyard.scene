@@ -15297,7 +15297,7 @@
             "bActorEnableCollision": true,
             "bGrayscaleFrame": false,
             "bPhotoCaptureTarget": false,
-            "bPhotoCutTarget": false,
+            "bPhotoCutTarget": true,
             "bRequiresPower": false,
             "bShowLockScreen": true,
             "bUseTeleporterMesh": true

@@ -416,7 +416,7 @@
           "RootComponentName": "PortalRoot",
           "Properties": {
             "DestinationCameraName": "Cam_Island2",
-            "bPhotoCutTarget": false
+            "bPhotoCutTarget": true
           },
           "Components": [
             {

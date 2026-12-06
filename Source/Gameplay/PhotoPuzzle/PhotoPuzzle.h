@@ -1,10 +1,13 @@
 #pragma once
 
+#include "Camera/CameraShakeBase.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
 #include "Gameplay/PhotoPuzzle/PhotoAudio.h"
+#include "Gameplay/PhotoPuzzle/PhotoGameplayState.h"
+#include "Gameplay/PhotoPuzzle/PhotoPlacementSafety.h"
 #include "Math/Frustum.h"
 #include "Render/Material.h"
 #include "Render/StaticMeshData.h"
@@ -33,18 +36,13 @@ class UTexture2D;
 class UUserWidget;
 class UPauseMenuWidget;
 class APortalActor;
+class FPhysScene;
+class UParticleSystemComponent;
 class UPhotoCuttableComponent;
 struct FPhotoFrame;
 struct FPreCapturedPhoto;
 struct FSceneView;
 struct FMeshCutSolid;
-
-enum class EHeldObjectState : uint8
-{
-	None,
-	Item,
-	Photo
-};
 
 struct FHeldPhotoSlot
 {
@@ -178,13 +176,32 @@ public:
 	void TriggerShutter();
 	void UpdateShutter(float DeltaTime);
 	bool IsShutterPlaying() const;
+	void TriggerPlacementSnap(float Aspect, float RollDegrees);
+	void UpdatePlacementSnap(float DeltaTime);
+	void ClearPlacementSnap();
 	float FilmAspect;
-	bool bShowCaptureFrame = true;
+	int32 RemainingFilm = -1;
+	EMaterialRenderStyle FilterStyle = EMaterialRenderStyle::Default;
+	float ViewfinderAlpha = 0.0f;
 	bool bShowCrosshair = true;
 	bool bInteractFocused = false;
 
 private:
+	void PaintPlacementSnap(FUIDrawList& DrawList, float ParentOpacity) const;
+	UFont* Font = nullptr;
 	float ShutterElapsed = -1.0f;
+	float PlacementSnapRemaining = 0.0f;
+	float PlacementSnapAspect = 1.5f;
+	float PlacementSnapRoll = 0.0f;
+};
+
+UCLASS()
+class UPhotoPlacementShake : public UCameraShakeBase
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoPlacementShake();
 };
 
 UCLASS()
@@ -217,6 +234,29 @@ private:
 	float RotationDeg = 0.0f;
 	float HoldProgress = 0.0f;
 	bool bShowMeshOverlay = false;
+};
+
+UCLASS()
+class UPhotoInventoryWidget : public UWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPhotoInventoryWidget();
+	void SetPhotos(const TArray<FHeldPhotoSlot>& Slots, int32 SelectedIndex, bool bAnimateSelection);
+	void Tick(float DeltaTime) override;
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+
+private:
+	struct FCard
+	{
+		TSharedPtr<UTexture2D> Texture;
+		float Aspect = 1.5f;
+		float SelectionAlpha = 0.0f;
+	};
+	TArray<FCard> Cards;
+	int32 ActiveIndex = -1;
+	UFont* Font = nullptr;
 };
 
 // 화면 아래 반투명 검은 띠에 "화자: 대사"를 왼쪽 정렬 흰 굵은 글씨로 그린다
@@ -330,19 +370,29 @@ private:
 	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
 	void SetPauseMenuOpen(bool bOpen);
 	void SyncPhotoHUDVisibility();
+	void SetCameraMode(bool bActive);
+	void ResetPhotoInput();
+	void TryCapturePhoto(APhotoPuzzleCharacter& Character);
+	void CancelPendingPhotoCapture();
+	void CancelPlacementHold();
 	void OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame);
 	void FinishPhotoCapture();
 	void CreateHeldPhotoCard();
+	void CreateHeldCameraProp();
+	void UpdateHeldProps(APhotoPuzzleCharacter* Character, float DeltaTime);
 	void UpdateHeldPhotoVisual(UTexture2D* Texture, float Aspect);
-	void UpdateHeldPhotoTransform(APhotoPuzzleCharacter& Character);
+	void UpdateHeldPhotoTransform(const FMinimalViewInfo& View);
+	void ClearPlacementFeedback();
 	void UpdateInteractionFocus(APhotoPuzzleCharacter& Character);
 	void ClearInteractionFocus();
 	void TryPickUp(APhotoPuzzleCharacter& Character, AActor& Target, UInteractableComponent& Interactable);
 	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
-	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold = true);
-	void SyncActivePhotoFromInventory();
+	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bInstantCapture = false);
+	void SyncActivePhotoFromInventory(bool bAnimateSelection = false);
+	PhotoGameplayState::FPhotoStateSnapshot BuildGameplayStateSnapshot() const;
+	void ApplyGameplayStateSnapshot(const PhotoGameplayState::FPhotoStateSnapshot& State);
 	void CycleHeldPhoto();
 	void ApplyStageSettings();
 	void StartSubtitleSequence(const FString& Speaker, const TArray<FString>& Lines);
@@ -357,6 +407,9 @@ private:
 	void RebuildPreviews();
 	void UpdatePlacement(APhotoPuzzleCharacter& Character);
 	bool IsPhotoPlacementRollAligned() const;
+	FTransform GetPlacementPieceWorldTransform(int32 Index) const;
+	PhotoPlacementSafety::FPlacementEscapeResult EvaluatePreviewPlacementSafety(
+		UWorld& World, const APhotoPuzzleCharacter& Character, const FTransform& Anchor);
 	void PlacePhoto();
 	bool FindCutTargets(TArray<UPhotoCuttableComponent*>& OutTargets, FString* OutFailedAsset = nullptr,
 		FString* OutFailureReason = nullptr) const;
@@ -376,6 +429,11 @@ private:
 	FFrustumPlanes PlacementVolume{};
 	FTransform PlacementAnchor;
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;
+	TUniquePtr<PhotoPlacementSafety::FStagedPlacementColliders> PreviewSafetyColliders;
+	const FPhysScene* PreviewSafetyBoundScene = nullptr;
+	TArray<int32> PreviewPieceColliderIndices;
+	TArray<int32> PreviewCapturedActorColliderIndices;
+	bool bPreviewSafetyCollidersBuilt = false;
 	void RecordRewindSample(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void ConfigureRewindBridge(const FString& PartPrefix, const FString& TriggerPlank);
 	void TickRewindBridge(const APhotoPuzzleCharacter& Character);
@@ -418,12 +476,17 @@ private:
 	UStaticMeshComponent* HeldPhotoFrameMesh = nullptr;
 	UStaticMeshComponent* HeldPhotoPictureMesh = nullptr;
 	UMaterial* HeldPhotoPictureMaterial = nullptr;
+	UStaticMeshComponent* HeldCameraMesh = nullptr;
+	FVector HeldCameraMeshCenter = FVector::ZeroVector;
+	float HeldCameraMeshScale = 1.0f;
+	TWeakObjectPtr<UCameraShakeBase> PlacementShake;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
 	UPauseMenuWidget* PauseMenu = nullptr;
 	UPhotoPuzzleFrame* PhotoFrame = nullptr;
 	UPhotoPuzzleImage* PhotoImage = nullptr;
+	UPhotoInventoryWidget* InventoryWidget = nullptr;
 	UTextBlock* PhotoPrompt = nullptr;
 	UPhotoSubtitleBar* SubtitleBar = nullptr;
 	UPhotoKeyHint* KeyHint = nullptr;
@@ -454,6 +517,12 @@ private:
 	FString PlacementStatus;
 	EHeldObjectState HeldState = EHeldObjectState::None;
 	float HeldPhotoAspect = 300.0f / 188.0f;
+	float HeldPhotoSwitchAlpha = 1.0f;
+	float HeldPhotoLiftAlpha = 0.0f;
+	float HeldCameraLiftAlpha = 0.0f;
+	float CameraAimAlpha = 0.0f;
+	bool bCameraAiming = false;
+	float HeldCameraKickAlpha = 0.0f;
 	float RecordTime = 0.0f;
 	float SampleAccum = 0.0f;
 	float LastGroundedTime = 0.0f;
@@ -482,12 +551,9 @@ private:
 	float QuickRewindDuration = 0.0f;
 	uint64 NextRewindEventSequence = 1;
 	uint64 QuickRewindTargetSequence = 0;
-	enum class EPhotoHoldState : uint8
-	{
-		None,
-		Ready,
-		Aiming,
-	};
+	using EPhotoHoldState = PhotoGameplayState::EPhotoHoldState;
+	// 인스턴트 카메라를 들고 있는지 확인한다.
+	bool IsInCameraMode() const { return HeldState == EHeldObjectState::Camera; }
 	bool IsPhotoHeld() const { return HoldState != EPhotoHoldState::None; }
 	bool IsPhotoAiming() const { return HoldState == EPhotoHoldState::Aiming; }
 
@@ -498,6 +564,7 @@ private:
 	float PerspectiveInputCooldown = 0.0f;
 	bool bPerspectiveLookInputThisFrame = false;
 	bool bPlaceHolding = false;
+	bool bPlacementBlockedBySafety = false;
 	bool bCapturePending = false;
 	bool bPhotoPreviewDirty = false;
 	bool bHasPhoto = false;
@@ -578,7 +645,7 @@ public:
 	bool bRequireInteractToExit = false;
 
 	UPROPERTY(EditAnywhere)
-	FString ClearMessage = "Exit reached";
+	FString ClearMessage = "순간이동기에 도착했습니다.";
 
 	// 비어 있지 않으면 텔레포터 연출 종료 후 해당 씬 파일로 자동 전환한다
 	UPROPERTY(EditAnywhere)
@@ -596,6 +663,7 @@ public:
 private:
 	void ApplyTeleporterVisuals();
 	void RefreshPowerVisual();
+	void OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved);
 	void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 
 	UStaticMeshComponent* TeleporterMesh = nullptr;
@@ -605,8 +673,12 @@ private:
 	UStaticMeshComponent* RightPost = nullptr;
 	UStaticMeshComponent* Lintel = nullptr;
 	UInteractableComponent* Interactable = nullptr;
+	UPhotoCuttableComponent* Cuttable = nullptr;
+	UParticleSystemComponent* DamagedParticles = nullptr;
 	UMaterial* TeleporterScreenMat = nullptr;
 	TArray<FString> ActivePowerSources;
+	bool bDamaged = false;
+	bool bCompletelyRemoved = false;
 	bool bReached = false;
 	bool bTransitioning = false;
 	float TransitionElapsed = 0.0f;

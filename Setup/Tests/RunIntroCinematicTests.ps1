@@ -68,8 +68,10 @@ $sources = @(
     "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoCaptureCamera.cpp",
     "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoCaptureCameraMath.cpp",
     "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoCuttableComponent.cpp",
+    "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoGameplayState.cpp",
     "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoGimmicks.cpp",
     "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoInteraction.cpp",
+    "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoPlacementSafety.cpp",
     "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoProtection.cpp",
     "$repoRoot\Source\Gameplay\PhotoPuzzle\PhotoPuzzle.cpp"
 )

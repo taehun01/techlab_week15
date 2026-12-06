@@ -42,17 +42,19 @@ UMaterial* MakeGimmickMat(const FVector4& Color, EMaterialShadingModel Shading =
 	return Mat;
 }
 
-const char* RenderStyleLabel(EMaterialRenderStyle Style)
+}
+
+// 뷰파인더와 필터 장치에서 같은 한글 필터 이름을 사용한다.
+const char* GetPhotoFilterLabel(EMaterialRenderStyle Style)
 {
 	switch (Style)
 	{
-	case EMaterialRenderStyle::Grayscale: return "Grayscale";
-	case EMaterialRenderStyle::Painterly: return "Painterly";
-	case EMaterialRenderStyle::Sketch:    return "Sketch";
-	case EMaterialRenderStyle::PixelArt:  return "PixelArt";
-	default:                              return "Default";
+	case EMaterialRenderStyle::Grayscale: return "흑백";
+	case EMaterialRenderStyle::Painterly: return "수채화";
+	case EMaterialRenderStyle::Sketch: return "스케치";
+	case EMaterialRenderStyle::PixelArt: return "픽셀아트";
+	default: return "기본";
 	}
-}
 }
 
 // ============================================================================
@@ -91,7 +93,7 @@ APhotoCopierActor::APhotoCopierActor()
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Generic;
 	Interactable->DisplayName = "";
-	Interactable->ActionLabel = "Copy Photo (3 left)";
+	Interactable->ActionLabel = "사진 복사 (3장 남음)";
 	Interactable->MaxInteractDistance = 300.0f;
 
 	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
@@ -123,12 +125,12 @@ void APhotoCopierActor::RefreshPrompt()
 		return;
 	if (RemainingCopies > 0)
 	{
-		Interactable->ActionLabel = "Copy Photo (" + std::to_string(RemainingCopies) + " left)";
+		Interactable->ActionLabel = "사진 복사 (" + std::to_string(RemainingCopies) + "장 남음)";
 		Interactable->bInteractable = true;
 	}
 	else
 	{
-		Interactable->ActionLabel = "Copier Empty (0 left)";
+		Interactable->ActionLabel = "복사 가능 횟수를 모두 사용했습니다.";
 		Interactable->bInteractable = false;
 	}
 }
@@ -142,7 +144,7 @@ APhotoPowerPad::APhotoPowerPad()
 
 	PadBox = CreateDefaultSubobject<UBoxComponent>("PowerPadBox");
 	SetRootComponent(PadBox);
-	PadBox->BoxExtent = FVector(62.0f, 62.0f, 4.0f);
+	PadBox->BoxExtent = GetCollisionHalfExtent();
 	PadBox->SetMobility(EComponentMobility::Static);
 	PadBox->SetCollisionProfileName(FName("BlockAll"));
 
@@ -230,7 +232,7 @@ void APhotoPowerPad::Tick(float DeltaTime)
 		for (AActor* Actor : Level->GetActors())
 		{
 			auto* Battery = Cast<APhotoPuzzleBattery>(Actor);
-			if (!Battery || World->IsPendingDestroy(Battery))
+			if (!Battery || World->IsPendingDestroy(Battery) || !Battery->CanProvidePower())
 				continue;
 			if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
 				continue;
@@ -421,7 +423,7 @@ APhotoTVActor::APhotoTVActor()
 {
 	RootBox = CreateDefaultSubobject<UBoxComponent>("TVBox");
 	SetRootComponent(RootBox);
-	RootBox->BoxExtent = FVector(32.0f, 44.0f, 36.0f);
+	RootBox->BoxExtent = GetCollisionHalfExtent();
 	RootBox->SetMobility(EComponentMobility::Static);
 	RootBox->SetCollisionProfileName(FName("BlockAll"));
 
@@ -516,7 +518,7 @@ AFixedCameraStandActor::AFixedCameraStandActor()
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Generic;
 	Interactable->DisplayName = "";
-	Interactable->ActionLabel = "Take Fixed Photo (3 left)";
+	Interactable->ActionLabel = "고정 카메라 촬영 (3장 남음)";
 	Interactable->MaxInteractDistance = 300.0f;
 
 	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
@@ -560,12 +562,12 @@ void AFixedCameraStandActor::RefreshPrompt()
 		return;
 	if (RemainingShots > 0)
 	{
-		Interactable->ActionLabel = "Take Fixed Photo (" + std::to_string(RemainingShots) + " left)";
+		Interactable->ActionLabel = "고정 카메라 촬영 (" + std::to_string(RemainingShots) + "장 남음)";
 		Interactable->bInteractable = true;
 	}
 	else
 	{
-		Interactable->ActionLabel = "Fixed Camera Empty (0 left)";
+		Interactable->ActionLabel = "고정 카메라에 필름이 없습니다.";
 		Interactable->bInteractable = false;
 	}
 }
@@ -591,8 +593,8 @@ AInstantCameraPickupActor::AInstantCameraPickupActor()
 
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Generic;
-	Interactable->DisplayName = "Instant Camera";
-	Interactable->ActionLabel = "Pick up";
+	Interactable->DisplayName = "인스턴트 카메라";
+	Interactable->ActionLabel = "줍기";
 	Interactable->MaxInteractDistance = 300.0f;
 
 	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
@@ -661,7 +663,7 @@ AFilterMachineActor::AFilterMachineActor()
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Generic;
 	Interactable->DisplayName = "";
-	Interactable->ActionLabel = "Switch Filter (Default)";
+	Interactable->ActionLabel = "사진 필터 전환 (기본)";
 	Interactable->MaxInteractDistance = 300.0f;
 
 	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
@@ -676,7 +678,7 @@ void AFilterMachineActor::BeginPlay()
 void AFilterMachineActor::SetDisplayedFilter(EMaterialRenderStyle Style)
 {
 	if (Interactable)
-		Interactable->ActionLabel = FString("Switch Filter (") + RenderStyleLabel(Style) + ")";
+		Interactable->ActionLabel = FString("사진 필터 전환 (") + GetPhotoFilterLabel(Style) + ")";
 	if (LensMaterial)
 	{
 		switch (Style)
@@ -711,8 +713,8 @@ AGramophoneActor::AGramophoneActor()
 
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Generic;
-	Interactable->DisplayName = "Gramophone";
-	Interactable->ActionLabel = "Listen to";
+	Interactable->DisplayName = "축음기";
+	Interactable->ActionLabel = "듣기";
 	Interactable->MaxInteractDistance = 300.0f;
 
 	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
@@ -774,7 +776,7 @@ ASeatChairActor::ASeatChairActor()
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
 	Interactable->Kind = EInteractableKind::Generic;
 	Interactable->DisplayName = "";
-	Interactable->ActionLabel = "Sit";
+	Interactable->ActionLabel = "앉기";
 	Interactable->MaxInteractDistance = 260.0f;
 
 	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");

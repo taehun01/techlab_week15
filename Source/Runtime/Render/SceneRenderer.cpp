@@ -116,6 +116,59 @@ namespace
 		return std::less<const FPrimitiveSceneProxy*>()(Ref.Proxy, Proxy);
 	}
 
+	// 포탈 원판을 화면 경계로 잘라 NDC에서 차지하는 면적을 근사한다.
+	float EstimatePortalScreenArea(const FMatrix& LocalToClip, float Radius)
+	{
+		// 창 셰이더처럼 카메라 근평면 앞의 원판도 면적 계산에 포함한다.
+		const FVector4 ClipPlanes[] = {{0, 0, 0, 1}, {1, 0, 0, 1}, {-1, 0, 0, 1},
+		                               {0, 1, 0, 1}, {0, -1, 0, 1}, {0, 0, -1, 1}};
+		constexpr int32 SegmentCount = 16;
+		constexpr int32 PlaneCount = sizeof(ClipPlanes) / sizeof(ClipPlanes[0]);
+		constexpr int32 MaxVertices = SegmentCount + PlaneCount;
+		FVector4 Polygon[MaxVertices], ClippedPolygon[MaxVertices];
+		FVector4* Input = Polygon;
+		FVector4* Output = ClippedPolygon;
+		int32 Count = SegmentCount;
+		for (int32 Segment = 0; Segment < SegmentCount; ++Segment)
+		{
+			const float Angle = Segment * (6.28318530718f / SegmentCount);
+			Input[Segment] = FVector4(std::cos(Angle) * Radius, std::sin(Angle) * Radius, 0.0f, 1.0f) * LocalToClip;
+		}
+
+		for (int32 PlaneIndex = 0; PlaneIndex < PlaneCount; ++PlaneIndex)
+		{
+			const FVector4& Plane = ClipPlanes[PlaneIndex];
+			const float Minimum = PlaneIndex == 0 ? 0.0001f : 0.0f;
+			int32 OutputCount = 0;
+			FVector4 Previous = Input[Count - 1];
+			float PreviousDistance = Previous.Dot(Plane) - Minimum;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const FVector4& Current = Input[Index];
+				const float Distance = Current.Dot(Plane) - Minimum;
+				if ((PreviousDistance < 0.0f && Distance > 0.0f) || (PreviousDistance > 0.0f && Distance < 0.0f))
+					Output[OutputCount++] = Previous + (Current - Previous) * (PreviousDistance / (PreviousDistance - Distance));
+				if (Distance >= 0.0f)
+					Output[OutputCount++] = Current;
+				Previous = Current;
+				PreviousDistance = Distance;
+			}
+			if (OutputCount < 3)
+				return 0.0f;
+			Count = OutputCount;
+			std::swap(Input, Output);
+		}
+
+		float DoubleArea = 0.0f;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const FVector4& A = Input[Index];
+			const FVector4& B = Input[(Index + 1) % Count];
+			DoubleArea += (A.X / A.W) * (B.Y / B.W) - (A.Y / A.W) * (B.X / B.W);
+		}
+		return std::abs(DoubleArea) * 0.5f;
+	}
+
 	// D3D의 z >= 0 클리핑 면을 바꾸면서 화면의 X, Y와 W는 유지한다.
 	bool SetPortalNearPlane(FMatrix& Projection, const FVector4& Plane)
 	{
@@ -190,6 +243,7 @@ TUniquePtr<FSceneViewTargets> FSceneRenderer::CaptureMapArrival(FRenderer* Rende
 	    Rotation.Quaternion().RotateVector(EffectiveCameraOffset);
 	FSceneView ArrivalView = MainView;
 	ArrivalView.PhotoFilterStyle = EMaterialRenderStyle::Default;
+	ArrivalView.FirstPersonPropOwner = nullptr;
 	ArrivalView.ViewIndex = INDEX_NONE;
 	ArrivalView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
 	ArrivalView.bGameView = true;
@@ -347,6 +401,17 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 	CaptureOptions.LightCullingMode = ELightCullingMode::Off;
 	const APlayerController* Controller = View.bGameView ? World->GetPlayerController() : nullptr;
 	const APortalActor* ActivePortal = Controller ? Controller->ActivePortal.Get() : nullptr;
+	struct FPortalCapture
+	{
+		APortalActor* Portal;
+		FSceneView View;
+		int32 WindowIndex;
+	};
+	TArray<FPortalCapture> Captures;
+	int32 ShadowCaptureIndex = INDEX_NONE;
+	float LargestScreenArea = 0.0f;
+	const bool bSupportsPortalShadows = CaptureOptions.LightingModel != ELightingModel::Gouraud &&
+	                                    CaptureOptions.LightingModel != ELightingModel::Unlit;
 	for (AActor* Actor : Level->GetActors())
 	{
 		APortalActor* Portal = Cast<APortalActor>(Actor);
@@ -398,6 +463,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 
 		FSceneView CaptureView = View;
 		CaptureView.PhotoFilterStyle = EMaterialRenderStyle::Default;
+		CaptureView.FirstPersonPropOwner = nullptr;
 		// 위치 보정이 끝날 때 창 안의 시점도 도착 시점에 고정한다.
 		const FVector CaptureSourceLocation = Portal == ActivePortal
 		    ? FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Portal->GetApproachAlpha())
@@ -415,15 +481,39 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		if (!CaptureTargets.Resize(CaptureWidth, CaptureHeight, ETextureFormat::R16G16B16A16_Float))
 			continue;
 
+		const int32 WindowIndex = PortalWindows.Add({nullptr, LocalToClip, Expansion, WindowRadius,
+		    EPortalWindowStyle::Destination, bGrayscaleDestination});
+		const int32 CaptureIndex = Captures.Add({Portal, std::move(CaptureView), WindowIndex});
+		if (bSupportsPortalShadows)
+		{
+			const float DrawRadius = FRenderer::GetPortalWindowDrawRadius(LocalToClip, Expansion, WindowRadius);
+			const float ScreenArea = EstimatePortalScreenArea(LocalToClip, DrawRadius);
+			if (ScreenArea > LargestScreenArea)
+			{
+				LargestScreenArea = ScreenArea;
+				ShadowCaptureIndex = CaptureIndex;
+			}
+		}
+	}
+
+	for (int32 Index = 0; Index < Captures.Num(); ++Index)
+	{
+		FPortalCapture& Pending = Captures[Index];
+		APortalActor* Portal = Pending.Portal;
+		FTexture2DArray* ShadowAtlas = Index == ShadowCaptureIndex
+		    ? RenderData.ViewLightResources.GetOrCreatePortalShadowDepthAtlas() : nullptr;
+		if (ShadowAtlas)
+			Pending.View.DirectionalShadowCascadeLimit = 1;
 		if (!Portal->CaptureRenderData)
 			Portal->CaptureRenderData = MakeUnique<FSceneRenderData>();
 
-		FSceneRenderer Capture(World, CaptureView, *Portal->CaptureRenderData, true);
-		Capture.PortalSkyViewProjection = CaptureView.ViewMatrix * View.ProjectionMatrix;
+		FSceneViewTargets& CaptureTargets = *Portal->CaptureTargets;
+		FSceneRenderer Capture(World, Pending.View, *Portal->CaptureRenderData, true);
+		Capture.PortalShadowDepthAtlas = ShadowAtlas;
+		Capture.PortalSkyViewProjection = Pending.View.ViewMatrix * View.ProjectionMatrix;
 		Capture.InitViews(Renderer, CaptureOptions);
 		if (Capture.Render(Renderer, CaptureTargets, CaptureOptions))
-			PortalWindows.Add({CaptureTargets.GetFrontSceneColor(), LocalToClip, Expansion, WindowRadius,
-			    EPortalWindowStyle::Destination, bGrayscaleDestination});
+			PortalWindows[Pending.WindowIndex].Color = CaptureTargets.GetFrontSceneColor();
 	}
 }
 
@@ -479,11 +569,11 @@ void FSceneRenderer::InitViews(FRenderer* Renderer, const FSceneRenderOptions& O
 
 	RenderData.Commit(bLightUploadSucceeded);
 
-	// 보조 뷰는 포탈별 그림자 아틀라스를 생성하지 않는다.
-	if (!bPortalCapture)
+	if (!bPortalCapture || PortalShadowDepthAtlas)
 	{
 		InitDynamicShadows(Options);
-		RenderData.ViewLightResources.CreateShadowDepthAtlasIfNeed(RenderData.ShadowAtlasSliceCount);
+		if (!bPortalCapture)
+			RenderData.ViewLightResources.CreateShadowDepthAtlasIfNeed(RenderData.ShadowAtlasSliceCount);
 		// 그림자 맵이 생긴 광원에 마스크 채널을 주고 광원 데이터를 다시 올린다.
 		FinalizeShadowLights(Options);
 	}
@@ -629,7 +719,7 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 	}
 
 	// 할당된 그림자 맵마다 Caster 깊이를 아틀라스에 그린다.
-	FTexture2D* ShadowDepthAtlas = RenderData.ViewLightResources.GetShadowDepthAtlas();
+	FTexture2D* ShadowDepthAtlas = PortalShadowDepthAtlas ? PortalShadowDepthAtlas : RenderData.ViewLightResources.GetShadowDepthAtlas();
 	const bool bAnyShadowAllocated = std::any_of(RenderData.ProjectedShadows.begin(), RenderData.ProjectedShadows.end(),
 	                                             [](const TUniquePtr<FProjectedShadowInfo>& Shadow)
 	                                             { return Shadow->bAllocated; });
@@ -1028,6 +1118,8 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 		{
 			for (const FPortalWindowDraw& Window : PortalWindows)
 			{
+				if (Window.Style == EPortalWindowStyle::Destination && !Window.Color)
+					continue;
 				FRenderGraphRasterPassDesc Pass = MakeViewportPass("PortalWindow", FinalColor, Depth);
 				if (Window.Color)
 					Pass.ReadTextures = {Graph.ImportTexture(Window.Color, "PortalCaptureHDR")};
@@ -1556,8 +1648,13 @@ void FSceneRenderer::GatherRenderPackets(FScene& Scene, FSceneRenderData& Data,
 			// Disabled Landscape culling is handled by the full-scene loop below.
 			if (!GLandscapeFrustumCulling && GetLandscapeProxy(Proxy))
 				return;
-			if (Proxy->IsShown(View.bGameView))
-				VisibleProxies.Add(Proxy);
+			if (!Proxy->IsShown(View.bGameView))
+				return;
+			const UPrimitiveComponent* Component = Proxy->GetComponent();
+			if (Component && Component->bFirstPersonOnly &&
+				(!View.FirstPersonPropOwner || Component->GetOwner() != View.FirstPersonPropOwner))
+				return;
+			VisibleProxies.Add(Proxy);
 		};
 
 		if (Frustum)

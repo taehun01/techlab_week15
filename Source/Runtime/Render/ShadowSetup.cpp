@@ -78,6 +78,39 @@ namespace
 		const float Clamped = std::clamp(Desired, static_cast<float>(CVars.MinResolution), static_cast<float>(ShadowAtlasSize));
 		return std::max(RoundDownToPowerOfTwo(static_cast<uint32>(Clamped)), MinTileSize);
 	}
+
+	// 메인 뷰의 그림자 해상도와 필터 설정을 적용한다.
+	void ApplyShadowOptions(const FSceneRenderOptions& Options)
+	{
+		if (Options.DirectionalShadowMapSize > 0)
+			GShadowCVars.MaxCSMResolution = Options.DirectionalShadowMapSize;
+		if (Options.SpotShadowMapSize > 0 || Options.PointShadowMapSize > 0)
+			GShadowCVars.MaxResolution = std::max(Options.SpotShadowMapSize, Options.PointShadowMapSize);
+
+		switch (Options.PcfMode)
+		{
+		case EPcfMode::Off:
+			GShadowCVars.ShadowQuality = 1;
+			GShadowCVars.FilterMethod = 0;
+			break;
+		case EPcfMode::Sample8:
+			GShadowCVars.ShadowQuality = 2;
+			GShadowCVars.FilterMethod = 0;
+			break;
+		case EPcfMode::Sample16:
+			GShadowCVars.ShadowQuality = 3;
+			GShadowCVars.FilterMethod = 0;
+			break;
+		case EPcfMode::Sample32:
+			GShadowCVars.ShadowQuality = 4;
+			GShadowCVars.FilterMethod = 0;
+			break;
+		case EPcfMode::PCSS:
+			GShadowCVars.ShadowQuality = 4;
+			GShadowCVars.FilterMethod = 1;
+			break;
+		}
+	}
 }
 
 void FProjectedShadowInfo::SetupWholeSceneProjection(FLightSceneInfo* InLightSceneInfo, const FWholeSceneProjectedShadowInitializer& Initializer,
@@ -188,34 +221,8 @@ void FSceneRenderer::InitDynamicShadows(const FSceneRenderOptions& Options)
 	if (Options.LightingModel == ELightingModel::Unlit)
 		return;
 
-	if (Options.DirectionalShadowMapSize > 0)
-		GShadowCVars.MaxCSMResolution = Options.DirectionalShadowMapSize;
-	if (Options.SpotShadowMapSize > 0 || Options.PointShadowMapSize > 0)
-		GShadowCVars.MaxResolution = std::max(Options.SpotShadowMapSize, Options.PointShadowMapSize);
-
-	switch (Options.PcfMode)
-	{
-	case EPcfMode::Off:
-		GShadowCVars.ShadowQuality = 1;
-		GShadowCVars.FilterMethod = 0;
-		break;
-	case EPcfMode::Sample8:
-		GShadowCVars.ShadowQuality = 2;
-		GShadowCVars.FilterMethod = 0;
-		break;
-	case EPcfMode::Sample16:
-		GShadowCVars.ShadowQuality = 3;
-		GShadowCVars.FilterMethod = 0;
-		break;
-	case EPcfMode::Sample32:
-		GShadowCVars.ShadowQuality = 4;
-		GShadowCVars.FilterMethod = 0;
-		break;
-	case EPcfMode::PCSS:
-		GShadowCVars.ShadowQuality = 4;
-		GShadowCVars.FilterMethod = 1;
-		break;
-	}
+	if (!PortalShadowDepthAtlas)
+		ApplyShadowOptions(Options);
 
 	// r.ShadowQuality 0: 그림자를 끈다
 	if (GShadowCVars.ShadowQuality == 0)
@@ -226,13 +233,16 @@ void FSceneRenderer::InitDynamicShadows(const FSceneRenderOptions& Options)
 		if (!LightSceneInfo || !LightSceneInfo->Proxy)
 			continue;
 		const FLightSceneProxy* Proxy = LightSceneInfo->Proxy;
+		const bool bDirectional = LightSceneInfo->IsDirectional();
+		if (PortalShadowDepthAtlas && !bDirectional)
+			continue;
 
 		// CastShadows 꺼짐, Intensity 0, 숨김
 		if (!Proxy->CastsDynamicShadow() || !Proxy->IsEnabled() || !Proxy->IsShown(View.bGameView))
 			continue;
 
 		// 영향 범위가 카메라 프러스텀 밖
-		if (!LightSceneInfo->IsDirectional())
+		if (!bDirectional)
 		{
 			const FSphere Bounds = LightSceneInfo->GetBoundingSphere();
 			if (!IntersectSphereFrustum(FVector4(Bounds.Center, Bounds.Radius), View.Frustum.Planes))
@@ -251,8 +261,10 @@ void FSceneRenderer::InitDynamicShadows(const FSceneRenderOptions& Options)
 
 		if (Proxy->GetNumViewDependentWholeSceneShadows(View) > 0)
 			AddViewDependentWholeSceneShadowsForView(LightSceneInfo); // Directional CSM
-		else
+		else if (!PortalShadowDepthAtlas)
 			CreateWholeSceneProjectedShadow(LightSceneInfo); // Spot 1장, Point 6장
+		if (PortalShadowDepthAtlas && !RenderData.ProjectedShadows.IsEmpty())
+			break;
 	}
 
 	GatherShadowPrimitives();
@@ -312,6 +324,8 @@ void FSceneRenderer::AddInteractingPrimitives(FScene& Scene, FProjectedShadowInf
 
 void FSceneRenderer::AllocateShadowDepthTargets()
 {
+	const uint32 AtlasSize = PortalShadowDepthAtlas ? PortalShadowAtlasSize : ShadowAtlasSize;
+	const uint32 MaxSlices = PortalShadowDepthAtlas ? 1u : MaxShadowAtlasSlices;
 	// 큰 타일부터 넣어야 QuadTree가 덜 쪼개진다. 같은 크기끼리는 라이트 Id·캐스케이드/면 순서를 유지해 프레임마다 배치가 같게 한다.
 	TArray<FProjectedShadowInfo*> Shadows;
 	for (FVisibleLightInfo& VisibleLightInfo : RenderData.VisibleLightInfos)
@@ -335,9 +349,9 @@ void FSceneRenderer::AllocateShadowDepthTargets()
 				bPlaced = true;
 			}
 		}
-		if (!bPlaced && AtlasSlices.Num() < static_cast<int32>(MaxShadowAtlasSlices))
+		if (!bPlaced && AtlasSlices.Num() < static_cast<int32>(MaxSlices))
 		{
-			AtlasSlices.Add(FQuadTree(ShadowAtlasSize));
+			AtlasSlices.Add(FQuadTree(AtlasSize));
 			if (AtlasSlices.Last().InsertSquare(static_cast<uint16>(TileSize), Rect))
 			{
 				Shadow->AtlasIndex = static_cast<uint32>(AtlasSlices.Num() - 1);
@@ -409,7 +423,7 @@ void FSceneRenderer::RenderShadowProjection(const FProjectedShadowInfo& Shadow, 
 	FLightRenderParameters LightParameters{};
 	Proxy->GetLightShaderParameters(LightParameters);
 
-	const float AtlasTexel = 1.0f / static_cast<float>(ShadowAtlasSize);
+	const float AtlasTexel = 1.0f / static_cast<float>(PortalShadowDepthAtlas ? PortalShadowAtlasSize : ShadowAtlasSize);
 	const float DepthRange = std::max(Shadow.MaxSubjectZ - Shadow.MinSubjectZ, 1.0e-4f);
 	const FShadowCascadeSettings& Cascade = Shadow.CascadeSettings;
 	const bool bUseFadePlane = Shadow.IsWholeSceneDirectionalShadow() && Cascade.FadePlaneLength > 0.0f;
@@ -428,6 +442,7 @@ void FSceneRenderer::RenderShadowProjection(const FProjectedShadowInfo& Shadow, 
 	Constants.InvViewProjection = (ViewRotation * View.ProjectionMatrix).Inverse();
 	Constants.ShadowViewProjection = FMatrix::MakeTranslation(ShadowOffset) * ShadowRotation * Shadow.ShadowProjection;
 	Constants.AtlasRect = FVector4(Shadow.X * AtlasTexel, Shadow.Y * AtlasTexel, Shadow.ResolutionX * AtlasTexel, Shadow.ResolutionY * AtlasTexel);
+	Constants.AtlasTexelSize = AtlasTexel;
 	Constants.ViewportSize = FVector4(static_cast<float>(Width), static_cast<float>(Height), 1.0f / Width, 1.0f / Height);
 	Constants.LightPosition = ShadowOffset * -1.0f; // 카메라 기준 광원(그림자 원점) 위치
 	Constants.ShadowNear = Shadow.MinSubjectZ;
@@ -444,9 +459,9 @@ void FSceneRenderer::RenderShadowProjection(const FProjectedShadowInfo& Shadow, 
 	Constants.AtlasIndex = Shadow.AtlasIndex;
 	Constants.bPerspective = Shadow.IsPerspective() ? 1u : 0u;
 	Constants.bUseFadePlane = bUseFadePlane ? 1u : 0u;
-	Constants.PcfQuality = std::clamp(GShadowCVars.ShadowQuality, 1u, 5u);
+	Constants.PcfQuality = PortalShadowDepthAtlas ? 2u : std::clamp(GShadowCVars.ShadowQuality, 1u, 5u);
 	// UE처럼 PCSS는 Directional·Spot만. Point 면은 PCF
-	Constants.FilterMethod = GShadowCVars.FilterMethod == 1 && !Shadow.IsWholeScenePointLightShadow() ? 1u : 0u;
+	Constants.FilterMethod = !PortalShadowDepthAtlas && GShadowCVars.FilterMethod == 1 && !Shadow.IsWholeScenePointLightShadow() ? 1u : 0u;
 	Constants.LightSourceSize = LightParameters.SourceSize;
 	Constants.MaxSoftKernelTexels = static_cast<float>(std::max(GShadowCVars.MaxSoftKernelSize, 1u));
 	// 투영 행렬의 가로 배율(M[1][0])은 Ortho면 2 / 폭, Perspective면 1 / tan(반각). 둘 다 2 / (배율 x 해상도)가 텍셀 하나의 크기다.
@@ -529,7 +544,7 @@ void FSceneRenderer::CreateWholeSceneProjectedShadow(FLightSceneInfo* LightScene
 void FSceneRenderer::AddViewDependentWholeSceneShadowsForView(FLightSceneInfo* LightSceneInfo)
 {
 	const FLightSceneProxy* Proxy = LightSceneInfo->Proxy;
-	const uint32 Resolution = ComputeCSMResolution(Proxy->GetShadowResolutionScale());
+	const uint32 Resolution = PortalShadowDepthAtlas ? PortalShadowAtlasSize : ComputeCSMResolution(Proxy->GetShadowResolutionScale());
 
 	FVisibleLightInfo& VisibleLightInfo = RenderData.VisibleLightInfos[LightSceneInfo->Id];
 	const uint32 NumCascades = Proxy->GetNumViewDependentWholeSceneShadows(View);
@@ -642,6 +657,7 @@ void FSceneRenderer::FinalizeShadowLights(const FSceneRenderOptions& Options)
 	if (bLightUploadSucceeded && LightCount > 0)
 		bLightUploadSucceeded = RenderData.ViewLightResources.UploadViewLights(RenderData.VisibleLights);
 
-	RenderData.RenderStats.AtlasCapacity = static_cast<float>(ShadowAtlasSize) * ShadowAtlasSize * std::max(RenderData.ShadowAtlasSliceCount, 1u) * 4.0f;
+	const uint32 AtlasSize = PortalShadowDepthAtlas ? PortalShadowAtlasSize : ShadowAtlasSize;
+	RenderData.RenderStats.AtlasCapacity = static_cast<float>(AtlasSize) * AtlasSize * std::max(RenderData.ShadowAtlasSliceCount, 1u) * 4.0f;
 	RenderData.RenderStats.ShadowTiles = UsedTexels * 4.0f; // R32 = 4바이트
 }

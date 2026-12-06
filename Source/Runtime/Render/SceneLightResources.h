@@ -24,11 +24,13 @@ public:
 
 	void CreateShadowDepthAtlasIfNeed(uint32 SliceCount);
 	FTexture2DArray* GetShadowDepthAtlas() const { return ShadowDepthAtlas.get(); }
+	FTexture2DArray* GetOrCreatePortalShadowDepthAtlas();
 	FConstantBuffer* GetShadowDepthPassCB() const { return ShadowDepthPassCB.get(); }
 	FConstantBuffer* GetShadowProjectionCB() const { return ShadowProjectionCB.get(); }
 
 private:
 	TUniquePtr<FTexture2DArray> ShadowDepthAtlas;
+	TUniquePtr<FTexture2DArray> PortalShadowDepthAtlas;
 	TUniquePtr<FConstantBuffer> ShadowDepthPassCB;  // Init()에서 CreateConstantBuffer(sizeof(FShadowDepthPassConstants))
 	TUniquePtr<FConstantBuffer> ShadowProjectionCB; // ShadowProjection.hlsl b0 (FShadowProjectionConstants)
 

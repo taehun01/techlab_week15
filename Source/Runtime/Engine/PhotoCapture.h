@@ -31,6 +31,8 @@ public:
 	// The receiver owns the transient texture. A null texture reports capture failure.
 	void Request(float FrameHeightFraction, float FrameAspect, FOnPhotoReady OnReady);
 	void Cancel() { bPending = false; OnPhotoReady = {}; }
+	// 다음 렌더 프레임에서 처리할 촬영 요청이 있는지 확인한다.
+	bool HasPendingCapture() const { return bPending; }
 
 	// UI를 그리기 직전에 부른다. View는 FinalColor를 그린 카메라다.
 	void ExecutePending(FTexture2D* FinalColor, const FSceneView& View);

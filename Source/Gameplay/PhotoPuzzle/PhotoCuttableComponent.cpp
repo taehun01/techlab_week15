@@ -593,6 +593,14 @@ UStaticMeshComponent* UPhotoCuttableComponent::StagePhotoMesh(UStaticMesh& Resul
 		return Comp;
 	}
 
+	if (!Settings && Source && Source->GetCollisionProfileName() == FName("NoCollision"))
+	{
+		Comp->SetMobility(Source->GetMobility());
+		Comp->SetStaticMesh(&Result);
+		Comp->SetCollisionProfileName(FName("NoCollision"));
+		return Comp;
+	}
+
 	Comp->SetMobility(EComponentMobility::Static);
 	Result.UseRuntimeTriangleMeshCollision();
 	bool bPrepared = false;
@@ -683,6 +691,9 @@ void UPhotoCuttableComponent::CommitPhotoMesh(UStaticMeshComponent* Replacement,
 		if (bCut && !Replacement->IsRegistered())
 			Replacement->RegisterComponent();
 	}
+
+	if (bCut && OnCutStateChanged)
+		OnCutStateChanged(IsCut(), IsCompletelyRemoved());
 }
 
 void UPhotoCuttableComponent::UndoPhotoCut()
@@ -716,6 +727,9 @@ void UPhotoCuttableComponent::UndoPhotoCut()
 		Source->SetUseDefaultCollision(Previous->bSourceUsedDefaultCollision);
 		Source->RecreatePhysicsState();
 	}
+
+	if (OnCutStateChanged)
+		OnCutStateChanged(IsCut(), IsCompletelyRemoved());
 }
 
 void UPhotoCuttableComponent::DiscardOldestPhotoCut()

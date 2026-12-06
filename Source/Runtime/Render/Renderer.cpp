@@ -109,6 +109,12 @@ void FRenderer::UploadViewMatrix(const FMatrix& ViewProjection)
 	RenderCommand::UpdateBufferData(ViewCB.get(), &ViewProjection, sizeof(ViewProjection));
 }
 
+// 확장 진행률을 반영한 포탈 원판 반경을 구한다.
+float FRenderer::GetPortalWindowDrawRadius(const FMatrix& LocalToClip, float Expansion, float WindowRadius)
+{
+	return Expansion > 0.0f ? FMath::Lerp(WindowRadius, GetPortalCoveringRadius(LocalToClip, WindowRadius), Expansion) : WindowRadius;
+}
+
 // 포탈 창 셰이더가 만드는 원판을 현재 장면의 색상과 깊이 타깃에 그린다.
 void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion, float WindowRadius,
                                  EPortalWindowStyle Style, bool bHasDestination, bool bGrayscaleDestination,
@@ -152,8 +158,7 @@ void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& 
 		const float T = FMath::Clamp(Expansion / 0.24f, 0.0f, 1.0f);
 		Data.DestinationBlend = T * T * (3.0f - 2.0f * T);
 	}
-	if (Expansion > 0.0f)
-		Data.Radius = FMath::Lerp(Data.Radius, GetPortalCoveringRadius(LocalToClip, Data.Radius), Expansion);
+	Data.Radius = GetPortalWindowDrawRadius(LocalToClip, Expansion, Data.Radius);
 	RenderCommand::UpdateBufferData(PortalWindowConstants.get(), &Data, sizeof(Data));
 	RenderCommand::BindPipelineState(Pipeline);
 	RenderCommand::BindConstantBuffer(0, PortalWindowConstants.get(), EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel);

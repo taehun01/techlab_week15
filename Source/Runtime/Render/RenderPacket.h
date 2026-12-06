@@ -46,6 +46,8 @@ inline const FVertexFactory* GetPacketVertexFactory(const FRenderPacket& Packet)
 	return nullptr;
 }
 
+class AActor;
+
 struct FViewContext
 {
 	TSharedPtr<const FLandscapeViewLODData> LandscapeLODs;
@@ -58,6 +60,7 @@ struct FViewContext
 	float NearZ = 0.0f;
 	bool bOrthographic = false;
 	bool bGameView = false;
+	const AActor* FirstPersonPropOwner = nullptr;
 	bool bShowSkeletalMesh = true;
 	bool bShowParticles = true;
 	float CameraDepth = 0.0f;

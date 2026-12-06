@@ -3,8 +3,6 @@
 // 언리얼 ShadowProjectionPixelShader: 그림자 한 장을 화면 마스크(ScreenShadowMask)의 한 채널에 쓴다. 1 = 빛을 받음.
 // 깊이 아틀라스는 ShadowDepth.hlsl이 쓴 값이다. Directional은 Ortho 깊이, Spot·Point는 MinSubjectZ~MaxSubjectZ 선형 깊이이고 bias는 이미 들어 있다.
 
-#define SHADOW_ATLAS_TEXEL (1.0f / 4096.0f) // ShadowRendering.h ShadowAtlasSize
-
 cbuffer ShadowProjectionConstants : register(b0)
 {
     // 위치는 모두 카메라 기준(Translated World)이다. 원점에서 먼 곳의 float 정밀도 문제를 피한다.
@@ -33,7 +31,8 @@ cbuffer ShadowProjectionConstants : register(b0)
     float  MaxSoftKernelTexels;
     float  WorldTexelScale;
     float  MaxSoftKernelWorld;   // Directional PCSS 반경 상한 (월드, 캐스케이드 공통)
-    float3 Padding;
+    float  AtlasTexelSize;
+    float2 Padding;
 };
 
 Texture2D<float> SceneDepthTexture : register(t0);
@@ -71,7 +70,7 @@ float InterleavedGradientNoise(float2 PixelPosition)
 // 커널이 타일 밖(테두리, 옆 타일)을 읽지 않게 그리는 영역 안으로 붙인다.
 float2 ClampToTile(float2 UV)
 {
-    const float2 HalfTexel = 0.5f * SHADOW_ATLAS_TEXEL;
+    const float2 HalfTexel = 0.5f * AtlasTexelSize;
     return clamp(UV, AtlasRect.xy + HalfTexel, AtlasRect.xy + AtlasRect.zw - HalfTexel);
 }
 
@@ -93,7 +92,7 @@ float PoissonPCF(float2 UV, float Receiver, float2x2 Kernel, float2 SvPosition, 
         const float2 Rotated = float2(C * P.x - S * P.y, S * P.x + C * P.y);
         const float2 TexelOffset = mul(Kernel, Rotated);
         const float TapReceiver = Receiver + dot(SlopePerTexel, TexelOffset);
-        Sum += SampleShadow(UV + TexelOffset * SHADOW_ATLAS_TEXEL, TapReceiver);
+        Sum += SampleShadow(UV + TexelOffset * AtlasTexelSize, TapReceiver);
     }
     return Sum / POISSON_COUNT;
 }
@@ -161,7 +160,7 @@ float FilterPCSS(float2 UV, float Receiver, float2 SvPosition, float2 SlopePerTe
         const float2 P = PoissonDisk[i];
         const float2 Rotated = float2(C * P.x - S * P.y, S * P.x + C * P.y);
         const float2 TexelOffset = Rotated * SearchTexels;
-        const float2 TapUV = ClampToTile(UV + TexelOffset * SHADOW_ATLAS_TEXEL);
+        const float2 TapUV = ClampToTile(UV + TexelOffset * AtlasTexelSize);
         const float TapReceiver = Receiver + dot(SlopePerTexel, TexelOffset);
         const float Depth = ShadowDepthAtlas.SampleLevel(PointSampler, float3(TapUV, AtlasIndex), 0).r;
         if (Depth < TapReceiver)
@@ -219,8 +218,8 @@ float4 mainPS(FVSOutput Input) : SV_Target
 
     // 화면 미분(ddx/ddy)으로 아틀라스 1텍셀당 수신면 깊이 기울기를 구해 낮은 각도에서도 계단/자기그림자를 막는다.
     const float2 AtlasUV = AtlasRect.xy + TileUV * AtlasRect.zw;
-    const float2 dTexelDx = ddx(AtlasUV) / SHADOW_ATLAS_TEXEL;
-    const float2 dTexelDy = ddy(AtlasUV) / SHADOW_ATLAS_TEXEL;
+    const float2 dTexelDx = ddx(AtlasUV) / AtlasTexelSize;
+    const float2 dTexelDy = ddy(AtlasUV) / AtlasTexelSize;
     const float2 dRdxdy = float2(ddx(Receiver), ddy(Receiver));
     const float Det = dTexelDx.x * dTexelDy.y - dTexelDx.y * dTexelDy.x;
     float2 SlopePerTexel = abs(Det) > 1.0e-8f
