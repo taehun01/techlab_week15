@@ -688,6 +688,12 @@ EMeshSubtractResult SubtractVolumeFromClosedConvexMesh(const FStaticMeshData& So
 	return EMeshSubtractResult::Subtracted;
 }
 
+namespace
+{
+void AppendSurfaceCutCaps(const TArray<FPolygon>& RemovedInside, std::span<const FPlane> Planes,
+	float Tolerance, TArray<FPolygon>& OutRemaining);
+}
+
 EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source, std::span<const FPlane> Planes,
 	float Tolerance, FStaticMeshData& OutMesh)
 {
@@ -697,6 +703,7 @@ EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source,
 		return EMeshSubtractResult::Failed;
 
 	TArray<FPolygon> Remaining;
+	TArray<FPolygon> RemovedInside;
 	bool bCut = false;
 	uint32 NextIndex = 0;
 	for (int32 SectionIndex = 0; SectionIndex < Source.Sections.Num(); ++SectionIndex)
@@ -734,6 +741,7 @@ EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source,
 			if (bHasInterior)
 			{
 				bCut = true;
+				RemovedInside.Add(std::move(Inside));
 				for (FPolygon& Polygon : Outside)
 					Remaining.Add(std::move(Polygon));
 			}
@@ -748,6 +756,7 @@ EMeshSubtractResult SubtractVolumeFromMeshSurface(const FStaticMeshData& Source,
 		return EMeshSubtractResult::Unchanged;
 	if (Remaining.IsEmpty())
 		return EMeshSubtractResult::Removed;
+	AppendSurfaceCutCaps(RemovedInside, Planes, Tolerance, Remaining);
 	int32 UnusedCutSlot = INDEX_NONE;
 	return WritePolygons(Source, Remaining, OutMesh, UnusedCutSlot, false)
 		? EMeshSubtractResult::Subtracted : EMeshSubtractResult::Failed;
@@ -1622,6 +1631,32 @@ bool BuildCrossSectionCaps(const TArray<FPolygon>& NegPolygons, const FSplitPlan
 		OutPosCaps.Add(std::move(PosFace));
 	}
 	return true;
+}
+
+void AppendSurfaceCutCaps(const TArray<FPolygon>& RemovedInside, std::span<const FPlane> Planes,
+	float Tolerance, TArray<FPolygon>& OutRemaining)
+{
+	if (RemovedInside.IsEmpty())
+		return;
+
+	const float CapTolerance = std::max(Tolerance * 4.0f, 1e-3f);
+	int32 NextInterface = 1;
+	for (const FPlane& Plane : Planes)
+	{
+		const FSplitPlane Flipped{
+			-static_cast<double>(Plane.Normal.X),
+			-static_cast<double>(Plane.Normal.Y),
+			-static_cast<double>(Plane.Normal.Z),
+			-static_cast<double>(Plane.Distance)
+		};
+		TArray<FPolygon> UnusedNegCaps;
+		TArray<FPolygon> OutwardCaps;
+		if (BuildCrossSectionCaps(RemovedInside, Flipped, CapTolerance, 0, NextInterface, UnusedNegCaps, OutwardCaps))
+		{
+			for (FPolygon& Cap : OutwardCaps)
+				OutRemaining.Add(std::move(Cap));
+		}
+	}
 }
 
 bool DecomposeClosedPolyhedron(TArray<FPolygon> Polygons, float PositionTolerance, float SplitTolerance,

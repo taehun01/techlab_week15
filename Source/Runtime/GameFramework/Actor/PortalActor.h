@@ -8,6 +8,7 @@
 class FSceneRenderer;
 class APlayerController;
 class UCameraComponent;
+class UParticleSystemComponent;
 class UStaticMeshComponent;
 class UStaticMesh;
 struct FSceneRenderData;
@@ -49,7 +50,7 @@ public:
 	bool bUseTeleporterMesh = true;
 
 	UPROPERTY(EditAnywhere)
-	bool bPhotoCutTarget = false;
+	bool bPhotoCutTarget = true;
 
 	UPROPERTY(EditAnywhere)
 	bool bPhotoCaptureTarget = false;
@@ -88,6 +89,8 @@ private:
 	FTransform GetPawnPose(const FTransform& ViewPose) const;
 	FTransform GetExitView(const UCameraComponent& Exit) const;
 
+	void UpdateDamagedParticles();
+
 	struct FPhotoCutState;
 	TArray<TUniquePtr<FPhotoCutState>> PhotoCutHistory;
 	TArray<FFrustumPlanes> PhotoWindowCuts;
@@ -96,6 +99,7 @@ private:
 	bool bPhotoCut = false;
 	UStaticMeshComponent* Frame = nullptr;
 	UStaticMeshComponent* TeleporterMesh = nullptr;
+	UParticleSystemComponent* DamagedParticles = nullptr;
 	TUniquePtr<FSceneViewTargets> CaptureTargets;
 	TUniquePtr<FSceneRenderData> CaptureRenderData;
 	bool bArrivalPreviewAttempted = false;

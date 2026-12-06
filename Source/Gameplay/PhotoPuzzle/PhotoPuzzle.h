@@ -36,6 +36,7 @@ class UUserWidget;
 class UPauseMenuWidget;
 class APortalActor;
 class FPhysScene;
+class UParticleSystemComponent;
 class UPhotoCuttableComponent;
 struct FPhotoFrame;
 struct FPreCapturedPhoto;
@@ -592,6 +593,7 @@ public:
 private:
 	void ApplyTeleporterVisuals();
 	void RefreshPowerVisual();
+	void OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved);
 	void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 
 	UStaticMeshComponent* TeleporterMesh = nullptr;
@@ -601,8 +603,12 @@ private:
 	UStaticMeshComponent* RightPost = nullptr;
 	UStaticMeshComponent* Lintel = nullptr;
 	UInteractableComponent* Interactable = nullptr;
+	UPhotoCuttableComponent* Cuttable = nullptr;
+	UParticleSystemComponent* DamagedParticles = nullptr;
 	UMaterial* TeleporterScreenMat = nullptr;
 	TArray<FString> ActivePowerSources;
+	bool bDamaged = false;
+	bool bCompletelyRemoved = false;
 	bool bReached = false;
 	bool bTransitioning = false;
 	float TransitionElapsed = 0.0f;

@@ -7,8 +7,10 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Collision/HitResult.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/ParticleSystemComponent.h"
 #include "Components/PawnMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Particles/ParticleSystem.h"
 #include "Engine/Engine.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
@@ -90,6 +92,14 @@ APortalActor::APortalActor()
 	TeleporterMesh->SetRelativeLocation(FVector(36.2f, 0.0f, -158.08f));
 	TeleporterMesh->SetCollisionProfileName(FName("NoCollision"));
 	TeleporterMesh->bGenerateOverlapEvents = false;
+
+	DamagedParticles = CreateDefaultSubobject<UParticleSystemComponent>("PortalDamagedFX");
+	DamagedParticles->SetupAttachment(Root);
+	DamagedParticles->SetRelativeScale3D(FVector(2.2f, 2.2f, 2.2f));
+	DamagedParticles->SetMobility(EComponentMobility::Movable);
+	DamagedParticles->SetAutoActivate(false);
+	DamagedParticles->SetVisibility(false);
+
 	ApplyFrameStyle();
 }
 
@@ -281,6 +291,7 @@ void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<
 		CutFrame->SetVisibility(true);
 		CutFrame->RegisterComponent();
 	}
+	UpdateDamagedParticles();
 }
 
 void APortalActor::UndoPhotoCut()
@@ -300,6 +311,32 @@ void APortalActor::UndoPhotoCut()
 	Previous->Component->GetBodyInstance().CopyBodyInstancePropertiesFrom(Previous->Collision);
 	Previous->Component->SetUseDefaultCollision(Previous->bUsedDefaultCollision);
 	Previous->Component->RecreatePhysicsState();
+	UpdateDamagedParticles();
+}
+
+void APortalActor::UpdateDamagedParticles()
+{
+	if (!DamagedParticles)
+		return;
+
+	if (bPhotoCut && CutFrame != nullptr)
+	{
+		if (!DamagedParticles->GetTemplate())
+		{
+			if (UParticleSystem* FX = UAssetManager::LoadParticleSystem("Engine/Particles/BatteryDamaged.particle"))
+				DamagedParticles->SetTemplate(FX);
+		}
+		if (!DamagedParticles->IsRegistered())
+			DamagedParticles->RegisterComponent();
+		DamagedParticles->SetVisibility(true);
+		DamagedParticles->Activate(true);
+	}
+	else
+	{
+		DamagedParticles->Deactivate();
+		DamagedParticles->ResetParticles();
+		DamagedParticles->SetVisibility(false);
+	}
 }
 
 void APortalActor::DiscardOldestPhotoCut()

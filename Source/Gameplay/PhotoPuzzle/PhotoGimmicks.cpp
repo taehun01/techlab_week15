@@ -230,7 +230,7 @@ void APhotoPowerPad::Tick(float DeltaTime)
 		for (AActor* Actor : Level->GetActors())
 		{
 			auto* Battery = Cast<APhotoPuzzleBattery>(Actor);
-			if (!Battery || World->IsPendingDestroy(Battery))
+			if (!Battery || World->IsPendingDestroy(Battery) || !Battery->CanProvidePower())
 				continue;
 			if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
 				continue;

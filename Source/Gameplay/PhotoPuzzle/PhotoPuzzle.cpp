@@ -18,9 +18,11 @@
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/CharacterMovementComponent.h"
+#include "Components/ParticleSystemComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Particles/ParticleSystem.h"
 #include "Core/SlicingStats.h"
 #include "Core/Windows/WindowsPlatformTime.h"
 #include "Engine/Engine.h"
@@ -1353,7 +1355,7 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 			}
 			else if (auto* Battery = Cast<APhotoPuzzleBattery>(Actor))
 			{
-				if (!Battery->bPhotoCaptureTarget)
+				if (!Battery->bPhotoCaptureTarget || !Battery->CanProvidePower())
 					continue;
 				if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
 					continue;
@@ -2424,8 +2426,8 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 
 void APhotoPuzzlePlayerController::AddPhotoToInventory(FHeldPhotoSlot Slot, bool bHoldAfterAdd)
 {
-	PhotoInventory.Add(std::move(Slot));
 	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+	PhotoInventory.Add(std::move(Slot));
 	const PhotoGameplayState::FPhotoSlotSummary Summary = MakeSlotSummary(PhotoInventory.Last());
 	PhotoGameplayState::ApplyAddPhoto(State, Summary, bHoldAfterAdd);
 	ApplyGameplayStateSnapshot(State);
@@ -5324,8 +5326,19 @@ APhotoPuzzleExit::APhotoPuzzleExit()
 	Interactable->ActionLabel = "Teleport";
 	Interactable->MaxInteractDistance = 320.0f;
 
-	// 텔레포터(출구)는 찍히지도, 사진으로 덮여 지워지지도 않는다 (#5).
-	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
+	Cuttable = CreateDefaultSubobject<UPhotoCuttableComponent>("PhotoCuttable");
+	Cuttable->bCanBeCut = true;
+	Cuttable->bCanBeCaptured = false;
+	Cuttable->CutMode = EPhotoCutMode::Auto;
+	Cuttable->SetTargetMeshComponent(TeleporterMesh);
+
+	DamagedParticles = CreateDefaultSubobject<UParticleSystemComponent>("TeleporterDamagedFX");
+	DamagedParticles->SetupAttachment(Box);
+	DamagedParticles->SetRelativeLocation(FVector(0.0f, 0.0f, 15.0f));
+	DamagedParticles->SetRelativeScale3D(FVector(2.2f, 2.2f, 2.2f));
+	DamagedParticles->SetMobility(EComponentMobility::Movable);
+	DamagedParticles->SetAutoActivate(false);
+	DamagedParticles->SetVisibility(false);
 
 	ApplyTeleporterVisuals();
 }
@@ -5387,6 +5400,8 @@ void APhotoPuzzleExit::ApplyTeleporterVisuals()
 
 bool APhotoPuzzleExit::IsPowered() const
 {
+	if (bDamaged || bCompletelyRemoved)
+		return false;
 	return !bRequiresPower || ActivePowerSources.Num() >= std::max(1, RequiredPowerSources);
 }
 
@@ -5405,14 +5420,26 @@ void APhotoPuzzleExit::RefreshPowerVisual()
 	const bool bUnlocked = IsPowered();
 	if (TeleporterScreenMat)
 	{
-		TeleporterScreenMat->BaseColor = bUnlocked
-			? FVector4(0.42f, 0.88f, 0.98f, 1.0f)
-			: FVector4(0.45f, 0.10f, 0.14f, 1.0f);
+		if (bDamaged || bCompletelyRemoved)
+			TeleporterScreenMat->BaseColor = FVector4(0.08f, 0.08f, 0.09f, 1.0f);
+		else
+			TeleporterScreenMat->BaseColor = bUnlocked
+				? FVector4(0.42f, 0.88f, 0.98f, 1.0f)
+				: FVector4(0.45f, 0.10f, 0.14f, 1.0f);
 		TeleporterScreenMat->SyncLegacyStates();
 	}
 	if (Interactable && !bReached)
 	{
-		if (bUnlocked)
+		if (bCompletelyRemoved)
+		{
+			Interactable->bInteractable = false;
+		}
+		else if (bDamaged)
+		{
+			Interactable->ActionLabel = "Teleporter Broken";
+			Interactable->bInteractable = false;
+		}
+		else if (bUnlocked)
 		{
 			Interactable->ActionLabel = NextMapPath.empty() ? "Teleport (Finish)" : "Teleport";
 			Interactable->bInteractable = true;
@@ -5432,10 +5459,62 @@ void APhotoPuzzleExit::BeginPlay()
 	Super::BeginPlay();
 	bReached = false;
 	bTransitioning = false;
+	bDamaged = false;
+	bCompletelyRemoved = false;
 	TransitionElapsed = 0.0f;
 	ActivePowerSources.Reset();
 	ApplyTeleporterVisuals();
+	if (Cuttable)
+	{
+		Cuttable->bCanBeCut = true;
+		Cuttable->bCanBeCaptured = false;
+		Cuttable->CutMode = EPhotoCutMode::Auto;
+		Cuttable->SetTargetMeshComponent(TeleporterMesh);
+		Cuttable->OnCutStateChanged = [this](bool bInCut, bool bInCompletelyRemoved)
+		{
+			OnCutStateChanged(bInCut, bInCompletelyRemoved);
+		};
+	}
 	Cast<UBoxComponent>(GetRootComponent())->OnComponentBeginOverlap.AddDynamic(this, &APhotoPuzzleExit::HandleBeginOverlap);
+}
+
+void APhotoPuzzleExit::OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved)
+{
+	bDamaged = bInCut;
+	bCompletelyRemoved = bInCompletelyRemoved;
+
+	if (TeleporterMatMesh)
+		TeleporterMatMesh->SetVisibility(!bCompletelyRemoved && TeleporterMatMesh->GetStaticMesh() != nullptr);
+	if (TeleporterBoxMesh)
+	{
+		const bool bShowSide = !bCompletelyRemoved && TeleporterBoxMesh->GetStaticMesh() != nullptr;
+		TeleporterBoxMesh->SetVisibility(bShowSide);
+		TeleporterBoxMesh->SetCollisionProfileName(bShowSide ? FName("BlockAll") : FName("NoCollision"));
+	}
+
+	if (DamagedParticles)
+	{
+		if (bDamaged && !bCompletelyRemoved)
+		{
+			if (!DamagedParticles->GetTemplate())
+			{
+				if (UParticleSystem* FX = UAssetManager::LoadParticleSystem("Engine/Particles/BatteryDamaged.particle"))
+					DamagedParticles->SetTemplate(FX);
+			}
+			if (!DamagedParticles->IsRegistered())
+				DamagedParticles->RegisterComponent();
+			DamagedParticles->SetVisibility(true);
+			DamagedParticles->Activate(true);
+		}
+		else
+		{
+			DamagedParticles->Deactivate();
+			DamagedParticles->ResetParticles();
+			DamagedParticles->SetVisibility(false);
+		}
+	}
+
+	RefreshPowerVisual();
 }
 
 void APhotoPuzzleExit::EndPlay()

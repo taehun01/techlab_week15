@@ -1,11 +1,14 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
+#include "Gameplay/PhotoPuzzle/PhotoCuttableComponent.h"
 
 #include "Asset/AssetManager.h"
 #include "Components/BoxComponent.h"
+#include "Components/ParticleSystemComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Particles/ParticleSystem.h"
 #include "Render/Material.h"
 #include "Render/Texture2D.h"
 #include "Serialization/Archive.h"
@@ -246,6 +249,7 @@ APhotoPuzzleBattery::APhotoPuzzleBattery()
 
 	BodyMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryBody");
 	BodyMesh->SetupAttachment(Box);
+	BodyMesh->SetMobility(EComponentMobility::Movable);
 	BodyMesh->SetCollisionProfileName(FName("NoCollision"));
 	if (CustomMesh)
 	{
@@ -294,13 +298,94 @@ APhotoPuzzleBattery::APhotoPuzzleBattery()
 	Interactable->DisplayName = "Battery";
 	Interactable->ActionLabel = "Pick up";
 	Interactable->HoldOffset = FVector(68.0f, 24.0f, -18.0f);
+
+	Cuttable = CreateDefaultSubobject<UPhotoCuttableComponent>("PhotoCuttable");
+	Cuttable->bCanBeCut = true;
+	Cuttable->bCanBeCaptured = false;
+	Cuttable->CutMode = EPhotoCutMode::SurfaceOnly;
+	Cuttable->SetTargetMeshComponent(BodyMesh);
+
+	DamagedParticles = CreateDefaultSubobject<UParticleSystemComponent>("BatteryDamagedFX");
+	DamagedParticles->SetupAttachment(Box);
+	DamagedParticles->SetRelativeLocation(FVector(0.0f, 0.0f, 12.0f));
+	DamagedParticles->SetMobility(EComponentMobility::Movable);
+	DamagedParticles->SetAutoActivate(false);
+	DamagedParticles->SetVisibility(false);
 }
 
 void APhotoPuzzleBattery::BeginPlay()
 {
 	// Older scenes store a collision profile that still blocks the player capsule.
 	Box->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	if (BodyMesh)
+		BodyMesh->SetMobility(EComponentMobility::Movable);
+	if (Cuttable)
+	{
+		Cuttable->bCanBeCut = true;
+		Cuttable->bCanBeCaptured = false;
+		Cuttable->CutMode = EPhotoCutMode::SurfaceOnly;
+		Cuttable->SetTargetMeshComponent(BodyMesh);
+		Cuttable->OnCutStateChanged = [this](bool bInCut, bool bInCompletelyRemoved)
+		{
+			OnCutStateChanged(bInCut, bInCompletelyRemoved);
+		};
+	}
 	Super::BeginPlay();
+}
+
+void APhotoPuzzleBattery::OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved)
+{
+	bDamaged = bInCut;
+	bCompletelyRemoved = bInCompletelyRemoved;
+
+	if (Interactable)
+	{
+		Interactable->bInteractable = !bCompletelyRemoved;
+		Interactable->DisplayName = bDamaged ? "Broken Battery" : "Battery";
+	}
+
+	if (Box)
+	{
+		if (bCompletelyRemoved)
+		{
+			Box->SetSimulatePhysics(false);
+			Box->SetCollisionProfileName(FName("NoCollision"));
+		}
+		else if (!Interactable || !Interactable->IsHeld())
+		{
+			Box->SetCollisionProfileName(FName("PhysicsActor"));
+			Box->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+			Box->SetSimulatePhysics(true);
+		}
+	}
+
+	for (UStaticMeshComponent* Extra : {AccentBandMesh, TerminalMesh, TerminalMesh2})
+	{
+		if (Extra)
+			Extra->SetVisibility(!bDamaged && !bCompletelyRemoved);
+	}
+
+	if (DamagedParticles)
+	{
+		if (bDamaged && !bCompletelyRemoved)
+		{
+			if (!DamagedParticles->GetTemplate())
+			{
+				if (UParticleSystem* FX = UAssetManager::LoadParticleSystem("Engine/Particles/BatteryDamaged.particle"))
+					DamagedParticles->SetTemplate(FX);
+			}
+			if (!DamagedParticles->IsRegistered())
+				DamagedParticles->RegisterComponent();
+			DamagedParticles->SetVisibility(true);
+			DamagedParticles->Activate(true);
+		}
+		else
+		{
+			DamagedParticles->Deactivate();
+			DamagedParticles->ResetParticles();
+			DamagedParticles->SetVisibility(false);
+		}
+	}
 }
 
 void APhotoPuzzleBattery::SetGrayscale()

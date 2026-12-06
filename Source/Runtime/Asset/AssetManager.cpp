@@ -523,6 +523,24 @@ void UAssetManager::CreateParticleMaterial()
 	MakeSpriteMaterial(EPSOType::Particle_Additive, EBlendState::ParticleAdditive, "ParticleSpriteAdditive");
 	MakeSpriteMaterial(EPSOType::Particle_AlphaBlend, EBlendState::AlphaBlend, "ParticleSpriteAlphaBlend");
 
+	auto MakeTexturedSpriteMaterial = [this](EPSOType PSOType, EBlendState Blend, const char* TexPath, const char* Name)
+	{
+		UMaterial* Mat = NewObject<UMaterial>();
+		Mat->PSOType = PSOType;
+		Mat->Shader = FRenderResourceManager::GetShaderProgram("EngineResources/Shaders/ParticleSpriteShader.hlsl");
+		Mat->Textures.Add(GetAssetByPath<UTexture2D>(TexPath));
+		Mat->MaterialDomain = EMaterialDomain::Particle;
+		Mat->BlendMode = PSOType == EPSOType::Particle_Additive ? EMaterialBlendMode::Additive : EMaterialBlendMode::Translucent;
+		Mat->ShadingModel = EMaterialShadingModel::Unlit;
+		Mat->bTwoSided = true;
+		Mat->BlendState = Blend;
+		Mat->DepthStencilState = EDepthStencilState::ReadOnly;
+		Mat->SamplerState = ESamplerState::LinearClamp;
+		RegisterAsset(Name, Mat);
+	};
+	MakeTexturedSpriteMaterial(EPSOType::Particle_AlphaBlend, EBlendState::AlphaBlend, "Engine/Textures/SmokePuff.png", "ParticleSmokeAlphaBlend");
+	MakeTexturedSpriteMaterial(EPSOType::Particle_Additive, EBlendState::ParticleAdditive, "Engine/Textures/SparkGlow.png", "ParticleSparkAdditive");
+
 	// 빔, 리본용. U(길이 방향)는 반복, V(폭 방향)는 가장자리가 번지지 않게 Clamp
 	// 셰이더는 스프라이트 것을 두어야 Trail 정점 타입일 때 Trail 셰이더로 바뀐다
 	UMaterial* BeamMat = NewObject<UMaterial>();

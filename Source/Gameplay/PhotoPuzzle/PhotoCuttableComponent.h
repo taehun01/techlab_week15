@@ -13,6 +13,7 @@
 #include "Render/StaticMeshData.h"
 #include "UObject/WeakObjectPtr.h"
 
+#include <functional>
 #include <memory>
 
 #include "PhotoCuttableComponent.generated.h"
@@ -82,9 +83,13 @@ public:
 
 	bool HasDebugPhotoCut() const { return DebugCutState.SourceMesh != nullptr; }
 	const FMeshCutSolid* GetPhotoCutSolid() const { return PhotoCutSolid.get(); }
+	bool IsCut() const { return ActiveCutState != EPhotoActiveCutState::Intact; }
 	bool IsSurfaceCutActive() const;
 	bool IsCompletelyRemoved() const;
 	int32 GetPhotoCutHistoryCount() const { return PhotoCutHistory.Num(); }
+
+	// 절삭(CommitPhotoMesh) 및 되감기(UndoPhotoCut)로 절삭 상태가 변했을 때 호출된다.
+	std::function<void(bool /*bIsCut*/, bool /*bIsCompletelyRemoved*/)> OnCutStateChanged;
 	bool IsPlacedPhotoPiece() const { return bPlacedPhotoPiece; }
 	void SetPlacedPhotoPiece(bool bInPlaced) { bPlacedPhotoPiece = bInPlaced; }
 	void SetPhotoPieceCaptureMetadata(const FPhotoPuzzlePiece& Piece);
