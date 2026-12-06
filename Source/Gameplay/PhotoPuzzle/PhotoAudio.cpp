@@ -128,7 +128,7 @@ PhotoAudio::ELoop PhotoAudio::GetStageMusic(const UWorld& World)
 	const FString Map = FPaths::ToUtf8(FPaths::FromUtf8(World.URL.Map).stem());
 	if (Map == "VF_StageHub" || Map.starts_with("VF_00_"))
 		return ELoop::HubMusic;
-	if (Map.starts_with("VF_01_") || Map.starts_with("VF_02_") || Map.starts_with("VF_03_"))
+	if (Map.starts_with("VF_01_") || Map.starts_with("VF_02_") || Map.starts_with("VF_03_") || Map == "VF_StyleJourney")
 		return ELoop::StudioMusic;
 	if (Map.starts_with("VF_04_") || Map.starts_with("VF_05_"))
 		return ELoop::CircuitMusic;

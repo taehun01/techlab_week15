@@ -218,49 +218,85 @@ float3 GetShadingNormal(VS_OUT Input, float2 OriginalUV)
 #if !VIEW_MODE_WORLD_NORMAL
 
 #if defined(MATERIAL_RENDER_STYLE_PAINTERLY)
-// 월드 좌표 기반 방향성 붓터치 노이즈(xy: 방향 섭동, z: 색면 농담)를 계산한다.
+// 월드 좌표 기반 방향성 붓터치 노이즈(xy: 붓질 방향, z: 색면 농담)를 계산한다.
 float3 PainterlyBrushField(float3 WorldPos)
 {
-    const float3 P = WorldPos * 0.045f;
-    const float StrokeA = sin(P.x * 2.3f + cos(P.y * 1.9f + P.z * 1.4f));
-    const float StrokeB = cos(P.y * 2.7f - sin(P.z * 2.1f + P.x * 1.7f));
-    const float StrokeC = sin((P.x - P.y + P.z) * 3.1f + StrokeA * 1.2f);
+    const float3 P = WorldPos * 0.032f;
+    const float StrokeA = sin(P.x * 2.1f + cos(P.y * 1.7f + P.z * 1.3f));
+    const float StrokeB = cos(P.y * 2.4f - sin(P.z * 1.9f + P.x * 1.5f));
+    const float StrokeC = sin((P.x - P.y + P.z) * 2.8f + StrokeA * 1.4f);
     return float3(
         StrokeA * 0.65f + StrokeC * 0.35f,
         StrokeB * 0.65f - StrokeC * 0.35f,
         (StrokeA + StrokeB + StrokeC) * 0.3333f);
 }
+
+// 4사분면 Kuwahara 필터로 텍스처 잔무늬를 붓터치 색면 덩어리로 뭉개며 경계는 살린다.
+float3 SamplePainterlyKuwahara(float2 UV, float2 BrushDir, float2 UvFootprint, float BaseMip)
+{
+    const float2 Dir = normalize(BrushDir + float2(0.01f, 0.01f));
+    const float2 Perp = float2(-Dir.y, Dir.x);
+    const float2 Radius = max(UvFootprint * 3.8f, float2(0.022f, 0.022f));
+    const float2 StepU = Dir * Radius.x;
+    const float2 StepV = Perp * Radius.y * 0.65f;
+    const float SampleMip = max(2.4f, BaseMip + 1.4f);
+
+    float3 BestMean = ColorTexture.SampleLevel(ColorSampler, UV, SampleMip).rgb;
+    float BestVariance = 1.0e6f;
+
+    [unroll]
+    for (int Q = 0; Q < 4; ++Q)
+    {
+        const float Sx = (Q & 1) != 0 ? 1.0f : -1.0f;
+        const float Sy = (Q & 2) != 0 ? 1.0f : -1.0f;
+        float3 Sum = 0.0f;
+        float3 SumSq = 0.0f;
+
+        [unroll]
+        for (int Iy = 0; Iy <= 1; ++Iy)
+        {
+            [unroll]
+            for (int Ix = 0; Ix <= 1; ++Ix)
+            {
+                const float2 Offset = StepU * (Sx * (0.45f + Ix * 0.75f)) + StepV * (Sy * (0.45f + Iy * 0.75f));
+                const float3 Sample = ColorTexture.SampleLevel(ColorSampler, UV + Offset, SampleMip).rgb;
+                Sum += Sample;
+                SumSq += Sample * Sample;
+            }
+        }
+
+        const float3 Mean = Sum * 0.25f;
+        const float3 Var3 = max(SumSq * 0.25f - Mean * Mean, 0.0f);
+        const float Var = dot(Var3, float3(1.0f, 1.0f, 1.0f));
+        if (Var < BestVariance)
+        {
+            BestVariance = Var;
+            BestMean = Mean;
+        }
+    }
+    return BestMean;
+}
 #endif
 
 #if defined(MATERIAL_RENDER_STYLE_PAINTERLY) && !LIGHTING_MODEL_UNLIT
-// 확산광의 색을 살리면서 그림자·중간톤·명부의 3단계 유화 색면으로 정리한다.
+// 확산광을 밝고 화사한 인상파 구아슈의 3단계 색면 계조로 정리한다.
 float3 ApplyPainterlyDiffuse(float3 Diffuse)
 {
     const float Brightness = dot(Diffuse, PhotoStyleLumaWeights);
-    const float MidBand = smoothstep(0.24f, 0.36f, Brightness);
-    const float HighBand = smoothstep(0.60f, 0.74f, Brightness);
-    const float BandedBrightness = lerp(0.26f, 0.58f, MidBand) + 0.36f * HighBand;
+    const float MidBand = smoothstep(0.22f, 0.38f, Brightness);
+    const float HighBand = smoothstep(0.58f, 0.76f, Brightness);
+    const float BandedBrightness = lerp(0.40f, 0.70f, MidBand) + 0.30f * HighBand;
     return Diffuse * (BandedBrightness / max(Brightness, 1.0e-5f));
 }
 #endif
 
 #if defined(MATERIAL_RENDER_STYLE_SKETCH)
-// 화면 셀마다 영역 중심의 오프셋과 연필선 각도를 정할 값을 만든다.
+// 월드 셀마다 영역 중심의 오프셋과 연필선 각도를 정할 값을 만든다.
 float3 SketchCellRandom(float2 Cell)
 {
     float3 Seed = frac(Cell.xyx * float3(0.1031f, 0.1030f, 0.0973f));
     Seed += dot(Seed, Seed.yxz + 33.33f);
     return frac((Seed.xxy + Seed.yzz) * Seed.zyx);
-}
-
-// 카메라에 대한 물체의 위치와 방향으로 빗금 변화를 제어한다.
-float2 SketchMotionPhase()
-{
-    const float3 ViewOrigin = mul(float4(World[3].xyz, 1.0f), View).xyz;
-    const float3 ViewAxis = mul(float4(World[0].xyz + World[1].xyz, 0.0f), View).xyz;
-    return float2(
-        dot(ViewOrigin, float3(0.007f, 0.011f, -0.005f)) + 2.4f * ViewAxis.y,
-        dot(ViewOrigin, float3(-0.005f, 0.004f, 0.013f)) + 2.0f * ViewAxis.z);
 }
 
 // 가장 가까운 중심을 찾아 불규칙한 영역마다 같은 연필선 각도를 사용한다.
@@ -293,15 +329,49 @@ float2 SketchHatchRegion(float2 Position, out float Angle)
     return NearestCenter;
 }
 
-// 지정된 픽셀 간격과 굵기로 빗금을 그리고 미세한 손그림 떨림을 더한다.
-float SketchHatchLine(float2 PositionPx, float2 Axis, float SpacingPx, float HalfWidthPx)
+// 월드 표면 좌표에서 거리 비례 옥타브 스케일과 다방향 보로노이 연필 빗금을 계산한다.
+float SketchWorldHatchBand(float2 SurfaceCoord, float RegionSize, float Spacing, float FaceSeed, bool bCross)
 {
-    const float Along = dot(PositionPx, float2(-Axis.y, Axis.x));
-    const float Wobble = sin(Along * 0.09f) * 0.075f;
-    const float Phase = dot(PositionPx, Axis) / SpacingPx + Wobble;
-    const float DistancePx = abs(frac(Phase) - 0.5f) * SpacingPx;
-    const float EdgeWidthPx = min(0.5f * (abs(Axis.x) + abs(Axis.y)), HalfWidthPx);
-    return 1.0f - smoothstep(HalfWidthPx - EdgeWidthPx, HalfWidthPx + EdgeWidthPx, DistancePx);
+    float HatchAngle;
+    const float2 SamplePos = SurfaceCoord / RegionSize + float2(FaceSeed, FaceSeed * 0.61f);
+    const float2 RegionCenter = SketchHatchRegion(SamplePos, HatchAngle);
+    const float2 LocalCoord = (SamplePos - RegionCenter) * RegionSize;
+    const float Angle = bCross ? (HatchAngle + 1.12f) : HatchAngle;
+    const float2 Axis = float2(cos(Angle), sin(Angle));
+    const float Along = dot(LocalCoord, float2(-Axis.y, Axis.x));
+    const float Wobble = sin(Along / max(Spacing * 1.8f, 1.0e-3f) + FaceSeed) * 0.08f;
+    const float Phase = dot(LocalCoord, Axis) / Spacing + Wobble;
+    const float Dist = abs(frac(Phase) - 0.5f);
+    const float Width = bCross ? 0.145f : 0.165f;
+    const float AA = clamp(fwidth(Phase) * 0.85f, 0.03f, 0.25f);
+    return 1.0f - smoothstep(Width - AA, Width + AA, Dist);
+}
+
+// 물체 표면에 고정된 Triplanar 월드 빗금을 계산해 시점·거리에 따라 빗금이 바뀌지 않게 한다.
+void SketchSurfaceHatch(float3 WorldPos, float3 WorldNormal, out float OutHatch, out float OutCrossHatch)
+{
+    const float3 N = normalize(WorldNormal + float3(0.0f, 0.0f, 1.0e-5f));
+    const float3 AbsN = abs(N);
+    float2 SurfaceCoord;
+    float FaceSeed;
+    if (AbsN.z >= AbsN.x && AbsN.z >= AbsN.y)
+    {
+        SurfaceCoord = WorldPos.xy;
+        FaceSeed = N.z >= 0.0f ? 1.7f : 3.3f;
+    }
+    else if (AbsN.x >= AbsN.y)
+    {
+        SurfaceCoord = WorldPos.yz;
+        FaceSeed = N.x >= 0.0f ? 5.9f : 8.1f;
+    }
+    else
+    {
+        SurfaceCoord = WorldPos.xz;
+        FaceSeed = N.y >= 0.0f ? 11.3f : 14.7f;
+    }
+
+    OutHatch = SketchWorldHatchBand(SurfaceCoord, 110.0f, 8.0f, FaceSeed, false);
+    OutCrossHatch = SketchWorldHatchBand(SurfaceCoord, 110.0f, 5.5f, FaceSeed + 4.1f, true);
 }
 
 // 시선에 비스듬한 표면과 법선 변화가 큰 부분을 연필 윤곽으로 강조한다.
@@ -655,24 +725,12 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     float3 ShadingNormal = GetShadingNormal(Input, OriginalUV);
 #if defined(MATERIAL_RENDER_STYLE_PAINTERLY) && !VIEW_MODE_WORLD_NORMAL
     const float3 PainterlyBrush = PainterlyBrushField(Input.WorldPosition);
-    ShadingNormal = normalize(ShadingNormal + PainterlyBrush * 0.14f);
+    ShadingNormal = normalize(ShadingNormal + PainterlyBrush * 0.20f);
 #endif
-#if defined(MATERIAL_RENDER_STYLE_SKETCH)
-    // 픽셀 크기를 유지하면서 상대 움직임에 따라 영역을 완만하게 이동시킨다.
-    const float2 MotionPhase = SketchMotionPhase();
-    const float2 HatchPixel = Input.Position.xy + 6.0f * sin(MotionPhase);
-    const float RegionSizePx = 44.0f;
-    float HatchAngle;
-    const float2 RegionCenterPx = SketchHatchRegion(HatchPixel / RegionSizePx, HatchAngle) * RegionSizePx;
-    const float2 LocalHatchPx = HatchPixel - RegionCenterPx;
-    // 영역마다 다른 위상을 써서 빗금이 서로 다른 방향으로 회전하게 한다.
-    const float RegionPhase = 2.0f * HatchAngle;
-    HatchAngle += 0.10f * sin(MotionPhase.x + RegionPhase) + 0.08f * cos(MotionPhase.y - RegionPhase);
-    const float2 HatchAxis = float2(cos(HatchAngle), sin(HatchAngle));
-    const float CrossAngle = HatchAngle + 1.10f;
-    const float2 CrossAxis = float2(cos(CrossAngle), sin(CrossAngle));
-    const float Hatch = SketchHatchLine(LocalHatchPx, HatchAxis, 7.0f, 1.0f);
-    const float CrossHatch = SketchHatchLine(LocalHatchPx, CrossAxis, 4.75f, 0.85f);
+#if defined(MATERIAL_RENDER_STYLE_SKETCH) && !VIEW_MODE_WORLD_NORMAL
+    float Hatch = 0.0f;
+    float CrossHatch = 0.0f;
+    SketchSurfaceHatch(Input.WorldPosition, Input.WorldNormal, Hatch, CrossHatch);
     const float Contour = SketchContour(Input, ShadingNormal);
 #endif
     // 양면 머티리얼의 뒷면은 법선을 뒤집어 앞면처럼 조명한다
@@ -744,10 +802,10 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     {
         float4 TextureColor = ColorTexture.Sample(ColorSampler, OriginalUV);
 #if defined(MATERIAL_RENDER_STYLE_PAINTERLY)
-        // 붓터치 방향으로 UV를 미세하게 흔들고 잔무늬를 줄여 회화적 색면을 만든다.
-        const float2 PainterlyUV = Input.UV + PainterlyBrush.xy * 0.006f;
-        const float ColorMip = max(1.5f, ColorTexture.CalculateLevelOfDetail(ColorSampler, PainterlyUV));
-        TextureColor.rgb = ColorTexture.SampleLevel(ColorSampler, PainterlyUV, ColorMip).rgb;
+        // Kuwahara 붓터치 필터와 UV 왜곡으로 텍스처 잔무늬까지 유화 색면으로 뭉갠다.
+        const float2 PainterlyUV = Input.UV + PainterlyBrush.xy * 0.024f;
+        const float BaseMip = ColorTexture.CalculateLevelOfDetail(ColorSampler, OriginalUV);
+        TextureColor.rgb = SamplePainterlyKuwahara(PainterlyUV, PainterlyBrush.xy, fwidth(OriginalUV), BaseMip);
 #elif defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
         // 칸으로 이동하기 전의 UV 기울기로 색 텍스처 밉을 고른다.
         TextureColor.rgb = ColorTexture.SampleGrad(ColorSampler, Input.UV, UvDx, UvDy).rgb;
@@ -764,7 +822,7 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
     }
     float3 Albedo = SurfaceColor.rgb * BaseColor.rgb;
 #if defined(MATERIAL_RENDER_STYLE_PAINTERLY)
-    Albedo *= (1.0f + PainterlyBrush.z * 0.065f);
+    Albedo *= (1.0f + PainterlyBrush.z * 0.10f);
 #endif
     if (PaintEdgeFactor > 0.001f)
     {
@@ -825,7 +883,7 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #endif
 #if defined(MATERIAL_RENDER_STYLE_PAINTERLY) && !LIGHTING_MODEL_UNLIT
     Diffuse = ApplyPainterlyDiffuse(Diffuse);
-    Specular *= 0.2f;
+    Specular *= 0.05f;
 #endif
     }
 
@@ -835,11 +893,6 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #elif defined(MATERIAL_RENDER_STYLE_PAINTERLY)
     const float PaintBrightness = dot(Diffuse, PhotoStyleLumaWeights);
     LitColor = PhotoStyleApplyPainterlyTone(LitColor, PaintBrightness, Input.Position.xy * 0.85f, true);
-    const float3 PaintToEye = Projection[0][3] != 0.0f
-        ? normalize(CameraPosition.xyz - Input.WorldPosition)
-        : -float3(View[0][0], View[1][0], View[2][0]);
-    const float PaintRim = 1.0f - smoothstep(0.10f, 0.32f, abs(dot(ShadingNormal, PaintToEye)));
-    LitColor = lerp(LitColor, LitColor * float3(0.42f, 0.36f, 0.58f), PaintRim * 0.38f);
 #elif defined(MATERIAL_RENDER_STYLE_SKETCH)
     // 조명과 알베도 명암을 함께 반영해 종이·빗금·교차빗금·진한 흑연 단계를 표현한다.
     const float DiffuseLuma = saturate(dot(Diffuse, PhotoStyleLumaWeights));

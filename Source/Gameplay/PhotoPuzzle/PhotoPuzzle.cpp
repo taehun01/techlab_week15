@@ -347,7 +347,7 @@ FFrustumPlanes BuildBackdropCutVolume(const FFrustumPlanes& PlacementVolume, con
 {
 	FFrustumPlanes CutVolume = PlacementVolume;
 	const FVector Forward = PlacementAnchor.GetForward().GetSafeNormal();
-	if (Forward.IsNearlyZero())
+	if (Forward.SizeSquared() <= SMALL_NUMBER)
 		return CutVolume;
 	float BackdropFarDepth = 10000.0f;
 	if (!NewBackdropMesh.Vertices.IsEmpty())
@@ -2477,8 +2477,8 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 
 void APhotoPuzzlePlayerController::AddPhotoToInventory(FHeldPhotoSlot Slot, bool bHoldAfterAdd)
 {
-	PhotoInventory.Add(std::move(Slot));
 	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+	PhotoInventory.Add(std::move(Slot));
 	const PhotoGameplayState::FPhotoSlotSummary Summary = MakeSlotSummary(PhotoInventory.Last());
 	PhotoGameplayState::ApplyAddPhoto(State, Summary, bHoldAfterAdd);
 	ApplyGameplayStateSnapshot(State);

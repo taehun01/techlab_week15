@@ -56,11 +56,40 @@ float4 mainPS(float4 Position : SV_POSITION) : SV_TARGET
 
     if (Style == 2)
     {
-        float3 Wash = lerp(Color.rgb, (Left + Right + Top + Bottom) * 0.25f, 0.7f);
-        float WashLuma = dot(Wash, PhotoStyleLumaWeights);
-        Wash = PhotoStyleApplyPainterlyTone(Wash, WashLuma, FilmPixel * 0.85f, false);
-        Wash = round(Wash * 10.0f) / 10.0f;
-        return float4(saturate(lerp(Wash, float3(0.24f, 0.16f, 0.36f), smoothstep(0.08f, 0.45f, Edge) * 0.42f)), Color.a);
+        int KStep = max(2, int(round(Frame.w / 180.0f)));
+        float3 BestMean = Color.rgb;
+        float BestVar = 1.0e6f;
+        [unroll]
+        for (int Q = 0; Q < 4; ++Q)
+        {
+            int Sx = (Q & 1) != 0 ? 1 : -1;
+            int Sy = (Q & 2) != 0 ? 1 : -1;
+            float3 Sum = 0.0f;
+            float3 SumSq = 0.0f;
+            [unroll]
+            for (int Iy = 0; Iy <= 1; ++Iy)
+            {
+                [unroll]
+                for (int Ix = 0; Ix <= 1; ++Ix)
+                {
+                    int2 SamplePos = Pixel + int2(Sx * (Ix + 1) * KStep, Sy * (Iy + 1) * KStep);
+                    float3 S = ReadFilmColor(SamplePos, Origin, Limit);
+                    Sum += S;
+                    SumSq += S * S;
+                }
+            }
+            float3 Mean = Sum * 0.25f;
+            float3 Var3 = max(SumSq * 0.25f - Mean * Mean, 0.0f);
+            float Var = dot(Var3, float3(1.0f, 1.0f, 1.0f));
+            if (Var < BestVar)
+            {
+                BestVar = Var;
+                BestMean = Mean;
+            }
+        }
+        float WashLuma = dot(BestMean, PhotoStyleLumaWeights);
+        float3 Wash = PhotoStyleApplyPainterlyTone(BestMean, WashLuma, FilmPixel * 0.85f, false);
+        return float4(saturate(Wash), Color.a);
     }
 
     float Hatch = 1.0f - smoothstep(0.07f, 0.18f, abs(frac((FilmPixel.x + FilmPixel.y) / 7.0f + sin((FilmPixel.x - FilmPixel.y) * 0.06f) * 0.06f) - 0.5f));

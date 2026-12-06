@@ -309,8 +309,8 @@ namespace
 		    ? std::max(Camera.TransformPosition(Bounds.Center).X, View.NearClip) : 1.0f;
 		const float ScreenSize = std::min(Width, Height) / ProjectionW;
 		constexpr float ReferenceSize = 100.0f;
-		constexpr float ReferenceWidth = 9.0f;
-		constexpr float MaxWidth = 18.0f;
+		constexpr float ReferenceWidth = 4.5f;
+		constexpr float MaxWidth = 9.0f;
 		return std::min(ReferenceWidth * ScreenSize / ReferenceSize, MaxWidth);
 	}
 

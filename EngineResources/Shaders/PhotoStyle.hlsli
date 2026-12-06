@@ -3,7 +3,7 @@ static const float3 PhotoSketchPaper = float3(0.955f, 0.935f, 0.890f);
 static const float3 PhotoSketchGraphite = float3(0.032f, 0.030f, 0.028f);
 static const float PhotoPixelCellSize = 7.0f;
 static const float PhotoPixelColorSteps = 10.0f;
-static const float PhotoPainterlySaturation = 1.28f;
+static const float PhotoPainterlySaturation = 1.34f;
 
 // 2D 화면 좌표에서 0~1 범위의 고속 의사 난수를 생성한다.
 float PhotoStyleHash12(float2 P)
@@ -49,17 +49,17 @@ float3 PhotoStyleApplyGrayscale(float3 Color, float2 PixelPos, bool bLinear)
     return OutLuma * float3(0.985f, 0.992f, 1.010f);
 }
 
-// 인상파 회화의 따뜻한 명부/차가운 암부 색온도 이동과 캔버스 직조 질감을 적용한다.
+// 인상파 회화의 따뜻한 명부/화사한 파스텔 암부 색온도 이동과 캔버스 직조 질감을 적용한다.
 float3 PhotoStyleApplyPainterlyTone(float3 Color, float Brightness, float2 CanvasCoord, bool bLinear)
 {
-    const float WarmFactor = smoothstep(0.18f, 0.82f, saturate(Brightness));
-    const float3 CoolShadow = float3(0.82f, 0.87f, 1.12f);
-    const float3 WarmHighlight = float3(1.07f, 1.02f, 0.91f);
+    const float WarmFactor = smoothstep(0.16f, 0.84f, saturate(Brightness));
+    const float3 CoolShadow = float3(0.86f, 0.90f, 1.14f);
+    const float3 WarmHighlight = float3(1.08f, 1.03f, 0.90f);
     float3 Tinted = Color * lerp(CoolShadow, WarmHighlight, WarmFactor);
     const float Luma = dot(Tinted, PhotoStyleLumaWeights);
     Tinted = max(lerp(Luma.xxx, Tinted, PhotoPainterlySaturation), 0.0f);
-    const float Weave = sin(CanvasCoord.x * 1.15f) * sin(CanvasCoord.y * 1.65f) * 0.022f
-        + (PhotoStyleHash12(floor(CanvasCoord * 0.5f)) - 0.5f) * 0.018f;
+    const float Weave = sin(CanvasCoord.x * 0.85f) * sin(CanvasCoord.y * 1.25f) * 0.018f
+        + (PhotoStyleHash12(floor(CanvasCoord * 0.35f)) - 0.5f) * 0.014f;
     Tinted = max(Tinted * (1.0f + Weave), 0.0f);
     return bLinear ? Tinted : saturate(Tinted);
 }
