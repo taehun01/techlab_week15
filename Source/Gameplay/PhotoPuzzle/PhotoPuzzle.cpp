@@ -1726,16 +1726,6 @@ void UPhotoPuzzleFrame::PaintPlacementSnap(FUIDrawList& DrawList, float ParentOp
 			FLinearColor(1.0f, 0.95f, 0.82f, Opacity));
 }
 
-// 사진이 실체화되는 순간 짧게 반동을 주고 원래 시점으로 돌아온다.
-UPhotoPlacementShake::UPhotoPlacementShake()
-{
-	Duration = 0.20f;
-	BlendInTime = 0.015f;
-	BlendOutTime = 0.16f;
-	LocationZ = {1.6f, 5.0f, EInitialWaveOscillatorOffsetType::Zero};
-	RotationPitch = {0.8f, 5.0f, EInitialWaveOscillatorOffsetType::Zero};
-}
-
 UPhotoSubtitleBar::UPhotoSubtitleBar()
 {
 	Visibility = static_cast<int32>(EUIVisibility::Hidden);
@@ -3739,15 +3729,11 @@ void APhotoPuzzlePlayerController::CancelPlacementHold()
 		PhotoImage->SetPlacementVisual(AimBlendAlpha, PhotoRollAngle, 0.0f);
 }
 
-// 배치 피드백을 중단하되 다른 카메라 효과의 재생에는 영향을 주지 않는다.
+// 사진 프레임의 배치 완료 효과를 초기화한다.
 void APhotoPuzzlePlayerController::ClearPlacementFeedback()
 {
 	if (PhotoFrame)
 		PhotoFrame->ClearPlacementSnap();
-	if (PlacementShake.IsValid())
-		if (auto* CameraManager = GetCameraManager())
-			CameraManager->StopCameraShake(PlacementShake.Get(), true);
-	PlacementShake.Reset();
 }
 
 void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame)
@@ -4683,8 +4669,6 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		const FVector2 Size = PhotoImage->GetThumbnailSize();
 		PhotoFrame->TriggerPlacementSnap(std::max(Size.X, 1.0f) / std::max(Size.Y, 1.0f), PhotoRollAngle);
 	}
-	if (auto* CameraManager = GetCameraManager())
-		PlacementShake = CameraManager->StartCameraShake(UPhotoPlacementShake::StaticClass());
 	const int32 PlacedPieces = PhotoPieces.Num();
 	PhotoGameplayState::FPhotoStateSnapshot PostPlaceState = BuildGameplayStateSnapshot();
 	if (PhotoInventory.IsValidIndex(ActivePhotoIndex))

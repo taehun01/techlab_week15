@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Camera/CameraShakeBase.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
@@ -195,15 +194,6 @@ private:
 	float PlacementSnapRemaining = 0.0f;
 	float PlacementSnapAspect = 1.5f;
 	float PlacementSnapRoll = 0.0f;
-};
-
-UCLASS()
-class UPhotoPlacementShake : public UCameraShakeBase
-{
-	GENERATED_BODY()
-
-public:
-	UPhotoPlacementShake();
 };
 
 UCLASS()
@@ -482,7 +472,6 @@ private:
 	UStaticMeshComponent* HeldCameraMesh = nullptr;
 	FVector HeldCameraMeshCenter = FVector::ZeroVector;
 	float HeldCameraMeshScale = 1.0f;
-	TWeakObjectPtr<UCameraShakeBase> PlacementShake;
 	UMaterial* ValidPreviewMaterial = nullptr;
 	UMaterial* BlockedPreviewMaterial = nullptr;
 	UUserWidget* PhotoHUD = nullptr;
