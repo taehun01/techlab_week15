@@ -91,6 +91,7 @@ private:
 	FTransform GetExitView(const UCameraComponent& Exit) const;
 
 	void UpdateDamagedParticles();
+	void UpdateActiveParticles();
 
 	struct FPhotoCutState;
 	TArray<TUniquePtr<FPhotoCutState>> PhotoCutHistory;
@@ -101,6 +102,7 @@ private:
 	UStaticMeshComponent* Frame = nullptr;
 	UStaticMeshComponent* TeleporterMesh = nullptr;
 	UParticleSystemComponent* DamagedParticles = nullptr;
+	UParticleSystemComponent* ActiveParticles = nullptr;
 	TUniquePtr<FSceneViewTargets> CaptureTargets;
 	TUniquePtr<FSceneRenderData> CaptureRenderData;
 	bool bArrivalPreviewAttempted = false;

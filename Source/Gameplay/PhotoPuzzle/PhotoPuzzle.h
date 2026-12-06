@@ -639,6 +639,7 @@ private:
 	UInteractableComponent* Interactable = nullptr;
 	UPhotoCuttableComponent* Cuttable = nullptr;
 	UParticleSystemComponent* DamagedParticles = nullptr;
+	UParticleSystemComponent* ActiveParticles = nullptr;
 	UMaterial* TeleporterScreenMat = nullptr;
 	TArray<FString> ActivePowerSources;
 	bool bDamaged = false;

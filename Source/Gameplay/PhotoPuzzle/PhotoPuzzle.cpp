@@ -5762,6 +5762,13 @@ APhotoPuzzleExit::APhotoPuzzleExit()
 	DamagedParticles->SetAutoActivate(false);
 	DamagedParticles->SetVisibility(false);
 
+	ActiveParticles = CreateDefaultSubobject<UParticleSystemComponent>("TeleporterActiveFX");
+	ActiveParticles->SetupAttachment(Box);
+	ActiveParticles->SetRelativeLocation(FVector(-25.0f, 0.0f, 38.0f));
+	ActiveParticles->SetMobility(EComponentMobility::Movable);
+	ActiveParticles->SetAutoActivate(false);
+	ActiveParticles->SetVisibility(false);
+
 	ApplyTeleporterVisuals();
 }
 
@@ -5874,6 +5881,31 @@ void APhotoPuzzleExit::RefreshPowerVisual()
 			Interactable->bInteractable = true;
 		}
 	}
+	if (ActiveParticles && GetWorld())
+	{
+		const bool bShouldShowActiveFX = bUnlocked && !bReached;
+		if (bShouldShowActiveFX)
+		{
+			if (!ActiveParticles->GetTemplate())
+			{
+				if (UParticleSystem* FX = UAssetManager::LoadParticleSystem("Engine/Particles/TeleporterActive.particle"))
+					ActiveParticles->SetTemplate(FX);
+			}
+			if (!ActiveParticles->IsRegistered())
+				ActiveParticles->RegisterComponent();
+			ActiveParticles->SetVisibility(true);
+			if (!ActiveParticles->IsActive() || ActiveParticles->GetEmitterInstances().IsEmpty())
+				ActiveParticles->Activate(true);
+			else
+				ActiveParticles->SetComponentTickEnabled(true);
+		}
+		else
+		{
+			ActiveParticles->Deactivate();
+			ActiveParticles->ResetParticles();
+			ActiveParticles->SetVisibility(false);
+		}
+	}
 }
 
 void APhotoPuzzleExit::BeginPlay()
@@ -5941,6 +5973,12 @@ void APhotoPuzzleExit::OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved)
 
 void APhotoPuzzleExit::EndPlay()
 {
+	if (ActiveParticles)
+	{
+		ActiveParticles->Deactivate();
+		ActiveParticles->ResetParticles();
+		ActiveParticles->SetVisibility(false);
+	}
 	Cast<UBoxComponent>(GetRootComponent())->OnComponentBeginOverlap.RemoveAll(this);
 	Super::EndPlay();
 }
@@ -5967,6 +6005,7 @@ void APhotoPuzzleExit::TriggerExit()
 		return;
 	}
 	bReached = true;
+	RefreshPowerVisual();
 	PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::PortalEnter);
 	if (Interactable)
 	{

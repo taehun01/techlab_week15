@@ -100,6 +100,13 @@ APortalActor::APortalActor()
 	DamagedParticles->SetAutoActivate(false);
 	DamagedParticles->SetVisibility(false);
 
+	ActiveParticles = CreateDefaultSubobject<UParticleSystemComponent>("PortalActiveFX");
+	ActiveParticles->SetupAttachment(Root);
+	ActiveParticles->SetRelativeLocation(FVector(10.0f, 0.0f, 0.0f));
+	ActiveParticles->SetMobility(EComponentMobility::Movable);
+	ActiveParticles->SetAutoActivate(false);
+	ActiveParticles->SetVisibility(false);
+
 	ApplyFrameStyle();
 }
 
@@ -138,6 +145,7 @@ void APortalActor::SetPowerSourceState(const FString& SourceName, bool bPowered)
 		ActivePowerSources.Add(SourceName);
 	else if (!bPowered && Index != INDEX_NONE)
 		ActivePowerSources.RemoveAt(Index);
+	UpdateActiveParticles();
 }
 
 const UStaticMeshComponent* APortalActor::GetVisualFrame() const
@@ -197,6 +205,8 @@ void APortalActor::ApplyFrameStyle()
 	if (Frame)
 		Frame->SetVisibility(!bShowFbx);
 
+	UpdateActiveParticles();
+
 	if (!bGrayscaleFrame)
 		return;
 	auto ApplyGray = [](UStaticMeshComponent* Comp)
@@ -224,6 +234,12 @@ void APortalActor::ApplyFrameStyle()
 
 void APortalActor::EndPlay()
 {
+	if (ActiveParticles)
+	{
+		ActiveParticles->Deactivate();
+		ActiveParticles->ResetParticles();
+		ActiveParticles->SetVisibility(false);
+	}
 	if (CutFrame)
 		DestroyComponent(CutFrame);
 	CutFrame = nullptr;
@@ -292,6 +308,7 @@ void APortalActor::CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<
 		CutFrame->RegisterComponent();
 	}
 	UpdateDamagedParticles();
+	UpdateActiveParticles();
 }
 
 void APortalActor::UndoPhotoCut()
@@ -312,6 +329,7 @@ void APortalActor::UndoPhotoCut()
 	Previous->Component->SetUseDefaultCollision(Previous->bUsedDefaultCollision);
 	Previous->Component->RecreatePhysicsState();
 	UpdateDamagedParticles();
+	UpdateActiveParticles();
 }
 
 void APortalActor::UpdateDamagedParticles()
@@ -336,6 +354,34 @@ void APortalActor::UpdateDamagedParticles()
 		DamagedParticles->Deactivate();
 		DamagedParticles->ResetParticles();
 		DamagedParticles->SetVisibility(false);
+	}
+}
+
+void APortalActor::UpdateActiveParticles()
+{
+	if (!ActiveParticles || !GetWorld())
+		return;
+
+	if (IsOperational())
+	{
+		if (!ActiveParticles->GetTemplate())
+		{
+			if (UParticleSystem* FX = UAssetManager::LoadParticleSystem("Engine/Particles/TeleporterActive.particle"))
+				ActiveParticles->SetTemplate(FX);
+		}
+		if (!ActiveParticles->IsRegistered())
+			ActiveParticles->RegisterComponent();
+		ActiveParticles->SetVisibility(true);
+		if (!ActiveParticles->IsActive() || ActiveParticles->GetEmitterInstances().IsEmpty())
+			ActiveParticles->Activate(true);
+		else
+			ActiveParticles->SetComponentTickEnabled(true);
+	}
+	else
+	{
+		ActiveParticles->Deactivate();
+		ActiveParticles->ResetParticles();
+		ActiveParticles->SetVisibility(false);
 	}
 }
 
