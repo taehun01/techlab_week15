@@ -808,11 +808,10 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 	}
 	if (Cap.Kind == ECapturedActorKind::Battery)
 	{
-		auto* NewBat = World.SpawnActor<APhotoPuzzleBattery>();
-		if (NewBat && NewBat->GetRootComponent())
+		auto* NewBat = World.SpawnActor<APhotoPuzzleBattery>(NAME_None, &WorldPose);
+		if (NewBat)
 		{
 			NewBat->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
-			NewBat->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
 			if (Cap.bGrayscaleBattery)
 				NewBat->SetGrayscale();
 		}
@@ -852,8 +851,7 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 	}
 	if (Cap.Kind == ECapturedActorKind::TV)
 	{
-		const FTransform TVPose(WorldPose.Rotation, WorldPose.Location);
-		auto Deferred = World.CreateDeferredActor(APhotoTVActor::StaticClass(), NAME_None, &TVPose);
+		auto Deferred = World.CreateDeferredActor(APhotoTVActor::StaticClass(), NAME_None, &WorldPose);
 		auto* NewTV = Cast<APhotoTVActor>(Deferred.get());
 		if (!NewTV)
 			return nullptr;
@@ -865,8 +863,8 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 	}
 	if (Cap.Kind == ECapturedActorKind::Portal)
 	{
-		auto* NewPortal = World.SpawnActor<APortalActor>();
-		if (NewPortal && NewPortal->GetRootComponent())
+		auto* NewPortal = World.SpawnActor<APortalActor>(NAME_None, &WorldPose);
+		if (NewPortal)
 		{
 			NewPortal->DestinationCameraName = Cap.DestinationCameraName;
 			NewPortal->NextMapPath = Cap.NextMapPath;
@@ -875,7 +873,6 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 			NewPortal->bGrayscaleFrame = Cap.bGrayscaleFrame;
 			NewPortal->bShowLockScreen = Cap.bShowLockScreen;
 			NewPortal->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
-			NewPortal->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
 			NewPortal->ApplyFrameStyle();
 		}
 		return NewPortal;
@@ -1231,7 +1228,7 @@ UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle Filte
 
 void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
 	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
-	TArray<TWeakObjectPtr<AActor>>* OutSourceActors)
+	TArray<TWeakObjectPtr<AActor>>* OutSourceActors, bool bBakingAsset)
 {
 	OutActors.Reset();
 	for (ULevel* Level : World.GetLevels())
@@ -1239,6 +1236,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 		for (AActor* Actor : Level->GetActors())
 		{
 			if (!Actor || World.IsPendingDestroy(Actor) || !PhotoProtection::CanCapture(Actor))
+				continue;
+			if (bBakingAsset && OutSourceActors && OutSourceActors->Contains(TWeakObjectPtr<AActor>(Actor)))
 				continue;
 
 			// 촬영 필터와 배경판에서 숨길 원본 액터를 함께 기록한다.
@@ -1278,9 +1277,14 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				Cap.Kind = ECapturedActorKind::StaticMesh;
 				Cap.ActorInPhoto = GetComponentWorldTransform(*MeshComp).GetRelativeTransform(Anchor);
 				Cap.MeshPath = MeshComp->GetStaticMesh()->GetPath();
+				if (bBakingAsset && Cap.MeshPath.empty())
+					continue;
 				Cap.bUseTriangleMeshCollision = MeshComp->UsesTriangleMeshCollision();
-				Cap.CollisionProfile = MeshComp->GetCollisionEnabled() == ECollisionEnabled::NoCollision
-					? FName("NoCollision") : FName("BlockAll");
+				const FName Profile = MeshComp->GetCollisionProfileName();
+				if (MeshComp->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+					Cap.CollisionProfile = FName("NoCollision");
+				else if (bBakingAsset && !Profile.IsNone() && Profile != FName("Custom"))
+					Cap.CollisionProfile = Profile;
 				Cap.bPhotoCaptureTarget = true;
 				for (int32 Slot = 0; Slot < MeshComp->GetNumMaterials(); ++Slot)
 					Cap.Materials.Add(MeshComp->GetMaterial(Slot));
@@ -1307,7 +1311,7 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 					!IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
 					continue;
 				if (!Pickup->bRepeatContainingPhoto && Pickup->PhotoAssetPath.empty() &&
-					!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())
+					(bBakingAsset || (!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())))
 					continue;
 
 				FPhotoCapturedActor Cap;
@@ -1319,7 +1323,8 @@ void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, 
 				if (!Cap.bRepeatContainingPhoto)
 				{
 					Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
-					Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
+					if (!bBakingAsset)
+						Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
 				}
 				AddCapturedActor(std::move(Cap));
 			}
@@ -1382,6 +1387,30 @@ struct FPreCapturedPhoto
 {
 	FHeldPhotoSlot Slot;
 };
+
+// 격리된 베이크 프리뷰에 복제 액터 외형을 사진 로컬 좌표로 생성한다.
+bool PhotoCaptureShared::SpawnBakedActorsForPreview(UWorld& World, const FPhotoAssetData& Asset, const FString& AssetPath,
+	TArray<AActor*>& OutActors)
+{
+	for (const FPhotoCapturedActor& Source : Asset.CapturedActors)
+	{
+		FPhotoCapturedActor ActorData = Source;
+		if (ActorData.Kind == ECapturedActorKind::PhotoPickup && ActorData.bRepeatContainingPhoto)
+		{
+			ActorData.bRepeatContainingPhoto = false;
+			ActorData.PickupPhotoAssetPath = AssetPath;
+		}
+		AActor* Actor = SpawnCapturedActorFromPhoto(World, ActorData, FTransform::Identity, nullptr);
+		if (!Actor)
+			return false;
+		Actor->SetActorEnableCollision(false);
+		if (ActorData.Kind == ECapturedActorKind::PowerPad || ActorData.Kind == ECapturedActorKind::TV)
+			Actor->BeginPlay(); // 프리뷰 월드는 게임 틱을 돌리지 않으므로 표시 메시를 여기서 준비한다.
+		ApplyFilterStyleToActor(*Actor, ActorData.RenderStyle);
+		OutActors.Add(Actor);
+	}
+	return true;
+}
 
 APhotoPickupActor::~APhotoPickupActor() = default;
 
@@ -2890,7 +2919,19 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		{
 			FPhotoAssetData LoadedAsset;
 			FString LoadError;
-			if (!PhotoAsset::LoadFromFile(Pickup->PhotoAssetPath, LoadedAsset, &LoadError))
+			if (PhotoAsset::LoadFromFile(Pickup->PhotoAssetPath, LoadedAsset, &LoadError))
+			{
+				for (const FPhotoCapturedActor& Actor : LoadedAsset.CapturedActors)
+				{
+					if (Actor.Kind != ECapturedActorKind::StaticMesh || UAssetManager::GetAssetByPath<UStaticMesh>(Actor.MeshPath))
+						continue;
+					LoadError = "Failed to resolve captured actor MeshPath: " + Actor.MeshPath;
+					break;
+				}
+			}
+			else if (LoadError.empty())
+				LoadError = "Could not load .kphoto";
+			if (!LoadError.empty())
 			{
 				CaptureStatus = "Failed to load photo";
 				KRS_LOG(Warning, "[PhotoPuzzle] Failed to load photo asset '{}': {}",

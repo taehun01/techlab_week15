@@ -39,7 +39,7 @@ struct FPhotoCapturedActor
 {
 	ECapturedActorKind Kind = ECapturedActorKind::StaticMesh;
 	EMaterialRenderStyle RenderStyle = EMaterialRenderStyle::Default;
-	FTransform ActorInPhoto;
+	FTransform ActorInPhoto{};
 	FString MeshPath;
 	TArray<UMaterial*> Materials;
 	bool bUseTriangleMeshCollision = false;
@@ -60,7 +60,7 @@ struct FPhotoCapturedActor
 	bool bShowLockScreen = false;
 	FString PickupPhotoTitle;
 	FString PickupPhotoAssetPath;
-	TSharedPtr<const FPreCapturedPhoto> PickupPhoto;
+	TSharedPtr<const FPreCapturedPhoto> PickupPhoto; // 실행 중에만 존재하는 촬영 데이터
 	bool bRepeatContainingPhoto = false;
 };
 

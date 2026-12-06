@@ -145,7 +145,8 @@ bool StringToRenderStyle(const FString& Str, EMaterialRenderStyle& OutStyle)
 	return false;
 }
 
-bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCapturedActor& Actor, bool bSaving, FString* OutError)
+bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCapturedActor& Actor, bool bSaving, FString* OutError,
+	FJsonArchiveInputFormatter* V2Formatter = nullptr)
 {
 	FString KindStr = bSaving ? FString(CapturedActorKindToString(Actor.Kind)) : FString();
 	ActorRec << SA_VALUE("Kind", KindStr);
@@ -155,8 +156,14 @@ bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCaptured
 		return false;
 	}
 
-	ActorRec << SA_VALUE("ActorInPhoto", Actor.ActorInPhoto);
-	if (!bSaving && !IsFiniteTransform(Actor.ActorInPhoto))
+	auto TransformSlot = ActorRec.TryEnterField("ActorInPhoto", bSaving);
+	if (!TransformSlot)
+	{
+		SetError(OutError, "Missing CapturedActor ActorInPhoto in .kphoto");
+		return false;
+	}
+	TransformSlot.GetValue() << Actor.ActorInPhoto;
+	if (!IsFiniteTransform(Actor.ActorInPhoto))
 	{
 		SetError(OutError, "Invalid CapturedActor ActorInPhoto transform in .kphoto");
 		return false;
@@ -164,21 +171,46 @@ bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCaptured
 
 	ActorRec << SA_VALUE("bPhotoCaptureTarget", Actor.bPhotoCaptureTarget);
 
+	// v2 작업 중 저장됐던 숫자 스타일을 읽되, v3에는 원격 스키마의 이름을 저장한다.
+	const FJsonObject* LegacyStyle = V2Formatter ? V2Formatter->FindField("RenderStyle") : nullptr;
 	FString StyleStr = bSaving ? FString(RenderStyleToString(Actor.RenderStyle)) : FString();
 	if (auto StyleSlot = ActorRec.TryEnterField("RenderStyle", bSaving && Actor.RenderStyle != EMaterialRenderStyle::Default))
 	{
-		StyleSlot.GetValue() << StyleStr;
-		if (!bSaving && !StringToRenderStyle(StyleStr, Actor.RenderStyle))
+		if (LegacyStyle && LegacyStyle->is_number_integer())
 		{
-			SetError(OutError, "Invalid CapturedActor RenderStyle in .kphoto: " + StyleStr);
-			return false;
+			int64 StyleIndex = -1;
+			StyleSlot.GetValue() << StyleIndex;
+			if (StyleIndex < 0 || StyleIndex > static_cast<int64>(EMaterialRenderStyle::PixelArt))
+			{
+				SetError(OutError, "Invalid numeric CapturedActor RenderStyle in .kphoto");
+				return false;
+			}
+			Actor.RenderStyle = static_cast<EMaterialRenderStyle>(StyleIndex);
+		}
+		else
+		{
+			StyleSlot.GetValue() << StyleStr;
+			if (!bSaving && !StringToRenderStyle(StyleStr, Actor.RenderStyle))
+			{
+				SetError(OutError, "Invalid CapturedActor RenderStyle in .kphoto: " + StyleStr);
+				return false;
+			}
 		}
 	}
 
 	if (Actor.Kind == ECapturedActorKind::StaticMesh)
 	{
+		if (bSaving)
+			Actor.MeshPath = PhotoAsset::NormalizeAssetPath(Actor.MeshPath);
 		if (auto MeshSlot = ActorRec.TryEnterField("MeshPath", bSaving))
 			MeshSlot.GetValue() << Actor.MeshPath;
+		if (!bSaving)
+			Actor.MeshPath = PhotoAsset::NormalizeAssetPath(Actor.MeshPath);
+		if (Actor.MeshPath.empty())
+		{
+			SetError(OutError, "Missing static CapturedActor MeshPath in .kphoto");
+			return false;
+		}
 
 		if (auto MatsField = ActorRec.TryEnterField("Materials", bSaving && !Actor.Materials.IsEmpty()))
 		{
@@ -233,6 +265,11 @@ bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCaptured
 
 		if (auto RepeatSlot = ActorRec.TryEnterField("bRepeatContainingPhoto", bSaving))
 			RepeatSlot.GetValue() << Actor.bRepeatContainingPhoto;
+		if (!Actor.bRepeatContainingPhoto && Actor.PickupPhotoAssetPath.empty())
+		{
+			SetError(OutError, "Captured PhotoPickup needs an asset path or repeat mode in .kphoto");
+			return false;
+		}
 	}
 	else if (Actor.Kind == ECapturedActorKind::PowerPad)
 	{
@@ -260,7 +297,7 @@ bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCaptured
 		if (auto HeightSlot = ActorRec.TryEnterField("BatteryDetectionHeight", bSaving))
 			HeightSlot.GetValue() << Actor.BatteryDetectionHeight;
 
-		if (!bSaving && (!std::isfinite(Actor.BatteryDetectionRadius) || !std::isfinite(Actor.BatteryDetectionHeight)))
+		if (!std::isfinite(Actor.BatteryDetectionRadius) || !std::isfinite(Actor.BatteryDetectionHeight))
 		{
 			SetError(OutError, "Invalid PowerPad detection dimensions in .kphoto");
 			return false;
@@ -1319,7 +1356,8 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 			for (int32 i = 0; i < ActorCount; ++i)
 			{
 				FPhotoCapturedActor& Actor = Loaded.CapturedActors.Emplace_GetRef();
-				if (!SerializeCapturedActor(ActorsArr.EnterElement().EnterRecord(), Actor, false, OutError))
+				if (!SerializeCapturedActor(ActorsArr.EnterElement().EnterRecord(), Actor, false, OutError,
+					Loaded.Version == 2 ? &Formatter : nullptr))
 					return false;
 			}
 		}

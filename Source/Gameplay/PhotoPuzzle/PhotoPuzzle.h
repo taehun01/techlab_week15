@@ -615,5 +615,7 @@ namespace PhotoCaptureShared
 	UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle);
 	void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
 		EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
-		TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr);
+		TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr, bool bBakingAsset = false);
+	bool SpawnBakedActorsForPreview(UWorld& World, const FPhotoAssetData& Asset, const FString& AssetPath,
+		TArray<AActor*>& OutActors);
 }

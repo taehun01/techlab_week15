@@ -266,6 +266,7 @@ int main()
 			"Minimal AI .kphoto with SourceMeshPath=\"Cube\" should load cleanly");
 		bPassed &= Check(!AiAsset.FrozenLight.bEnabled && AiAsset.FrozenLight.BakedShadowDepth.IsEmpty(),
 			"Legacy photos without frozen shadow data must keep the existing lighting fallback");
+		bPassed &= Check(AiAsset.CapturedActors.IsEmpty(), "Version 1 photos must load with no captured actors");
 		FPhotoAssetMetadata AiMeta;
 		bPassed &= Check(PhotoAsset::ReadMetadataFromFile(AiPath.string(), AiMeta, &Err) &&
 			NearEqual(AiMeta.Aspect, 1.5f) && !AiMeta.bIncludeBackdrop &&
@@ -319,6 +320,14 @@ int main()
 		memcpy(VerBytes.GetData(), BadVersion, VerBytes.Num());
 		bPassed &= Check(!PhotoAsset::LoadFromBytes(VerBytes, Dummy, {}, &Err) && !Err.empty(),
 			"Unsupported Version must fail cleanly with error message");
+
+		Err.clear();
+		const char* BadActor = R"({"Version": 2, "CapturedActors": [{"Kind": "UnsupportedActor"}]})";
+		TArray<uint8> ActorBytes;
+		ActorBytes.SetNum(static_cast<int32>(strlen(BadActor)));
+		memcpy(ActorBytes.GetData(), BadActor, ActorBytes.Num());
+		bPassed &= Check(!PhotoAsset::LoadFromBytes(ActorBytes, Dummy, {}, &Err) && !Err.empty(),
+			"Unknown captured actor types must fail to load cleanly");
 
 		Err.clear();
 		const char* MissingGeom = R"({"Version": 1, "Pieces": [{"BoxExtent": {"X":10,"Y":10,"Z":10}}]})";
@@ -660,8 +669,10 @@ int main()
 		{
 			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
 			A.Kind = ECapturedActorKind::StaticMesh;
-			A.ActorInPhoto = FTransform(FRotator(0.0f, 45.0f, 0.0f).Quaternion(), FVector(200.0f, 10.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+			A.ActorInPhoto = FTransform(FRotator(0.0f, 45.0f, 0.0f).Quaternion(), FVector(200.0f, 10.0f, 0.0f), FVector(1.5f, 1.0f, 0.5f));
 			A.MeshPath = "Cube";
+			A.Materials.Add(nullptr);
+			A.RenderStyle = EMaterialRenderStyle::PixelArt;
 			A.bUseTriangleMeshCollision = true;
 			A.CollisionProfile = FName("NoCollision");
 			A.bPhotoCaptureTarget = false;
@@ -680,14 +691,13 @@ int main()
 			A.ActorInPhoto = FTransform(FQuat::Identity(), FVector(300.0f, -20.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
 			A.PickupPhotoTitle = "Inner Photo";
 			A.PickupPhotoAssetPath = "Content/PhotoPuzzle/VF/VF_00/Z13_SourceRoomInnerPhoto.kphoto";
-			A.bRepeatContainingPhoto = true;
 		}
 		// 4) PowerPad
 		{
 			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
 			A.Kind = ECapturedActorKind::PowerPad;
 			A.ActorInPhoto = FTransform(FQuat::Identity(), FVector(350.0f, 0.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
-			A.PoweredTargetNames.Add("Door_1");
+			A.PoweredTargetNames.Add("Portal_1");
 			A.PoweredTargetNames.Add("TV_1");
 			A.RequiredBatteryCount = 2;
 			A.BatteryDetectionRadius = 90.0f;
@@ -716,19 +726,28 @@ int main()
 			A.bShowLockScreen = true;
 		}
 
+		FPhotoCapturedActor& Repeat = V3.CapturedActors.Emplace_GetRef();
+		Repeat.Kind = ECapturedActorKind::PhotoPickup;
+		Repeat.bRepeatContainingPhoto = true;
+
 		TArray<uint8> Bytes;
 		FString Err;
-		bPassed &= Check(PhotoAsset::SaveToBytes(V3, Bytes, &Err), "v3 SaveToBytes with 6 CapturedActors must succeed");
+		bPassed &= Check(PhotoAsset::SaveToBytes(V3, Bytes, &Err), "v3 SaveToBytes with CapturedActors must succeed");
 
 		FPhotoAssetData Loaded;
 		bPassed &= Check(PhotoAsset::LoadFromBytes(Bytes, Loaded, {}, &Err), "v3 LoadFromBytes must succeed");
 		bPassed &= Check(Loaded.RequiredPlacementRoll.has_value() && NearEqual(*Loaded.RequiredPlacementRoll, -90.0f),
 			"v3 RequiredPlacementRoll must round-trip");
-		bPassed &= Check(Loaded.CapturedActors.Num() == 6, "v3 must round-trip all 6 CapturedActors");
-		if (Loaded.CapturedActors.Num() == 6)
+		bPassed &= Check(Loaded.CapturedActors.Num() == 7, "v3 must round-trip every captured actor");
+		if (Loaded.CapturedActors.Num() == 7)
 		{
 			bPassed &= Check(Loaded.CapturedActors[0].Kind == ECapturedActorKind::StaticMesh &&
 				Loaded.CapturedActors[0].MeshPath == "Cube" &&
+				Loaded.CapturedActors[0].Materials.Num() == 1 && !Loaded.CapturedActors[0].Materials[0] &&
+				Loaded.CapturedActors[0].RenderStyle == EMaterialRenderStyle::PixelArt &&
+				VecNearEqual(Loaded.CapturedActors[0].ActorInPhoto.Location, V3.CapturedActors[0].ActorInPhoto.Location) &&
+				QuatNearEqual(Loaded.CapturedActors[0].ActorInPhoto.Rotation, V3.CapturedActors[0].ActorInPhoto.Rotation) &&
+				VecNearEqual(Loaded.CapturedActors[0].ActorInPhoto.Scale, V3.CapturedActors[0].ActorInPhoto.Scale) &&
 				Loaded.CapturedActors[0].bUseTriangleMeshCollision &&
 				Loaded.CapturedActors[0].CollisionProfile == FName("NoCollision") &&
 				!Loaded.CapturedActors[0].bPhotoCaptureTarget,
@@ -739,11 +758,14 @@ int main()
 			bPassed &= Check(Loaded.CapturedActors[2].Kind == ECapturedActorKind::PhotoPickup &&
 				Loaded.CapturedActors[2].PickupPhotoTitle == "Inner Photo" &&
 				Loaded.CapturedActors[2].PickupPhotoAssetPath == "Content/PhotoPuzzle/VF/VF_00/Z13_SourceRoomInnerPhoto.kphoto" &&
-				Loaded.CapturedActors[2].bRepeatContainingPhoto,
-				"PhotoPickup CapturedActor must round-trip");
+				!Loaded.CapturedActors[2].bRepeatContainingPhoto &&
+				Loaded.CapturedActors[6].Kind == ECapturedActorKind::PhotoPickup &&
+				Loaded.CapturedActors[6].PickupPhotoAssetPath.empty() && Loaded.CapturedActors[6].bRepeatContainingPhoto,
+				"Linked and repeat-mode PhotoPickup actors must round-trip");
 			bPassed &= Check(Loaded.CapturedActors[3].Kind == ECapturedActorKind::PowerPad &&
 				Loaded.CapturedActors[3].PoweredTargetNames.Num() == 2 &&
-				Loaded.CapturedActors[3].PoweredTargetNames[1] == "TV_1" &&
+				Loaded.CapturedActors[3].PoweredTargetNames[0] == Loaded.CapturedActors[5].SourcePowerTargetName &&
+				Loaded.CapturedActors[3].PoweredTargetNames[1] == Loaded.CapturedActors[4].SourcePowerTargetName &&
 				Loaded.CapturedActors[3].RequiredBatteryCount == 2 &&
 				NearEqual(Loaded.CapturedActors[3].BatteryDetectionRadius, 90.0f) &&
 				NearEqual(Loaded.CapturedActors[3].BatteryDetectionHeight, 110.0f),
@@ -773,6 +795,21 @@ int main()
 		bPassed &= Check(PhotoAsset::LoadFromBytes(V2Bytes, V2Loaded, {}, &Err) &&
 			V2Loaded.Version == 2 && !V2Loaded.RequiredPlacementRoll.has_value() && V2Loaded.CapturedActors.IsEmpty(),
 			"v2 .kphoto without CapturedActors or RequiredPlacementRoll must remain backward compatible");
+
+		const char* V2ActorsJson = R"json({"Version": 2, "CapturedActors": [{
+			"Kind": "Battery", "RenderStyle": 4,
+			"ActorInPhoto": {
+				"Location": {"X": 200, "Y": 0, "Z": 20},
+				"Rotation": {"Pitch": 0, "Yaw": 0, "Roll": 0},
+				"Scale": {"X": 1, "Y": 1, "Z": 1}
+			}
+		}]})json";
+		V2Bytes.SetNum(static_cast<int32>(strlen(V2ActorsJson)));
+		memcpy(V2Bytes.GetData(), V2ActorsJson, V2Bytes.Num());
+		bPassed &= Check(PhotoAsset::LoadFromBytes(V2Bytes, V2Loaded, {}, &Err) &&
+			V2Loaded.Version == 2 && V2Loaded.CapturedActors.Num() == 1 &&
+			V2Loaded.CapturedActors[0].RenderStyle == EMaterialRenderStyle::PixelArt,
+			"v2 CapturedActors with numeric render styles must remain readable");
 	}
 
 	fs::remove_all(TempDir, Ec);

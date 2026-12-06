@@ -163,7 +163,7 @@ bool RenderViewToPng(
 	uint32 Height,
 	const FSceneRenderOptions& Options,
 	const std::filesystem::path& DiskPath,
-	bool bGrayscale = false)
+	EMaterialRenderStyle FilterStyle)
 {
 	if (!World || !Renderer || Width == 0 || Height == 0 || DiskPath.empty())
 		return false;
@@ -172,6 +172,8 @@ bool RenderViewToPng(
 	SceneView.ViewIndex = 0;
 	SceneView.bGameView = true;
 	SceneView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
+	SceneView.PhotoFilterStyle = FilterStyle;
+	SceneView.PhotoFilterRect = SceneView.ViewRect;
 	SceneView.ViewLocation = POV.Location;
 	SceneView.ViewRotation = POV.Rotation;
 	SceneView.ViewForward = POV.Rotation.Quaternion().GetForwardVector().GetSafeNormal();
@@ -201,7 +203,7 @@ bool RenderViewToPng(
 		return false;
 
 	FTexture2D* RenderedColor = TempTargets.GetFrontSceneColor();
-	return RenderedColor && FPhotoCapture::SaveTextureToPng(RenderedColor, DiskPath, nullptr, bGrayscale);
+	return RenderedColor && FPhotoCapture::SaveTextureToPng(RenderedColor, DiskPath);
 }
 }
 
@@ -447,11 +449,14 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	// 1-2. 비파괴 비-절삭 액터 수집 (StaticMesh, Battery, PhotoPickup, PowerPad, TV, Portal)
 	TArray<FPhotoCapturedActor> CapturedActors;
 	TArray<TWeakObjectPtr<AActor>> CapturedSourceActors;
+	for (AActor* Actor : ForegroundActors)
+		CapturedSourceActors.Add(Actor);
+	const int32 PieceSourceCount = CapturedSourceActors.Num();
 	PhotoCaptureShared::CollectCapturedActorsInVolume(
-		*CurrentWorld, WorldVolume, Anchor, FilterStyle, CapturedActors, &CapturedSourceActors);
-	for (const TWeakObjectPtr<AActor>& SrcActor : CapturedSourceActors)
+		*CurrentWorld, WorldVolume, Anchor, FilterStyle, CapturedActors, &CapturedSourceActors, true);
+	for (int32 Index = PieceSourceCount; Index < CapturedSourceActors.Num(); ++Index)
 	{
-		if (AActor* Raw = SrcActor.Get())
+		if (AActor* Raw = CapturedSourceActors[Index].Get())
 			ForegroundActors.Add(Raw);
 	}
 
@@ -459,7 +464,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	const FSceneRenderOptions Options = BuildCleanCaptureOptions(CurrentWorld, BaseRenderOptions);
 	CurrentWorld->GetScene().UpdateAllTransforms();
 
-	if (!RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, ThumbnailDiskPath, bCaptureGrayscale))
+	if (!RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, ThumbnailDiskPath, FilterStyle))
 		return Fail("Bake failed - could not render or save thumbnail PNG");
 
 	if (bIncludeBackdrop)
@@ -467,7 +472,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 		bool bBackdropRendered = false;
 		{
 			FScopedHideActors HideForeground(CurrentWorld, ForegroundActors);
-			bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath, bCaptureGrayscale);
+			bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath, FilterStyle);
 		}
 		if (!bBackdropRendered)
 			return Fail("Bake failed - could not render or save backdrop PNG");

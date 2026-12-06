@@ -21,6 +21,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCamera.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
+#include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
 #include "Launch/LaunchEngineLoop.h"
 #include "Render/Material.h"
 #include "Render/RenderCommand.h"
@@ -420,6 +421,13 @@ bool BakeThumbnailFromPhotoAsset(
 		OwnedMeshes.Add(std::move(RuntimeMesh));
 	}
 
+	TArray<AActor*> CapturedActors;
+	if (!PhotoCaptureShared::SpawnBakedActorsForPreview(*PreviewWorld, Asset, AssetPath, CapturedActors))
+	{
+		OutStatus = "Bake failed - could not preview captured actors";
+		return false;
+	}
+
 	const FSceneRenderOptions Options = BuildCleanPreviewCaptureOptions(BaseRenderOptions);
 	PreviewWorld->GetScene().UpdateAllTransforms();
 
@@ -434,6 +442,13 @@ bool BakeThumbnailFromPhotoAsset(
 	// 2패스: bIncludeBackdrop == true일 때 전경 조각을 숨기고 배경판 PNG 저장
 	if (Asset.bIncludeBackdrop)
 	{
+		for (AActor* Actor : CapturedActors)
+			for (UActorComponent* Component : Actor->GetComponents())
+				if (auto* Primitive = Cast<UPrimitiveComponent>(Component))
+				{
+					Primitive->SetVisibility(false);
+					Primitive->SetHiddenInGame(true);
+				}
 		for (UStaticMeshComponent* MeshComp : ForegroundMeshes)
 		{
 			if (!MeshComp)

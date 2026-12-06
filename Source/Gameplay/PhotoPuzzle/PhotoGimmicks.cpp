@@ -199,6 +199,7 @@ void APhotoPowerPad::BeginPlay()
 			Indicator->SetRelativeScale3D(FVector(DiscScale, DiscScale, 0.06f));
 			Indicator->SetStaticMesh(Cylinder);
 			Indicator->SetCollisionProfileName(FName("NoCollision"));
+			Indicator->PhotoRenderStyle = RimMesh->PhotoRenderStyle;
 			Indicator->SetMaterial(0, InactiveIndicatorMaterial);
 			Indicator->RegisterComponent();
 			ChargeIndicators.Add(Indicator);
