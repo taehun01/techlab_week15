@@ -40,6 +40,10 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString RewindBridgeTriggerPlank;
 
+	// 0 초과면 플레이어 인스턴트 카메라의 촬영 최대 깊이(CaptureMaxDepth)를 이 값으로 설정한다.
+	UPROPERTY(EditAnywhere)
+	float PlayerCaptureMaxDepth = 0.0f;
+
 	EMaterialRenderStyle GetInitialFilter() const
 	{
 		if (InitialFilterName == "Grayscale") return EMaterialRenderStyle::Grayscale;
