@@ -360,6 +360,21 @@ void APortalActor::Serialize(FStructuredArchive::FRecord Record)
 	UStaticMesh* SavedMesh = Frame->GetStaticMesh();
 	if (SavedMesh && SavedMesh->GetPath() == "Torus")
 		Frame->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("PortalCabinet"));
+	ApplyFrameStyle();
+}
+
+// 에디터에서 포탈 외형과 흑백 프레임 속성 변경을 즉시 반영한다.
+void APortalActor::PostEditChangeProperty(const FProperty& Property)
+{
+	Super::PostEditChangeProperty(Property);
+	if (Property.Name == "bGrayscaleFrame" && !bGrayscaleFrame)
+	{
+		if (Frame)
+			Frame->ClearOverrideMaterials();
+		if (TeleporterMesh)
+			TeleporterMesh->ClearOverrideMaterials();
+	}
+	ApplyFrameStyle();
 }
 
 APortalActor* APortalActor::FindNearbyPortal(APlayerController& Controller)

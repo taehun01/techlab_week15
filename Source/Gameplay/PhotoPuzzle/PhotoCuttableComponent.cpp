@@ -822,7 +822,16 @@ namespace PhotoCuttable
 			return ECaptureAction::None;
 
 		if (const UPhotoCuttableComponent* Cuttable = Find(Actor))
-			return Cuttable->CanBeCapturedAsPiece() ? ECaptureAction::ExtractPiece : ECaptureAction::None;
+		{
+			if (Cuttable->CanBeCapturedAsPiece())
+				return ECaptureAction::ExtractPiece;
+			if (const auto* StaticActor = Cast<AStaticMeshActor>(Actor);
+				StaticActor && StaticActor->bPhotoCaptureTarget &&
+				Cuttable->CutMode == EPhotoCutMode::SurfaceOnly &&
+				!Cuttable->IsCompletelyRemoved() && !Cuttable->IsSurfaceCutActive())
+				return ECaptureAction::CloneActor;
+			return ECaptureAction::None;
+		}
 
 		if (const auto* StaticActor = Cast<AStaticMeshActor>(Actor))
 			return StaticActor->bPhotoCaptureTarget ? ECaptureAction::CloneActor : ECaptureAction::None;

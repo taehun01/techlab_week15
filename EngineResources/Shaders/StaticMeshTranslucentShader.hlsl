@@ -95,9 +95,11 @@ float4 mainPS(PS_INPUT input) : SV_TARGET
     float4 texColor = TextureFlags.x > 0.5f
         ? g_txColor.Sample(g_Sample, input.uv + UVOffset)
         : float4(1.0f, 1.0f, 1.0f, 1.0f);
+    float PixelCellSize = PhotoStylePixelCellSizeForHeight(
+        FogDistanceViewport.w > 1.0e-6f ? (1.0f / FogDistanceViewport.w) : 768.0f);
     if (Style == 4 && TextureFlags.x > 0.5f)
     {
-        float2 Cell = (floor(input.position.xy / PhotoPixelCellSize) + 0.5f) * PhotoPixelCellSize;
+        float2 Cell = (floor(input.position.xy / PixelCellSize) + 0.5f) * PixelCellSize;
         float2 Offset = Cell - input.position.xy;
         float2 Dx = ddx(input.uv);
         float2 Dy = ddy(input.uv);
@@ -112,18 +114,18 @@ float4 mainPS(PS_INPUT input) : SV_TARGET
 #endif
     float Luma = dot(texColor.rgb, PhotoStyleLumaWeights);
     if (Style == 1)
-        texColor.rgb = Luma.xxx;
+        texColor.rgb = PhotoStyleApplyGrayscale(texColor.rgb, input.position.xy, true);
     else if (Style == 2)
-        texColor.rgb = max(lerp(Luma.xxx, texColor.rgb, PhotoPainterlySaturation), 0.0f);
+        texColor.rgb = PhotoStyleApplyPainterlyTone(texColor.rgb, Luma, input.position.xy * 0.85f, true);
     else if (Style == 3)
     {
         float Hatch = 1.0f - smoothstep(0.07f, 0.18f, abs(frac((input.position.x + input.position.y) / 7.0f) - 0.5f));
-        texColor.rgb = lerp(PhotoSketchPaper, PhotoSketchGraphite, Hatch * (1.0f - smoothstep(0.66f, 0.74f, Luma)));
+        texColor.rgb = lerp(PhotoStyleSketchPaperColor(input.position.xy), PhotoSketchGraphite, Hatch * (1.0f - smoothstep(0.64f, 0.76f, Luma)));
     }
     else if (Style == 4)
     {
-        float3 StepColor = round(sqrt(max(texColor.rgb, 0.0f)) * PhotoPixelColorSteps) / PhotoPixelColorSteps;
-        texColor.rgb = StepColor * StepColor;
+        int2 PixelCell = int2(floor(input.position.xy / PixelCellSize));
+        texColor.rgb = PhotoStyleApplyPixelArt(texColor.rgb, PixelCell, true);
     }
     texColor.a *= FogTransmittance(input.worldPosition);
     return texColor;

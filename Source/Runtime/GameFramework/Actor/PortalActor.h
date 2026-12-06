@@ -27,6 +27,7 @@ public:
 	void EndPlay() override;
 	using Super::Serialize;
 	void Serialize(FStructuredArchive::FRecord Record) override;
+	void PostEditChangeProperty(const FProperty& Property) override;
 	static bool TryTeleportPlayer(APlayerController& Controller);
 	static APortalActor* FindNearbyPortal(APlayerController& Controller);
 	static bool ConsumeArrivedByPortal();

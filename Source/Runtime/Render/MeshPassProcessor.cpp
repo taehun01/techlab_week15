@@ -114,7 +114,9 @@ namespace
 			Batch.MaterialStages = EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel;
 			Batch.SamplerStages = Batch.MaterialStages;
 			Batch.bForceWireframe = !bWorldNormal && View.bIsWireframe;
-			const bool bStyleOutline = bOverrideStyle ? PhotoStyle != EMaterialRenderStyle::Grayscale : Material->bDrawOutline;
+			const bool bStyleOutline = bOverrideStyle
+			    ? (PhotoStyle == EMaterialRenderStyle::Painterly || PhotoStyle == EMaterialRenderStyle::Sketch)
+			    : Material->bDrawOutline;
 			Batch.bDrawOutline = !bWorldNormal && !Batch.bForceWireframe && bSupportsStyle && bStyleOutline &&
 			    Material->MaterialDomain == EMaterialDomain::Surface && Material->IsOpaqueOrMasked();
 			Batch.bIgnoreHeightFog = !bWorldNormal && !Batch.bForceWireframe &&
@@ -307,8 +309,8 @@ namespace
 		    ? std::max(Camera.TransformPosition(Bounds.Center).X, View.NearClip) : 1.0f;
 		const float ScreenSize = std::min(Width, Height) / ProjectionW;
 		constexpr float ReferenceSize = 100.0f;
-		constexpr float ReferenceWidth = 9.0f;
-		constexpr float MaxWidth = 18.0f;
+		constexpr float ReferenceWidth = 4.5f;
+		constexpr float MaxWidth = 9.0f;
 		return std::min(ReferenceWidth * ScreenSize / ReferenceSize, MaxWidth);
 	}
 

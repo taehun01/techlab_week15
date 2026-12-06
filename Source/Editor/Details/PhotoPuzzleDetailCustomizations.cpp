@@ -537,7 +537,24 @@ public:
 			DrawPathRow("Derived Thumbnail", ThumbPath, "(none)");
 
 			if (Camera->bIncludeBackdrop)
+			{
 				DrawPathRow("Derived Backdrop", BackdropPath, "(none)");
+
+				const char* BackdropStyleName = "Default";
+				switch (Camera->GetEffectiveBackdropFilterStyle())
+				{
+				case EMaterialRenderStyle::Grayscale: BackdropStyleName = "Grayscale"; break;
+				case EMaterialRenderStyle::Painterly: BackdropStyleName = "Painterly"; break;
+				case EMaterialRenderStyle::Sketch:    BackdropStyleName = "Sketch"; break;
+				case EMaterialRenderStyle::PixelArt:  BackdropStyleName = "Pixel Art"; break;
+				default: break;
+				}
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+				DetailsPrivate::DrawPropertyGridLabel("Effective Backdrop Style");
+				ImGui::TableSetColumnIndex(1);
+				ImGui::TextUnformatted(BackdropStyleName);
+			}
 
 			ImGui::TableNextRow();
 			ImGui::TableSetColumnIndex(0);

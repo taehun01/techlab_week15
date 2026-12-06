@@ -213,6 +213,8 @@ public:
 	float GetPhotoAspect() const { return PhotoAspect; }
 	const FString& GetResolvedThumbnailPath() const { return ResolvedThumbnailPath; }
 	UInteractableComponent* GetInteractable() const { return Interactable; }
+	// 사진 썸네일 표면 메시를 반환해 스타일 오버라이드에서 보호할 수 있게 한다.
+	const UStaticMeshComponent* GetPictureMesh() const { return PictureMesh; }
 
 private:
 	void ResetPreCapturedPhoto();
