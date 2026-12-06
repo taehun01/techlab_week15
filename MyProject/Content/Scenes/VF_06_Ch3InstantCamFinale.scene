@@ -559,9 +559,9 @@
                                         "Z": 1200.0
                                     },
                                     "Rotation": {
-                                        "Pitch": -40.0,
-                                        "Roll": -1.1145224334541126e-06,
-                                        "Yaw": 34.999996185302734
+                                        "Pitch": 41.588409423828125,
+                                        "Roll": -119.4028549194336,
+                                        "Yaw": 35.11845016479492
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -9049,6 +9049,7 @@
                             "DefaultSubobjectName": "BatteryDamagedFX",
                             "Name": "BatteryDamagedFX",
                             "Parent": "BatteryBox",
+                            "PhotoRenderStyle": "Default",
                             "Properties": {
                                 "BodyInstance": {
                                     "AngularDamping": 0.0,
@@ -9221,7 +9222,7 @@
                                     "Location": {
                                         "X": 3920.0,
                                         "Y": -1860.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -9370,7 +9371,7 @@
                                     "Location": {
                                         "X": 4280.0,
                                         "Y": -1240.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -9519,7 +9520,7 @@
                                     "Location": {
                                         "X": 3920.0,
                                         "Y": -1765.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -9668,7 +9669,7 @@
                                     "Location": {
                                         "X": 4280.0,
                                         "Y": -1145.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -9817,7 +9818,7 @@
                                     "Location": {
                                         "X": 3920.0,
                                         "Y": -1670.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -9966,7 +9967,7 @@
                                     "Location": {
                                         "X": 4280.0,
                                         "Y": -1050.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -10115,7 +10116,7 @@
                                     "Location": {
                                         "X": 3920.0,
                                         "Y": -1575.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -10264,7 +10265,7 @@
                                     "Location": {
                                         "X": 4280.0,
                                         "Y": -955.0,
-                                        "Z": 200.60000610351562
+                                        "Z": 200.60000610351563
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -11574,7 +11575,7 @@
                                     "Location": {
                                         "X": 3840.0,
                                         "Y": -1380.0,
-                                        "Z": 358.08
+                                        "Z": 358.0799865722656
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -11753,6 +11754,7 @@
                             "DefaultSubobjectName": "PortalDamagedFX",
                             "Name": "PortalDamagedFX",
                             "Parent": "PortalRoot",
+                            "PhotoRenderStyle": "Default",
                             "Properties": {
                                 "BodyInstance": {
                                     "AngularDamping": 0.0,
@@ -11810,6 +11812,82 @@
                                         "X": 2.200000047683716,
                                         "Y": 2.200000047683716,
                                         "Z": 2.200000047683716
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "PortalActiveFX",
+                            "Name": "PortalActiveFX",
+                            "Parent": "PortalRoot",
+                            "PhotoRenderStyle": "Default",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 10.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     }
                                 },
                                 "bAutoActivate": false,
@@ -12749,7 +12827,7 @@
                                     "Location": {
                                         "X": 3880.0,
                                         "Y": -1380.0,
-                                        "Z": 358.08
+                                        "Z": 358.0799865722656
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
@@ -12917,13 +12995,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.85,
-                                        "Y": 0.85,
-                                        "Z": 1.05
+                                        "X": 0.8500000238418579,
+                                        "Y": 0.8500000238418579,
+                                        "Z": 1.0499999523162842
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -13030,13 +13108,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.85,
-                                        "Y": 0.85,
-                                        "Z": 0.82
+                                        "X": 0.8500000238418579,
+                                        "Y": 0.8500000238418579,
+                                        "Z": 0.8199999928474426
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -13097,9 +13175,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.65,
-                                            "Y": 0.37,
-                                            "Z": 0.21
+                                            "X": 0.6499999761581421,
+                                            "Y": 0.3700000047683716,
+                                            "Z": 0.20999999344348907
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -13179,13 +13257,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1.7,
-                                        "Y": 0.9,
-                                        "Z": 0.28
+                                        "X": 1.7000000476837158,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.2800000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -13246,9 +13324,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.65,
-                                            "Y": 0.37,
-                                            "Z": 0.21
+                                            "X": 0.6499999761581421,
+                                            "Y": 0.3700000047683716,
+                                            "Z": 0.20999999344348907
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -13328,13 +13406,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1.8,
-                                        "Y": 0.9,
-                                        "Z": 0.28
+                                        "X": 1.7999999523162842,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.2800000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -13441,13 +13519,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 25.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 25.0
                                     },
                                     "Scale": {
-                                        "X": 0.58,
-                                        "Y": 0.58,
-                                        "Z": 0.58
+                                        "X": 0.5799999833106995,
+                                        "Y": 0.5799999833106995,
+                                        "Z": 0.5799999833106995
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -13554,12 +13632,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -35.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -35.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.95,
+                                        "X": 0.949999988079071,
+                                        "Y": 0.949999988079071,
                                         "Z": 1.0
                                     }
                                 },
@@ -13667,13 +13745,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 15.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 15.000001907348633
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.9
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8999999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -13780,13 +13858,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 60.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 60.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -13893,13 +13971,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.72,
-                                        "Y": 0.72,
-                                        "Z": 0.65
+                                        "X": 0.7200000286102295,
+                                        "Y": 0.7200000286102295,
+                                        "Z": 0.6499999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14006,13 +14084,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 40.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 39.999996185302734
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14119,13 +14197,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.85,
-                                        "Y": 0.85,
-                                        "Z": 0.85
+                                        "X": 0.8500000238418579,
+                                        "Y": 0.8500000238418579,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14232,13 +14310,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 20.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14345,13 +14423,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -25.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -25.0
                                     },
                                     "Scale": {
-                                        "X": 0.52,
-                                        "Y": 0.52,
-                                        "Z": 0.48
+                                        "X": 0.5199999809265137,
+                                        "Y": 0.5199999809265137,
+                                        "Z": 0.47999998927116394
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14458,13 +14536,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 15.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 15.000001907348633
                                     },
                                     "Scale": {
-                                        "X": 0.58,
-                                        "Y": 0.58,
-                                        "Z": 0.72
+                                        "X": 0.5799999833106995,
+                                        "Y": 0.5799999833106995,
+                                        "Z": 0.7200000286102295
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14571,13 +14649,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -40.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -39.999996185302734
                                     },
                                     "Scale": {
-                                        "X": 0.55,
-                                        "Y": 0.55,
-                                        "Z": 0.62
+                                        "X": 0.550000011920929,
+                                        "Y": 0.550000011920929,
+                                        "Z": 0.6200000047683716
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14684,13 +14762,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 20.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14797,13 +14875,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 85.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 85.0
                                     },
                                     "Scale": {
-                                        "X": 0.88,
-                                        "Y": 0.88,
-                                        "Z": 0.8
+                                        "X": 0.8799999952316284,
+                                        "Y": 0.8799999952316284,
+                                        "Z": 0.800000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -14910,13 +14988,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 10.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 9.999999046325684
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15023,13 +15101,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.78,
-                                        "Y": 0.78,
-                                        "Z": 0.72
+                                        "X": 0.7799999713897705,
+                                        "Y": 0.7799999713897705,
+                                        "Z": 0.7200000286102295
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15136,13 +15214,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 30.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 30.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.88
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8799999952316284
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15249,13 +15327,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 110.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 110.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15362,13 +15440,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -120.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -120.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
                                         "Y": 1.0,
-                                        "Z": 1.05
+                                        "Z": 1.0499999523162842
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15475,13 +15553,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -90.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.9,
-                                        "Z": 0.9
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8999999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15588,13 +15666,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -90.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.85,
-                                        "Z": 0.85
+                                        "Y": 0.8500000238418579,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15701,13 +15779,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 180.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 180.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.9,
-                                        "Z": 0.9
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8999999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15768,9 +15846,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.65,
-                                            "Y": 0.37,
-                                            "Z": 0.21
+                                            "X": 0.6499999761581421,
+                                            "Y": 0.3700000047683716,
+                                            "Z": 0.20999999344348907
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -15850,13 +15928,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.85,
-                                        "Y": 11.8,
-                                        "Z": 0.28
+                                        "X": 0.8500000238418579,
+                                        "Y": 11.800000190734863,
+                                        "Z": 0.2800000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -15917,9 +15995,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.65,
-                                            "Y": 0.37,
-                                            "Z": 0.21
+                                            "X": 0.6499999761581421,
+                                            "Y": 0.3700000047683716,
+                                            "Z": 0.20999999344348907
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -15999,13 +16077,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.85,
-                                        "Y": 11.8,
-                                        "Z": 0.28
+                                        "X": 0.8500000238418579,
+                                        "Y": 11.800000190734863,
+                                        "Z": 0.2800000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16112,13 +16190,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 1.05
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 1.0499999523162842
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16225,13 +16303,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 1.05
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 1.0499999523162842
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16338,13 +16416,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -30.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -30.0
                                     },
                                     "Scale": {
-                                        "X": 0.55,
-                                        "Y": 0.55,
-                                        "Z": 0.55
+                                        "X": 0.550000011920929,
+                                        "Y": 0.550000011920929,
+                                        "Z": 0.550000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16451,13 +16529,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16564,13 +16642,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 20.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16677,13 +16755,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 47.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 47.000003814697266
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16790,13 +16868,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 83.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 83.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -16903,13 +16981,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 94.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 94.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17016,13 +17094,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 146.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 146.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17129,13 +17207,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 141.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 141.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17242,13 +17320,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 209.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -151.0000762939453
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17355,13 +17433,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 188.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -172.0000762939453
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17468,13 +17546,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 272.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -88.00008392333984
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17581,13 +17659,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 235.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -125.00006866455078
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17694,13 +17772,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 335.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -25.000072479248047
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17807,13 +17885,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 282.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -78.00008392333984
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -17920,13 +17998,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 38.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 38.000003814697266
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18033,13 +18111,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 329.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -31.00006675720215
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18146,13 +18224,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 101.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 100.99999237060547
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18259,13 +18337,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.68,
-                                        "Y": 0.68,
-                                        "Z": 0.62
+                                        "X": 0.6800000071525574,
+                                        "Y": 0.6800000071525574,
+                                        "Z": 0.6200000047683716
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18372,13 +18450,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.72,
-                                        "Y": 0.72,
-                                        "Z": 0.65
+                                        "X": 0.7200000286102295,
+                                        "Y": 0.7200000286102295,
+                                        "Z": 0.6499999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18485,13 +18563,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.7,
-                                        "Y": 0.7,
-                                        "Z": 0.62
+                                        "X": 0.699999988079071,
+                                        "Y": 0.699999988079071,
+                                        "Z": 0.6200000047683716
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18598,13 +18676,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.7,
-                                        "Y": 0.7,
-                                        "Z": 0.64
+                                        "X": 0.699999988079071,
+                                        "Y": 0.699999988079071,
+                                        "Z": 0.6399999856948853
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18711,13 +18789,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.72,
-                                        "Y": 0.72,
-                                        "Z": 0.65
+                                        "X": 0.7200000286102295,
+                                        "Y": 0.7200000286102295,
+                                        "Z": 0.6499999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -18824,12 +18902,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 25.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 25.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.95,
+                                        "X": 0.949999988079071,
+                                        "Y": 0.949999988079071,
                                         "Z": 1.0
                                     }
                                 },
@@ -18937,12 +19015,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -140.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -140.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.95,
+                                        "X": 0.949999988079071,
+                                        "Y": 0.949999988079071,
                                         "Z": 1.0
                                     }
                                 },
@@ -19050,13 +19128,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 15.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 15.000001907348633
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19163,13 +19241,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 70.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 70.0
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19276,13 +19354,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 45.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 45.000003814697266
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19389,13 +19467,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 110.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 110.0
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19456,9 +19534,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.14,
-                                            "Y": 0.36,
-                                            "Z": 0.35
+                                            "X": 0.14000000059604645,
+                                            "Y": 0.36000001430511475,
+                                            "Z": 0.3499999940395355
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -19538,13 +19616,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.55,
-                                        "Y": 0.55,
-                                        "Z": 0.64
+                                        "X": 0.550000011920929,
+                                        "Y": 0.550000011920929,
+                                        "Z": 0.6399999856948853
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19651,13 +19729,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 20.0
                                     },
                                     "Scale": {
-                                        "X": 0.55,
-                                        "Y": 0.55,
-                                        "Z": 0.7
+                                        "X": 0.550000011920929,
+                                        "Y": 0.550000011920929,
+                                        "Z": 0.699999988079071
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19764,13 +19842,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.68,
-                                        "Y": 0.68,
-                                        "Z": 0.72
+                                        "X": 0.6800000071525574,
+                                        "Y": 0.6800000071525574,
+                                        "Z": 0.7200000286102295
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19877,13 +19955,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 180.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 180.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.95,
-                                        "Z": 0.95
+                                        "Y": 0.949999988079071,
+                                        "Z": 0.949999988079071
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -19990,13 +20068,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 180.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 180.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.95,
-                                        "Z": 0.95
+                                        "Y": 0.949999988079071,
+                                        "Z": 0.949999988079071
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -20103,13 +20181,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.95,
-                                        "Z": 0.95
+                                        "Y": 0.949999988079071,
+                                        "Z": 0.949999988079071
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -20216,11 +20294,11 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
+                                        "X": 0.949999988079071,
                                         "Y": 1.0,
                                         "Z": 1.0
                                     }
@@ -20329,12 +20407,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 1.05,
+                                        "X": 0.949999988079071,
+                                        "Y": 1.0499999523162842,
                                         "Z": 1.0
                                     }
                                 },
@@ -20442,13 +20520,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
+                                        "X": 0.949999988079071,
                                         "Y": 1.0,
-                                        "Z": 1.1
+                                        "Z": 1.100000023841858
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -20555,11 +20633,11 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
+                                        "X": 0.949999988079071,
                                         "Y": 1.0,
                                         "Z": 1.0
                                     }
@@ -20622,9 +20700,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.14,
-                                            "Y": 0.36,
-                                            "Z": 0.35
+                                            "X": 0.14000000059604645,
+                                            "Y": 0.36000001430511475,
+                                            "Z": 0.3499999940395355
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -20704,13 +20782,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1.4,
-                                        "Y": 0.9,
-                                        "Z": 0.52
+                                        "X": 1.399999976158142,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.5199999809265137
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -20771,9 +20849,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.65,
-                                            "Y": 0.37,
-                                            "Z": 0.21
+                                            "X": 0.6499999761581421,
+                                            "Y": 0.3700000047683716,
+                                            "Z": 0.20999999344348907
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -20853,13 +20931,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.88
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8799999952316284
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -20920,9 +20998,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.91,
-                                            "Y": 0.88,
-                                            "Z": 0.78
+                                            "X": 0.9100000262260437,
+                                            "Y": 0.8799999952316284,
+                                            "Z": 0.7799999713897705
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -21002,13 +21080,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.68,
-                                        "Y": 0.68,
-                                        "Z": 0.68
+                                        "X": 0.6800000071525574,
+                                        "Y": 0.6800000071525574,
+                                        "Z": 0.6800000071525574
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21069,9 +21147,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.82,
-                                            "Y": 0.64,
-                                            "Z": 0.28
+                                            "X": 0.8199999928474426,
+                                            "Y": 0.6399999856948853,
+                                            "Z": 0.2800000011920929
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -21151,13 +21229,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.38,
-                                        "Y": 0.38,
-                                        "Z": 0.62
+                                        "X": 0.3799999952316284,
+                                        "Y": 0.3799999952316284,
+                                        "Z": 0.6200000047683716
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21264,13 +21342,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.85,
-                                        "Y": 0.85,
-                                        "Z": 0.85
+                                        "X": 0.8500000238418579,
+                                        "Y": 0.8500000238418579,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21377,13 +21455,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 15.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 15.000001907348633
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.88,
-                                        "Z": 0.9
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8799999952316284,
+                                        "Z": 0.8999999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21490,13 +21568,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -20.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.88,
-                                        "Z": 0.9
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8799999952316284,
+                                        "Z": 0.8999999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21603,13 +21681,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21716,13 +21794,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 55.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 55.0
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21829,13 +21907,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 110.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 110.0
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -21942,13 +22020,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 165.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 165.0
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22055,13 +22133,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 220.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -140.0000762939453
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22168,13 +22246,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 275.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -85.00007629394531
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22281,13 +22359,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 330.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -30.000072479248047
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22394,13 +22472,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 30.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 30.0
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22507,13 +22585,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 71.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 70.99999237060547
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22620,13 +22698,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 112.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 112.0
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22733,13 +22811,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 153.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 153.0
                                     },
                                     "Scale": {
-                                        "X": 0.92,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.9200000166893005,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22846,13 +22924,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.72,
-                                        "Y": 0.72,
-                                        "Z": 0.65
+                                        "X": 0.7200000286102295,
+                                        "Y": 0.7200000286102295,
+                                        "Z": 0.6499999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -22959,13 +23037,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.72,
-                                        "Y": 0.72,
-                                        "Z": 0.65
+                                        "X": 0.7200000286102295,
+                                        "Y": 0.7200000286102295,
+                                        "Z": 0.6499999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -23072,13 +23150,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 25.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 25.0
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -23185,13 +23263,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 80.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 80.0
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -23298,13 +23376,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 35.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 35.0
                                     },
                                     "Scale": {
-                                        "X": 1.05,
-                                        "Y": 1.05,
-                                        "Z": 1.1
+                                        "X": 1.0499999523162842,
+                                        "Y": 1.0499999523162842,
+                                        "Z": 1.100000023841858
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -23411,13 +23489,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -35.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -35.0
                                     },
                                     "Scale": {
-                                        "X": 1.05,
-                                        "Y": 1.05,
-                                        "Z": 1.1
+                                        "X": 1.0499999523162842,
+                                        "Y": 1.0499999523162842,
+                                        "Z": 1.100000023841858
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -23524,12 +23602,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.6,
-                                        "Y": 0.6,
+                                        "X": 0.6000000238418579,
+                                        "Y": 0.6000000238418579,
                                         "Z": 0.75
                                     }
                                 },
@@ -23637,12 +23715,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.6,
-                                        "Y": 0.6,
+                                        "X": 0.6000000238418579,
+                                        "Y": 0.6000000238418579,
                                         "Z": 0.75
                                     }
                                 },
@@ -23750,13 +23828,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -90.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.95,
-                                        "Z": 0.95
+                                        "Y": 0.949999988079071,
+                                        "Z": 0.949999988079071
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -23863,13 +23941,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -90.0
                                     },
                                     "Scale": {
                                         "X": 1.0,
-                                        "Y": 0.95,
-                                        "Z": 0.95
+                                        "Y": 0.949999988079071,
+                                        "Z": 0.949999988079071
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -23930,9 +24008,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.65,
-                                            "Y": 0.37,
-                                            "Z": 0.21
+                                            "X": 0.6499999761581421,
+                                            "Y": 0.3700000047683716,
+                                            "Z": 0.20999999344348907
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -24012,13 +24090,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 7.2,
-                                        "Z": 0.28
+                                        "X": 0.8999999761581421,
+                                        "Y": 7.199999809265137,
+                                        "Z": 0.2800000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24125,13 +24203,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -125.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -125.0
                                     },
                                     "Scale": {
-                                        "X": 0.6,
-                                        "Y": 0.6,
-                                        "Z": 0.6
+                                        "X": 0.6000000238418579,
+                                        "Y": 0.6000000238418579,
+                                        "Z": 0.6000000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24238,13 +24316,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -100.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -99.99999237060547
                                     },
                                     "Scale": {
-                                        "X": 1.05,
-                                        "Y": 1.05,
-                                        "Z": 1.1
+                                        "X": 1.0499999523162842,
+                                        "Y": 1.0499999523162842,
+                                        "Z": 1.100000023841858
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24351,13 +24429,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
                                         "X": 0.75,
                                         "Y": 0.75,
-                                        "Z": 0.68
+                                        "Z": 0.6800000071525574
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24464,13 +24542,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.72,
-                                        "Y": 0.72,
-                                        "Z": 0.65
+                                        "X": 0.7200000286102295,
+                                        "Y": 0.7200000286102295,
+                                        "Z": 0.6499999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24577,13 +24655,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 20.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.88
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8799999952316284
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24690,13 +24768,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 75.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 75.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.88
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8799999952316284
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24803,13 +24881,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 140.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 140.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.88
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8799999952316284
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -24916,13 +24994,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 35.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 35.0
                                     },
                                     "Scale": {
-                                        "X": 0.38,
-                                        "Y": 0.38,
-                                        "Z": 0.38
+                                        "X": 0.3799999952316284,
+                                        "Y": 0.3799999952316284,
+                                        "Z": 0.3799999952316284
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25029,13 +25107,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -90.0
                                     },
                                     "Scale": {
-                                        "X": 0.85,
-                                        "Y": 0.85,
-                                        "Z": 0.85
+                                        "X": 0.8500000238418579,
+                                        "Y": 0.8500000238418579,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25142,13 +25220,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -70.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -70.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.88,
-                                        "Z": 0.9
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8799999952316284,
+                                        "Z": 0.8999999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25255,13 +25333,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -110.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -110.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.88,
-                                        "Z": 0.9
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8799999952316284,
+                                        "Z": 0.8999999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25368,13 +25446,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 30.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 30.0
                                     },
                                     "Scale": {
-                                        "X": 0.9,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.8999999761581421,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25481,13 +25559,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
                                     },
                                     "Scale": {
-                                        "X": 0.82,
-                                        "Y": 0.82,
-                                        "Z": 0.82
+                                        "X": 0.8199999928474426,
+                                        "Y": 0.8199999928474426,
+                                        "Z": 0.8199999928474426
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25594,13 +25672,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
                                     },
                                     "Scale": {
-                                        "X": 0.82,
-                                        "Y": 0.82,
-                                        "Z": 0.82
+                                        "X": 0.8199999928474426,
+                                        "Y": 0.8199999928474426,
+                                        "Z": 0.8199999928474426
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25661,9 +25739,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.82,
-                                            "Y": 0.64,
-                                            "Z": 0.28
+                                            "X": 0.8199999928474426,
+                                            "Y": 0.6399999856948853,
+                                            "Z": 0.2800000011920929
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -25743,13 +25821,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.55,
-                                        "Y": 0.55,
-                                        "Z": 0.55
+                                        "X": 0.550000011920929,
+                                        "Y": 0.550000011920929,
+                                        "Z": 0.550000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -25810,9 +25888,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.82,
-                                            "Y": 0.64,
-                                            "Z": 0.28
+                                            "X": 0.8199999928474426,
+                                            "Y": 0.6399999856948853,
+                                            "Z": 0.2800000011920929
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -25892,13 +25970,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.55,
-                                        "Y": 0.55,
-                                        "Z": 0.55
+                                        "X": 0.550000011920929,
+                                        "Y": 0.550000011920929,
+                                        "Z": 0.550000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26005,13 +26083,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 40.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 39.999996185302734
                                     },
                                     "Scale": {
                                         "X": 1.0,
                                         "Y": 1.0,
-                                        "Z": 1.05
+                                        "Z": 1.0499999523162842
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26118,13 +26196,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -40.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -39.999996185302734
                                     },
                                     "Scale": {
                                         "X": 1.0,
                                         "Y": 1.0,
-                                        "Z": 1.05
+                                        "Z": 1.0499999523162842
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26231,13 +26309,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 10.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 9.999999046325684
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26344,13 +26422,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 65.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 65.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26457,13 +26535,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 120.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 120.0
                                     },
                                     "Scale": {
-                                        "X": 0.95,
-                                        "Y": 0.9,
-                                        "Z": 0.85
+                                        "X": 0.949999988079071,
+                                        "Y": 0.8999999761581421,
+                                        "Z": 0.8500000238418579
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26570,13 +26648,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 20.0
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26683,13 +26761,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 85.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 85.0
                                     },
                                     "Scale": {
-                                        "X": 0.36,
-                                        "Y": 0.36,
-                                        "Z": 0.36
+                                        "X": 0.36000001430511475,
+                                        "Y": 0.36000001430511475,
+                                        "Z": 0.36000001430511475
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26796,13 +26874,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.58,
-                                        "Y": 0.58,
-                                        "Z": 0.74
+                                        "X": 0.5799999833106995,
+                                        "Y": 0.5799999833106995,
+                                        "Z": 0.7400000095367432
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -26909,13 +26987,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 30.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 30.0
                                     },
                                     "Scale": {
-                                        "X": 0.58,
-                                        "Y": 0.58,
-                                        "Z": 0.65
+                                        "X": 0.5799999833106995,
+                                        "Y": 0.5799999833106995,
+                                        "Z": 0.6499999761581421
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -27022,12 +27100,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1.05,
-                                        "Y": 0.95,
+                                        "X": 1.0499999523162842,
+                                        "Y": 0.949999988079071,
                                         "Z": 1.0
                                     }
                                 },
@@ -27135,12 +27213,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 1.05,
-                                        "Y": 0.95,
+                                        "X": 1.0499999523162842,
+                                        "Y": 0.949999988079071,
                                         "Z": 1.0
                                     }
                                 },
@@ -27248,12 +27326,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 180.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 180.0
                                     },
                                     "Scale": {
-                                        "X": 1.05,
-                                        "Y": 0.95,
+                                        "X": 1.0499999523162842,
+                                        "Y": 0.949999988079071,
                                         "Z": 1.0
                                     }
                                 },
@@ -27361,12 +27439,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 90.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 90.0
                                     },
                                     "Scale": {
-                                        "X": 1.1,
-                                        "Y": 0.95,
+                                        "X": 1.100000023841858,
+                                        "Y": 0.949999988079071,
                                         "Z": 1.0
                                     }
                                 },
@@ -27474,13 +27552,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 25.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 25.0
                                     },
                                     "Scale": {
-                                        "X": 3.2,
-                                        "Y": 3.2,
-                                        "Z": 3.2
+                                        "X": 3.200000047683716,
+                                        "Y": 3.200000047683716,
+                                        "Z": 3.200000047683716
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -27587,13 +27665,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -35.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -35.0
                                     },
                                     "Scale": {
-                                        "X": 3.6,
-                                        "Y": 3.6,
-                                        "Z": 3.6
+                                        "X": 3.5999999046325684,
+                                        "Y": 3.5999999046325684,
+                                        "Z": 3.5999999046325684
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -27700,13 +27778,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 15.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 15.000001907348633
                                     },
                                     "Scale": {
-                                        "X": 0.55,
-                                        "Y": 0.55,
-                                        "Z": 0.55
+                                        "X": 0.550000011920929,
+                                        "Y": 0.550000011920929,
+                                        "Z": 0.550000011920929
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -27813,8 +27891,8 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -20.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -20.0
                                     },
                                     "Scale": {
                                         "X": 0.5,
@@ -27880,9 +27958,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.91,
-                                            "Y": 0.88,
-                                            "Z": 0.78
+                                            "X": 0.9100000262260437,
+                                            "Y": 0.8799999952316284,
+                                            "Z": 0.7799999713897705
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -27962,12 +28040,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 22.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 22.0
                                     },
                                     "Scale": {
-                                        "X": 3.2,
-                                        "Y": 3.2,
+                                        "X": 3.200000047683716,
+                                        "Y": 3.200000047683716,
                                         "Z": 14.0
                                     }
                                 },
@@ -28029,9 +28107,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.65,
-                                            "Y": 0.37,
-                                            "Z": 0.21
+                                            "X": 0.6499999761581421,
+                                            "Y": 0.3700000047683716,
+                                            "Z": 0.20999999344348907
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -28111,13 +28189,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 3.4,
-                                        "Y": 3.4,
-                                        "Z": 3.4
+                                        "X": 3.4000000953674316,
+                                        "Y": 3.4000000953674316,
+                                        "Z": 3.4000000953674316
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -28178,9 +28256,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.52,
-                                            "Y": 0.65,
-                                            "Z": 0.56
+                                            "X": 0.5199999809265137,
+                                            "Y": 0.6499999761581421,
+                                            "Z": 0.5600000023841858
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -28260,12 +28338,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": -18.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": -18.0
                                     },
                                     "Scale": {
-                                        "X": 3.6,
-                                        "Y": 3.6,
+                                        "X": 3.5999999046325684,
+                                        "Y": 3.5999999046325684,
                                         "Z": 16.0
                                     }
                                 },
@@ -28327,9 +28405,9 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.82,
-                                            "Y": 0.64,
-                                            "Z": 0.28
+                                            "X": 0.8199999928474426,
+                                            "Y": 0.6399999856948853,
+                                            "Z": 0.2800000011920929
                                         },
                                         "BlendMode": "Opaque",
                                         "DrawOutline": false,
@@ -28409,13 +28487,13 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 0.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
                                     },
                                     "Scale": {
-                                        "X": 3.8,
-                                        "Y": 3.8,
-                                        "Z": 3.8
+                                        "X": 3.799999952316284,
+                                        "Y": 3.799999952316284,
+                                        "Z": 3.799999952316284
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -28476,8 +28554,8 @@
                                     "Instance": {
                                         "BaseColor": {
                                             "W": 1.0,
-                                            "X": 0.68,
-                                            "Y": 0.46,
+                                            "X": 0.6800000071525574,
+                                            "Y": 0.46000000834465027,
                                             "Z": 0.5
                                         },
                                         "BlendMode": "Opaque",
@@ -28558,12 +28636,12 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Yaw": 35.0,
-                                        "Roll": 0.0
+                                        "Roll": 0.0,
+                                        "Yaw": 35.0
                                     },
                                     "Scale": {
-                                        "X": 2.8,
-                                        "Y": 2.8,
+                                        "X": 2.799999952316284,
+                                        "Y": 2.799999952316284,
                                         "Z": 12.0
                                     }
                                 },
