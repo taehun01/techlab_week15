@@ -37,6 +37,7 @@ namespace PhotoGameplayState
 		bool bPhotoUsed = false;
 		bool bPhotoPreviewDirty = false;
 		bool bPlaceHolding = false;
+		bool bPlacementBlockedBySafety = false;
 		float PlaceHoldTime = 0.0f;
 		float PhotoRollAngle = 0.0f;
 		float AimBlendAlpha = 0.0f;
@@ -54,5 +55,6 @@ namespace PhotoGameplayState
 	void ApplyAddPhoto(FPhotoStateSnapshot& State, const FPhotoSlotSummary& NewSlot, bool bHoldAfterAdd);
 	void ApplyInstantCapture(FPhotoStateSnapshot& State, const FPhotoSlotSummary& NewSlot);
 	void ApplyPlacementBlocked(FPhotoStateSnapshot& State, const FString& Reason);
+	void ApplyUpdatePlacementSafety(FPhotoStateSnapshot& State, bool bAllowed, const FString& BlockedReason = {});
 	void ApplyPlacementCommitted(FPhotoStateSnapshot& State, const FPhotoSlotSummary* NextActiveSlot);
 }

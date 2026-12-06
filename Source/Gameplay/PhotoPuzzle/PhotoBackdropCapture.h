@@ -18,21 +18,8 @@ struct FSceneView;
 
 namespace PhotoBackdropCapture
 {
-	struct FPortalBackdropClassification
-	{
-		bool bHideInBackdrop = false;
-		bool bCloneActor = false;
-	};
-
-	// 촬영 볼륨과 순간이동기(APortalActor)의 교차·가시성을 판정하여
-	// 배경판 전경 숨김 여부(bPhotoCaptureTarget 무관)와 복제 여부(ADR 0006)를 반환한다.
-	FPortalBackdropClassification ClassifyPortalForCapture(const APortalActor& Portal, const FFrustumPlanes& Volume);
-
-	// 월드 내 촬영 볼륨에 포함된 순간이동기를 배경판 전경 숨김 목록에 추가한다.
-	void CollectPortalForegroundActors(
-		const UWorld& World,
-		const FFrustumPlanes& Volume,
-		TArray<TWeakObjectPtr<AActor>>& OutForegroundActors);
+	// 촬영 볼륨과 교차하거나 내부에 위치한 순간이동기(APortalActor)를 배경판 오프스크린 렌더 시 전경에서 숨겨야 하는지 반환한다.
+	bool ShouldHidePortalInBackdrop(const APortalActor& Portal, const FFrustumPlanes& Volume);
 
 	// TWeakObjectPtr<AActor> 목록에서 살아 있고 파괴 대기 중이 아닌 전경 액터를 순서대로 중복 없이 수집한다.
 	TArray<AActor*> CollectForegroundActors(const UWorld* World, const TArray<TWeakObjectPtr<AActor>>& RawActors);

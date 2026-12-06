@@ -528,8 +528,48 @@ int main()
 				State.bHasPhoto &&
 				!State.bPhotoUsed &&
 				State.IsPhotoAiming() &&
+				State.bPlacementBlockedBySafety &&
 				State.PlacementStatus == "Placement blocked - no safe space for player",
 				"Atomic placement block must preserve photo inventory, active slot, and aiming state while reporting reason");
+
+			// Aiming away to a safe spot clears safety-block PlacementStatus, whereas non-safety failure messages stay intact
+			PhotoGameplayState::ApplyUpdatePlacementSafety(State, true);
+			bPassed &= Check(State.PlacementStatus.empty() && !State.bPlacementBlockedBySafety &&
+				State.IsPhotoAiming(),
+				"UpdatePlacement safety allowed transition must clear prior safety block status");
+
+			PhotoGameplayState::ApplyUpdatePlacementSafety(State, false, "Placement blocked - no safe space for player");
+			bPassed &= Check(State.bPlacementBlockedBySafety &&
+				State.PlacementStatus == "Placement blocked - no safe space for player",
+				"UpdatePlacement safety blocked transition must set blocked status and flag");
+
+			State.PlacementStatus = "Placement failed - photo kept";
+			State.bPlacementBlockedBySafety = false;
+			PhotoGameplayState::ApplyUpdatePlacementSafety(State, true);
+			bPassed &= Check(State.PlacementStatus == "Placement failed - photo kept" && !State.bPlacementBlockedBySafety,
+				"UpdatePlacement safety allowed transition must preserve non-safety placement failure message");
+
+			// Multi-slot ApplyPlacementCommitted advances to remaining slot cleanly, then last slot clears active photo
+			PhotoGameplayState::FPhotoStateSnapshot MultiState;
+			const PhotoGameplayState::FPhotoSlotSummary FirstSlot{2, 0, true};
+			const PhotoGameplayState::FPhotoSlotSummary SecondSlot{3, 1, false};
+			PhotoGameplayState::ApplyAddPhoto(MultiState, FirstSlot, true);
+			PhotoGameplayState::ApplyAddPhoto(MultiState, SecondSlot, true);
+			MultiState.ActivePhotoIndex = 0;
+			MultiState.HoldState = PhotoGameplayState::EPhotoHoldState::Aiming;
+			PhotoGameplayState::ApplyPlacementBlocked(MultiState, "Placement blocked - no safe space for player");
+			PhotoGameplayState::ApplyPlacementCommitted(MultiState, &SecondSlot);
+			bPassed &= Check(MultiState.InventoryCount == 1 &&
+				MultiState.ActivePhotoIndex == 0 &&
+				MultiState.bHasPhoto &&
+				!MultiState.bPhotoUsed &&
+				MultiState.ActiveSlot.PieceCount == 3 &&
+				MultiState.ActiveSlot.CapturedActorCount == 1 &&
+				!MultiState.IsPhotoHeld() &&
+				MultiState.HeldState == EHeldObjectState::None &&
+				!MultiState.bPlacementBlockedBySafety &&
+				MultiState.PlacementStatus.empty(),
+				"Committed placement with remaining photo must update inventory count, select next slot, and clear hold/block state");
 
 			PhotoGameplayState::ApplyPlacementCommitted(State, nullptr);
 			bPassed &= Check(State.InventoryCount == 0 &&
@@ -538,6 +578,7 @@ int main()
 				State.bPhotoUsed &&
 				!State.IsPhotoHeld() &&
 				State.HeldState == EHeldObjectState::None &&
+				!State.bPlacementBlockedBySafety &&
 				State.PlacementStatus.empty(),
 				"Committed placement of last photo must consume inventory slot, clear hold state, and clear PlacementStatus");
 		}
@@ -703,6 +744,65 @@ int main()
 			OwnedMeshes.Reset();
 			World->DestroyWorld();
 		}
+		PhysicsSystem.Shutdown();
+	}
+
+	// Slice 8: FStagedPlacementColliders reusable preview body pose updates (UpdatePlacement safety workflow)
+	{
+		FPhysicsSystem PhysicsSystem;
+		bPassed &= Check(PhysicsSystem.Init(), "FPhysicsSystem::Init must succeed for Slice 8 preview collider tests");
+		UWorld* World = UWorld::CreateWorld(EWorldType::EditorPreview, false, FName("PreviewSafetyColliderWorld"), &PhysicsSystem);
+		bPassed &= Check(World != nullptr && World->GetPhysicsScene() != nullptr,
+			"Headless UWorld::CreateWorld must initialize physics scene for Slice 8");
+		if (World && World->GetPhysicsScene())
+		{
+			World->SetPreviewPhysicsEnabled(true);
+			FPhysScene& PhysScene = *World->GetPhysicsScene();
+			TArray<TUniquePtr<UStaticMesh>> OwnedMeshes;
+			bPassed &= Check(SpawnBoxActor(*World, FVector(0.0f, 0.0f, -25.0f), FVector(500.0f, 500.0f, 25.0f), OwnedMeshes) != nullptr &&
+				SpawnBoxActor(*World, FVector(0.0f, 0.0f, 240.0f), FVector(500.0f, 500.0f, 25.0f), OwnedMeshes) != nullptr &&
+				SpawnBoxActor(*World, FVector(55.0f, 0.0f, 100.0f), FVector(10.0f, 200.0f, 120.0f), OwnedMeshes) != nullptr &&
+				SpawnBoxActor(*World, FVector(-55.0f, 0.0f, 100.0f), FVector(10.0f, 200.0f, 120.0f), OwnedMeshes) != nullptr &&
+				SpawnBoxActor(*World, FVector(0.0f, 55.0f, 100.0f), FVector(200.0f, 10.0f, 120.0f), OwnedMeshes) != nullptr &&
+				SpawnBoxActor(*World, FVector(0.0f, -55.0f, 100.0f), FVector(200.0f, 10.0f, 120.0f), OwnedMeshes) != nullptr,
+				"Slice 8 enclosed chamber must spawn");
+
+			PhotoPlacementSafety::FStagedPlacementColliders PreviewColliders;
+			const int32 BoxIdx = PreviewColliders.AddBoxCollider(
+				PhysScene,
+				FTransform(FQuat::Identity(), FVector(0.0f, 0.0f, 15.0f)),
+				FVector(40.0f, 40.0f, 15.0f),
+				FName("BlockAll"));
+			bPassed &= Check(BoxIdx != INDEX_NONE && PreviewColliders.GetBoundScene() == &PhysScene,
+				"FStagedPlacementColliders::AddBoxCollider must initialize detached kinematic body");
+
+			TArray<const FBodyInstance*> Incoming;
+			PreviewColliders.AppendBodyPtrs(Incoming);
+			PhotoPlacementSafety::FPlayerCapsuleParams Capsule;
+			Capsule.Center = FVector(0.0f, 0.0f, 100.8f);
+			Capsule.Radius = 35.0f;
+			Capsule.HalfHeight = 100.0f;
+
+			const PhotoPlacementSafety::FPlacementEscapeResult BlockedRes =
+				PhotoPlacementSafety::ResolvePlayerPlacementEscape(*World, Capsule, Incoming);
+			bPassed &= Check(BlockedRes.Status == PhotoPlacementSafety::EPlacementEscapeStatus::Blocked &&
+				!BlockedRes.IsAllowed(),
+				"Aiming preview collider overlapping player inside tight chamber must report Blocked");
+
+			// Move the exact same cached body away (simulating aiming away on next frame)
+			PreviewColliders.SetColliderTransform(
+				BoxIdx, FTransform(FQuat::Identity(), FVector(300.0f, 0.0f, 15.0f)));
+			const PhotoPlacementSafety::FPlacementEscapeResult ClearRes =
+				PhotoPlacementSafety::ResolvePlayerPlacementEscape(*World, Capsule, Incoming);
+			bPassed &= Check(ClearRes.Status == PhotoPlacementSafety::EPlacementEscapeStatus::Clear &&
+				ClearRes.IsAllowed(),
+				"Moving cached preview collider away via SetColliderTransform must restore Clear/Allowed");
+
+			PreviewColliders.Reset();
+			OwnedMeshes.Reset();
+			World->DestroyWorld();
+		}
+		delete World;
 		PhysicsSystem.Shutdown();
 	}
 

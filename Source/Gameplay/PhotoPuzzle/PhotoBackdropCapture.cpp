@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Actor/PortalActor.h"
+#include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Launch/LaunchEngineLoop.h"
 #include "Math/Frustum.h"
@@ -99,16 +100,6 @@ FSceneRenderOptions BuildCleanBackdropOptions(UWorld& World, const FSceneRenderO
 	Options.ShowFlags.VisualizeDepthOfField = false;
 	return Options;
 }
-bool IsPointInsideVolume(const FFrustumPlanes& Volume, const FVector& Point, float Tolerance)
-{
-	for (int32 i = 0; i < 6; ++i)
-	{
-		if (FVector::Dot(Volume.Planes[i].Normal, Point) + Volume.Planes[i].Distance < -Tolerance)
-			return false;
-	}
-	return true;
-}
-
 bool HasAnyShownPrimitive(const AActor& Actor)
 {
 	for (UActorComponent* Comp : Actor.GetComponents())
@@ -119,53 +110,17 @@ bool HasAnyShownPrimitive(const AActor& Actor)
 	}
 	return false;
 }
-
-bool DoesActorMeshIntersectVolume(const AActor& Actor, const FFrustumPlanes& Volume)
-{
-	for (UActorComponent* Comp : Actor.GetComponents())
-	{
-		const auto* Mesh = Cast<UStaticMeshComponent>(Comp);
-		if (!Mesh || Mesh->IsEditorIcon() || !Mesh->GetStaticMesh() || !Mesh->IsShown(true))
-			continue;
-		uint32 PlaneMask = FrustumAllPlanesMask;
-		if (ClassifyBoxInFrustum(Mesh->CalcLocalBounds().GetWorldAABB(Mesh->GetWorldMatrix()), Volume, PlaneMask) != EFrustumTest::Outside)
-			return true;
-	}
-	return false;
-}
 } // namespace
 
-FPortalBackdropClassification ClassifyPortalForCapture(const APortalActor& Portal, const FFrustumPlanes& Volume)
+bool ShouldHidePortalInBackdrop(const APortalActor& Portal, const FFrustumPlanes& Volume)
 {
 	const UWorld* World = Portal.GetWorld();
 	if (!Portal.GetRootComponent() || (World && World->IsPendingDestroy(&Portal)) || !PhotoProtection::CanCapture(&Portal))
-		return {};
+		return false;
 
-	const bool bPointInside = IsPointInsideVolume(Volume, Portal.GetActorLocation(), 40.0f);
-	const bool bMeshIntersects = DoesActorMeshIntersectVolume(Portal, Volume);
-	const bool bHideInBackdrop = (bPointInside || bMeshIntersects) && HasAnyShownPrimitive(Portal);
-	const bool bCloneActor = Portal.bPhotoCaptureTarget && bPointInside;
-	return {bHideInBackdrop, bCloneActor};
-}
-
-void CollectPortalForegroundActors(
-	const UWorld& World,
-	const FFrustumPlanes& Volume,
-	TArray<TWeakObjectPtr<AActor>>& OutForegroundActors)
-{
-	for (ULevel* Level : World.GetLevels())
-	{
-		if (!Level)
-			continue;
-		for (AActor* Actor : Level->GetActors())
-		{
-			if (auto* Portal = Cast<APortalActor>(Actor))
-			{
-				if (ClassifyPortalForCapture(*Portal, Volume).bHideInBackdrop)
-					OutForegroundActors.Add(Actor);
-			}
-		}
-	}
+	const bool bPointInside = PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Portal.GetActorLocation(), 40.0f);
+	const bool bMeshIntersects = PhotoCaptureCameraMath::VolumeMayIntersectActorMeshes(Volume, Portal, false);
+	return (bPointInside || bMeshIntersects) && HasAnyShownPrimitive(Portal);
 }
 
 TArray<AActor*> CollectForegroundActors(const UWorld* World, const TArray<TWeakObjectPtr<AActor>>& RawActors)

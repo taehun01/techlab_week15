@@ -8,9 +8,13 @@
 #include <span>
 
 class AActor;
+class FName;
+class FPhysScene;
+class UBodySetup;
 class UPrimitiveComponent;
 class UWorld;
 struct FBodyInstance;
+struct FTransform;
 
 namespace PhotoPlacementSafety
 {
@@ -51,6 +55,53 @@ namespace PhotoPlacementSafety
 
 		bool IsAllowed() const { return Status != EPlacementEscapeStatus::Blocked; }
 		bool RequiresMove() const { return Status == EPlacementEscapeStatus::PushedOut; }
+	};
+
+	class FStagedPlacementColliders
+	{
+	public:
+		FStagedPlacementColliders();
+		~FStagedPlacementColliders();
+
+		FStagedPlacementColliders(const FStagedPlacementColliders&) = delete;
+		FStagedPlacementColliders& operator=(const FStagedPlacementColliders&) = delete;
+		FStagedPlacementColliders(FStagedPlacementColliders&&) = delete;
+		FStagedPlacementColliders& operator=(FStagedPlacementColliders&&) = delete;
+
+		void Reset();
+		int32 AddBoxCollider(
+			FPhysScene& PhysScene,
+			const FTransform& Pose,
+			const FVector& HalfExtent,
+			const FName& CollisionProfile);
+		int32 AddMeshCollider(
+			FPhysScene& PhysScene,
+			const FTransform& Pose,
+			UBodySetup* Setup,
+			const FName& CollisionProfile,
+			const FBodyInstance* Settings = nullptr,
+			UBodySetup* FallbackSetup = nullptr);
+		int32 AddConvexHullsCollider(
+			FPhysScene& PhysScene,
+			const FTransform& Pose,
+			const TArray<TArray<FVector>>& Hulls,
+			const FName& CollisionProfile,
+			const FBodyInstance* Settings = nullptr);
+		void SetColliderTransform(int32 Index, const FTransform& Pose);
+		void AppendBodyPtrs(TArray<const FBodyInstance*>& OutBodies) const;
+		const FPhysScene* GetBoundScene() const { return BoundScene; }
+
+	private:
+		int32 InitBodyWithSetup(
+			FPhysScene& PhysScene,
+			const FTransform& Pose,
+			UBodySetup* Setup,
+			const FName& CollisionProfile,
+			const FBodyInstance* Settings);
+
+		const FPhysScene* BoundScene = nullptr;
+		TArray<TUniquePtr<UBodySetup>> OwnedSetups;
+		TArray<TUniquePtr<FBodyInstance>> Bodies;
 	};
 
 	bool DoesCapsuleOverlapWorld(

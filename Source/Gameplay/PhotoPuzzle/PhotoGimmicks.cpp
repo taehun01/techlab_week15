@@ -130,7 +130,7 @@ APhotoPowerPad::APhotoPowerPad()
 
 	PadBox = CreateDefaultSubobject<UBoxComponent>("PowerPadBox");
 	SetRootComponent(PadBox);
-	PadBox->BoxExtent = FVector(62.0f, 62.0f, 4.0f);
+	PadBox->BoxExtent = GetCollisionHalfExtent();
 	PadBox->SetMobility(EComponentMobility::Static);
 	PadBox->SetCollisionProfileName(FName("BlockAll"));
 
@@ -392,7 +392,7 @@ APhotoTVActor::APhotoTVActor()
 {
 	RootBox = CreateDefaultSubobject<UBoxComponent>("TVBox");
 	SetRootComponent(RootBox);
-	RootBox->BoxExtent = FVector(32.0f, 44.0f, 36.0f);
+	RootBox->BoxExtent = GetCollisionHalfExtent();
 	RootBox->SetMobility(EComponentMobility::Static);
 	RootBox->SetCollisionProfileName(FName("BlockAll"));
 

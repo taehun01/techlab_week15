@@ -33,6 +33,7 @@ namespace PhotoGameplayState
 			return false;
 
 		State.PlacementStatus.clear();
+		State.bPlacementBlockedBySafety = false;
 		State.bPlaceHolding = false;
 		State.PlaceHoldTime = 0.0f;
 		State.PhotoRollAngle = 0.0f;
@@ -72,6 +73,22 @@ namespace PhotoGameplayState
 	void ApplyPlacementBlocked(FPhotoStateSnapshot& State, const FString& Reason)
 	{
 		State.PlacementStatus = Reason;
+		State.bPlacementBlockedBySafety = true;
+	}
+
+	void ApplyUpdatePlacementSafety(FPhotoStateSnapshot& State, bool bAllowed, const FString& BlockedReason)
+	{
+		if (!bAllowed)
+		{
+			ApplyPlacementBlocked(State, BlockedReason.empty()
+				? FString("Placement blocked - no safe space for player")
+				: BlockedReason);
+		}
+		else if (State.bPlacementBlockedBySafety)
+		{
+			State.PlacementStatus.clear();
+			State.bPlacementBlockedBySafety = false;
+		}
 	}
 
 	void ApplyPlacementCommitted(FPhotoStateSnapshot& State, const FPhotoSlotSummary* NextActiveSlot)
@@ -92,5 +109,6 @@ namespace PhotoGameplayState
 		ApplySyncActiveSlot(State, NextActiveSlot);
 		ApplySetPhotoHeld(State, false);
 		State.PlacementStatus.clear();
+		State.bPlacementBlockedBySafety = false;
 	}
 }

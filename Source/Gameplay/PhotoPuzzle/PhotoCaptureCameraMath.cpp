@@ -1,6 +1,8 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/Actor.h"
 #include "Render/StaticMeshClipping.h"
 
 #include <algorithm>
@@ -132,6 +134,34 @@ namespace PhotoCaptureCameraMath
 		OutCorners[5] = FarCenter + Right * FarHalfW + Up * FarHalfH; // Far TR
 		OutCorners[6] = FarCenter + Right * FarHalfW - Up * FarHalfH; // Far BR
 		OutCorners[7] = FarCenter - Right * FarHalfW - Up * FarHalfH; // Far BL
+	}
+
+	bool IsPointInsideVolume(const FFrustumPlanes& Volume, const FVector& Point, float Tolerance)
+	{
+		for (int32 i = 0; i < 6; ++i)
+		{
+			if (FVector::Dot(Volume.Planes[i].Normal, Point) + Volume.Planes[i].Distance < -Tolerance)
+				return false;
+		}
+		return true;
+	}
+
+	bool VolumeMayIntersectActorMeshes(const FFrustumPlanes& Volume, const AActor& Actor, bool bIgnoreFarPlane)
+	{
+		const uint32 InitialPlaneMask = bIgnoreFarPlane ? (FrustumAllPlanesMask & ~(1u << 5)) : FrustumAllPlanesMask;
+		for (UActorComponent* Component : Actor.GetComponents())
+		{
+			const auto* Mesh = Cast<UStaticMeshComponent>(Component);
+			if (!Mesh || Mesh->IsEditorIcon() || !Mesh->GetStaticMesh() || !Mesh->IsShown(true))
+				continue;
+			uint32 PlaneMask = InitialPlaneMask;
+			if (ClassifyBoxInFrustum(Mesh->CalcLocalBounds().GetWorldAABB(Mesh->GetWorldMatrix()), Volume, PlaneMask) !=
+				EFrustumTest::Outside)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	EPhotoExtractStatus ExtractPieceNonDestructive(

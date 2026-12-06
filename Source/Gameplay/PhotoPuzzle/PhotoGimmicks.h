@@ -105,6 +105,8 @@ public:
 
 	bool IsPowered() const { return bIsPowered; }
 
+	static FVector GetCollisionHalfExtent() { return FVector(62.0f, 62.0f, 4.0f); }
+
 private:
 	void ApplyPowerState(bool bNewPowered);
 	void NotifyTargets(bool bNewPowered);
@@ -178,6 +180,8 @@ public:
 
 	void SetPowerSourceState(const FString& SourceName, bool bPowered);
 	bool IsPoweredOn() const { return !bRequiresPower || !ActivePowerSources.IsEmpty(); }
+
+	static FVector GetCollisionHalfExtent() { return FVector(32.0f, 44.0f, 36.0f); }
 
 private:
 	void RefreshVisual();

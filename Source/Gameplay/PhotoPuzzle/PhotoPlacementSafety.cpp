@@ -6,6 +6,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Physics/BodyInstance.h"
+#include "Physics/BodySetup.h"
+#include "Physics/PhysScene.h"
 #include "Physics/PhysicsFilter.h"
 #include "Physics/PhysicsMath.h"
 
@@ -107,28 +109,34 @@ bool DoesCapsuleOverlapBodiesImpl(
 	return false;
 }
 
+struct FPlacementSafetyContext
+{
+	const UWorld& World;
+	const PhotoPlacementSafety::FPlayerCapsuleParams& Capsule;
+	std::span<const FBodyInstance* const> IncomingBlockingBodies;
+	std::span<const FBodyInstance* const> WorldReplacementBodies;
+	std::span<const UPrimitiveComponent* const> IgnoredWorldComponents;
+	const PhotoPlacementSafety::FPlacementEscapeSettings& Settings;
+};
+
 bool CanReachPosition(
-	const UWorld& World,
+	const FPlacementSafetyContext& Ctx,
 	const FVector& Origin,
-	const FVector& Target,
-	const PhotoPlacementSafety::FPlayerCapsuleParams& Capsule,
-	std::span<const FBodyInstance* const> WorldReplacementBodies,
-	std::span<const UPrimitiveComponent* const> IgnoredWorldComponents,
-	const PhotoPlacementSafety::FPlacementEscapeSettings& Settings)
+	const FVector& Target)
 {
 	const FVector Delta = Target - Origin;
 	const float Length = Delta.Size();
 	if (Length <= KINDA_SMALL_NUMBER)
 		return true;
 
-	const float Inset = std::max(Settings.WorldQueryInset, 0.1f);
-	const float SweepRadius = std::max(1.0f, Capsule.Radius - Inset);
-	const float SweepHalfHeight = std::max(SweepRadius, Capsule.HalfHeight - Inset);
+	const float Inset = std::max(Ctx.Settings.WorldQueryInset, 0.1f);
+	const float SweepRadius = std::max(1.0f, Ctx.Capsule.Radius - Inset);
+	const float SweepHalfHeight = std::max(SweepRadius, Ctx.Capsule.HalfHeight - Inset);
 
 	FHitResult Hit(1.0f);
 	const FCollisionQueryParams Params = BuildWorldQueryParams(
-		Capsule.IgnoreActor, IgnoredWorldComponents, false);
-	if (World.SweepSingleByChannel(
+		Ctx.Capsule.IgnoreActor, Ctx.IgnoredWorldComponents, false);
+	if (Ctx.World.SweepSingleByChannel(
 			Hit,
 			Origin,
 			Target,
@@ -140,13 +148,13 @@ bool CanReachPosition(
 		return false;
 	}
 
-	if (!WorldReplacementBodies.empty())
+	if (!Ctx.WorldReplacementBodies.empty())
 	{
 		const physx::PxCapsuleGeometry CapsuleGeom = MakePxCapsule(SweepRadius, SweepHalfHeight);
 		const physx::PxTransform OriginPose = MakePxCapsulePose(Origin);
 		const physx::PxVec3 UnitDir = PhysicsMath::ToPx(Delta / Length);
 		bool bBlockedByReplacement = false;
-		for (const FBodyInstance* Body : WorldReplacementBodies)
+		for (const FBodyInstance* Body : Ctx.WorldReplacementBodies)
 		{
 			ForEachBlockingShape(Body, [&](const physx::PxShape& Shape, const physx::PxTransform& ShapeWorldPose)
 			{
@@ -178,70 +186,59 @@ bool CanReachPosition(
 }
 
 bool IsCapsuleSafeAt(
-	const UWorld& World,
-	const FVector& Candidate,
-	const PhotoPlacementSafety::FPlayerCapsuleParams& Capsule,
-	std::span<const FBodyInstance* const> IncomingBlockingBodies,
-	std::span<const FBodyInstance* const> WorldReplacementBodies,
-	std::span<const UPrimitiveComponent* const> IgnoredWorldComponents,
-	const PhotoPlacementSafety::FPlacementEscapeSettings& Settings)
+	const FPlacementSafetyContext& Ctx,
+	const FVector& Candidate)
 {
-	if (DoesCapsuleOverlapBodiesImpl(Candidate, Capsule.Radius, Capsule.HalfHeight, IncomingBlockingBodies))
+	if (DoesCapsuleOverlapBodiesImpl(Candidate, Ctx.Capsule.Radius, Ctx.Capsule.HalfHeight, Ctx.IncomingBlockingBodies))
 		return false;
 
-	const float Inset = std::clamp(Settings.WorldQueryInset, 0.0f, Capsule.Radius * 0.1f);
-	const float WorldRadius = std::max(1.0f, Capsule.Radius - Inset);
-	const float WorldHalfHeight = std::max(WorldRadius, Capsule.HalfHeight - Inset);
+	const float Inset = std::clamp(Ctx.Settings.WorldQueryInset, 0.0f, Ctx.Capsule.Radius * 0.1f);
+	const float WorldRadius = std::max(1.0f, Ctx.Capsule.Radius - Inset);
+	const float WorldHalfHeight = std::max(WorldRadius, Ctx.Capsule.HalfHeight - Inset);
 
-	if (DoesCapsuleOverlapBodiesImpl(Candidate, WorldRadius, WorldHalfHeight, WorldReplacementBodies))
+	if (DoesCapsuleOverlapBodiesImpl(Candidate, WorldRadius, WorldHalfHeight, Ctx.WorldReplacementBodies))
 		return false;
 
 	return !PhotoPlacementSafety::DoesCapsuleOverlapWorld(
-		World, Candidate, WorldRadius, WorldHalfHeight, Capsule.IgnoreActor, IgnoredWorldComponents);
+		Ctx.World, Candidate, WorldRadius, WorldHalfHeight, Ctx.Capsule.IgnoreActor, Ctx.IgnoredWorldComponents);
+}
+
+bool TryAcceptSafeCandidate(
+	const FPlacementSafetyContext& Ctx,
+	const FVector& Direction,
+	float Distance,
+	FVector& OutSafeLocation,
+	float& OutDisplacement)
+{
+	const FVector Candidate = Ctx.Capsule.Center + Direction * Distance;
+	if (!CanReachPosition(Ctx, Ctx.Capsule.Center, Candidate) || !IsCapsuleSafeAt(Ctx, Candidate))
+		return false;
+	OutSafeLocation = Candidate;
+	OutDisplacement = Distance;
+	return true;
 }
 
 bool TryFindMinimumSafeAlongDirection(
-	const UWorld& World,
+	const FPlacementSafetyContext& Ctx,
 	const FVector& Direction,
 	float MaxDistance,
-	const PhotoPlacementSafety::FPlayerCapsuleParams& Capsule,
-	std::span<const FBodyInstance* const> IncomingBlockingBodies,
-	std::span<const FBodyInstance* const> WorldReplacementBodies,
-	std::span<const UPrimitiveComponent* const> IgnoredWorldComponents,
-	const PhotoPlacementSafety::FPlacementEscapeSettings& Settings,
 	FVector& OutSafeLocation,
 	float& OutDisplacement)
 {
 	if (MaxDistance <= KINDA_SMALL_NUMBER)
 		return false;
 
-	const float Step = std::max(1.0f, Settings.ScanStep);
+	const float Step = std::max(1.0f, Ctx.Settings.ScanStep);
 	float PrevDist = 0.0f;
 	float FirstSafeDist = -1.0f;
 
 	for (float Dist = Step; Dist <= MaxDistance + 1e-3f; Dist += Step)
 	{
 		const float ClampedDist = std::min(Dist, MaxDistance);
-		const FVector Candidate = Capsule.Center + Direction * ClampedDist;
-		if (!CanReachPosition(
-				World,
-				Capsule.Center,
-				Candidate,
-				Capsule,
-				WorldReplacementBodies,
-				IgnoredWorldComponents,
-				Settings))
-		{
+		const FVector Candidate = Ctx.Capsule.Center + Direction * ClampedDist;
+		if (!CanReachPosition(Ctx, Ctx.Capsule.Center, Candidate))
 			break;
-		}
-		if (IsCapsuleSafeAt(
-				World,
-				Candidate,
-				Capsule,
-				IncomingBlockingBodies,
-				WorldReplacementBodies,
-				IgnoredWorldComponents,
-				Settings))
+		if (IsCapsuleSafeAt(Ctx, Candidate))
 		{
 			FirstSafeDist = ClampedDist;
 			break;
@@ -256,81 +253,158 @@ bool TryFindMinimumSafeAlongDirection(
 
 	float Lo = PrevDist;
 	float Hi = FirstSafeDist;
-	const int32 Steps = std::max(1, Settings.BinarySearchSteps);
+	const int32 Steps = std::max(1, Ctx.Settings.BinarySearchSteps);
 	for (int32 Iter = 0; Iter < Steps; ++Iter)
 	{
 		const float Mid = 0.5f * (Lo + Hi);
-		const FVector MidPos = Capsule.Center + Direction * Mid;
-		if (IsCapsuleSafeAt(
-				World,
-				MidPos,
-				Capsule,
-				IncomingBlockingBodies,
-				WorldReplacementBodies,
-				IgnoredWorldComponents,
-				Settings))
-		{
+		const FVector MidPos = Ctx.Capsule.Center + Direction * Mid;
+		if (IsCapsuleSafeAt(Ctx, MidPos))
 			Hi = Mid;
-		}
 		else
-		{
 			Lo = Mid;
-		}
 	}
 
-	const float DesiredClearDist = std::min(MaxDistance, Hi + std::max(0.0f, Settings.SafeClearance));
-	const FVector ClearPos = Capsule.Center + Direction * DesiredClearDist;
-	if (CanReachPosition(
-			World,
-			Capsule.Center,
-			ClearPos,
-			Capsule,
-			WorldReplacementBodies,
-			IgnoredWorldComponents,
-			Settings) &&
-		IsCapsuleSafeAt(
-			World,
-			ClearPos,
-			Capsule,
-			IncomingBlockingBodies,
-			WorldReplacementBodies,
-			IgnoredWorldComponents,
-			Settings))
-	{
-		OutSafeLocation = ClearPos;
-		OutDisplacement = DesiredClearDist;
-		return true;
-	}
-
-	const FVector MinPos = Capsule.Center + Direction * Hi;
-	if (CanReachPosition(
-			World,
-			Capsule.Center,
-			MinPos,
-			Capsule,
-			WorldReplacementBodies,
-			IgnoredWorldComponents,
-			Settings) &&
-		IsCapsuleSafeAt(
-			World,
-			MinPos,
-			Capsule,
-			IncomingBlockingBodies,
-			WorldReplacementBodies,
-			IgnoredWorldComponents,
-			Settings))
-	{
-		OutSafeLocation = MinPos;
-		OutDisplacement = Hi;
-		return true;
-	}
-
-	return false;
+	const float DesiredClearDist = std::min(MaxDistance, Hi + std::max(0.0f, Ctx.Settings.SafeClearance));
+	return TryAcceptSafeCandidate(Ctx, Direction, DesiredClearDist, OutSafeLocation, OutDisplacement) ||
+		TryAcceptSafeCandidate(Ctx, Direction, Hi, OutSafeLocation, OutDisplacement);
 }
 }
 
 namespace PhotoPlacementSafety
 {
+FStagedPlacementColliders::FStagedPlacementColliders() = default;
+
+FStagedPlacementColliders::~FStagedPlacementColliders()
+{
+	Reset();
+}
+
+void FStagedPlacementColliders::Reset()
+{
+	for (TUniquePtr<FBodyInstance>& Body : Bodies)
+	{
+		if (Body)
+			Body->TermBody();
+	}
+	Bodies.Reset();
+	OwnedSetups.Reset();
+	BoundScene = nullptr;
+}
+
+int32 FStagedPlacementColliders::InitBodyWithSetup(
+	FPhysScene& PhysScene,
+	const FTransform& Pose,
+	UBodySetup* Setup,
+	const FName& CollisionProfile,
+	const FBodyInstance* Settings)
+{
+	if (!Setup || !Setup->HasCollisionGeometry())
+		return INDEX_NONE;
+
+	auto Body = MakeUnique<FBodyInstance>();
+	if (Settings)
+		Body->CopyBodyInstancePropertiesFrom(*Settings);
+	else
+		Body->SetCollisionProfileName(CollisionProfile);
+	Body->bSimulatePhysics = false;
+
+	if (Body->CollisionEnabled == ECollisionEnabled::NoCollision)
+		return INDEX_NONE;
+	if (!Body->InitBody(Setup, Pose, nullptr, PhysScene, false))
+		return INDEX_NONE;
+
+	if (Bodies.IsEmpty())
+		BoundScene = &PhysScene;
+	const int32 Index = Bodies.Num();
+	Bodies.Add(std::move(Body));
+	return Index;
+}
+
+int32 FStagedPlacementColliders::AddBoxCollider(
+	FPhysScene& PhysScene,
+	const FTransform& Pose,
+	const FVector& HalfExtent,
+	const FName& CollisionProfile)
+{
+	TUniquePtr<UBodySetup> Setup(NewObject<UBodySetup>());
+	if (!Setup)
+		return INDEX_NONE;
+
+	FKBoxElem Box;
+	Box.X = std::max(HalfExtent.X * 2.0f, 0.01f);
+	Box.Y = std::max(HalfExtent.Y * 2.0f, 0.01f);
+	Box.Z = std::max(HalfExtent.Z * 2.0f, 0.01f);
+	Setup->AggGeom.BoxElems.Add(Box);
+
+	const int32 Index = InitBodyWithSetup(PhysScene, Pose, Setup.get(), CollisionProfile, nullptr);
+	if (Index != INDEX_NONE)
+		OwnedSetups.Add(std::move(Setup));
+	return Index;
+}
+
+int32 FStagedPlacementColliders::AddMeshCollider(
+	FPhysScene& PhysScene,
+	const FTransform& Pose,
+	UBodySetup* Setup,
+	const FName& CollisionProfile,
+	const FBodyInstance* Settings,
+	UBodySetup* FallbackSetup)
+{
+	const int32 Index = InitBodyWithSetup(PhysScene, Pose, Setup, CollisionProfile, Settings);
+	if (Index != INDEX_NONE)
+		return Index;
+	if (FallbackSetup && FallbackSetup != Setup)
+		return InitBodyWithSetup(PhysScene, Pose, FallbackSetup, CollisionProfile, Settings);
+	return INDEX_NONE;
+}
+
+int32 FStagedPlacementColliders::AddConvexHullsCollider(
+	FPhysScene& PhysScene,
+	const FTransform& Pose,
+	const TArray<TArray<FVector>>& Hulls,
+	const FName& CollisionProfile,
+	const FBodyInstance* Settings)
+{
+	if (Hulls.IsEmpty())
+		return INDEX_NONE;
+
+	TUniquePtr<UBodySetup> Setup(NewObject<UBodySetup>());
+	if (!Setup)
+		return INDEX_NONE;
+
+	for (const TArray<FVector>& Hull : Hulls)
+	{
+		if (Hull.Num() < 4)
+			continue;
+		FKConvexElem Elem;
+		Elem.VertexData = Hull;
+		Setup->AggGeom.ConvexElems.Add(std::move(Elem));
+	}
+	if (Setup->AggGeom.ConvexElems.IsEmpty())
+		return INDEX_NONE;
+
+	const int32 Index = InitBodyWithSetup(PhysScene, Pose, Setup.get(), CollisionProfile, Settings);
+	if (Index != INDEX_NONE)
+		OwnedSetups.Add(std::move(Setup));
+	return Index;
+}
+
+void FStagedPlacementColliders::SetColliderTransform(int32 Index, const FTransform& Pose)
+{
+	if (Bodies.IsValidIndex(Index) && Bodies[Index])
+		Bodies[Index]->SetBodyTransform(Pose, true);
+}
+
+void FStagedPlacementColliders::AppendBodyPtrs(TArray<const FBodyInstance*>& OutBodies) const
+{
+	OutBodies.Reserve(OutBodies.Num() + Bodies.Num());
+	for (const TUniquePtr<FBodyInstance>& Body : Bodies)
+	{
+		if (Body)
+			OutBodies.Add(Body.get());
+	}
+}
+
 bool DoesCapsuleOverlapWorld(
 	const UWorld& World,
 	const FVector& Center,
@@ -431,6 +505,9 @@ FPlacementEscapeResult ResolvePlayerPlacementEscape(
 		AddHorizDirection(FVector(std::cos(Angle), std::sin(Angle), 0.0f));
 	}
 
+	const FPlacementSafetyContext Ctx{
+		World, Capsule, IncomingBlockingBodies, WorldReplacementBodies, IgnoredWorldComponents, Settings};
+
 	const float UpwardSearchLimit = std::min(
 		Settings.MaxUpwardDistance,
 		std::max(Settings.ScanStep, MaxOverlapTopZ - (Capsule.Center.Z - Capsule.HalfHeight) + Settings.SafeClearance + Settings.ScanStep));
@@ -438,14 +515,9 @@ FPlacementEscapeResult ResolvePlayerPlacementEscape(
 	FVector BestUpLocation = Capsule.Center;
 	float BestUpDistance = std::numeric_limits<float>::max();
 	const bool bHasUp = TryFindMinimumSafeAlongDirection(
-		World,
+		Ctx,
 		FVector(0.0f, 0.0f, 1.0f),
 		UpwardSearchLimit,
-		Capsule,
-		IncomingBlockingBodies,
-		WorldReplacementBodies,
-		IgnoredWorldComponents,
-		Settings,
 		BestUpLocation,
 		BestUpDistance);
 
@@ -459,17 +531,7 @@ FPlacementEscapeResult ResolvePlayerPlacementEscape(
 			: Settings.MaxHorizontalDistance;
 		FVector CandidateLoc;
 		float CandidateDist = 0.0f;
-		if (TryFindMinimumSafeAlongDirection(
-				World,
-				Dir,
-				Limit,
-				Capsule,
-				IncomingBlockingBodies,
-				WorldReplacementBodies,
-				IgnoredWorldComponents,
-				Settings,
-				CandidateLoc,
-				CandidateDist) &&
+		if (TryFindMinimumSafeAlongDirection(Ctx, Dir, Limit, CandidateLoc, CandidateDist) &&
 			CandidateDist < BestHorizDistance)
 		{
 			bHasHoriz = true;

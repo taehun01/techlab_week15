@@ -1963,29 +1963,29 @@ int main()
 					delete EdgeMesh;
 				}
 
-				// 12a. Portal classification & foreground collection without violating ADR 0006
-				const auto DefaultClass = PhotoBackdropCapture::ClassifyPortalForCapture(*PortalDefault, CaptureVol);
-				bPassed &= Check(DefaultClass.bHideInBackdrop && !DefaultClass.bCloneActor,
-					"APortalActor inside capture volume with bPhotoCaptureTarget=false must hide in backdrop without cloning (ADR 0006)");
-
-				const auto CapturableClass = PhotoBackdropCapture::ClassifyPortalForCapture(*PortalCapturable, CaptureVol);
-				bPassed &= Check(CapturableClass.bHideInBackdrop && CapturableClass.bCloneActor,
-					"APortalActor inside capture volume with bPhotoCaptureTarget=true must both hide in backdrop and clone");
-
-				const auto OutsideClass = PhotoBackdropCapture::ClassifyPortalForCapture(*PortalOutside, CaptureVol);
-				bPassed &= Check(!OutsideClass.bHideInBackdrop && !OutsideClass.bCloneActor,
-					"APortalActor outside capture volume must neither hide in backdrop nor clone");
-
-				const auto ProtectedClass = PhotoBackdropCapture::ClassifyPortalForCapture(*PortalProtected, CaptureVol);
-				bPassed &= Check(!ProtectedClass.bHideInBackdrop && !ProtectedClass.bCloneActor,
-					"Protected APortalActor must neither hide in backdrop nor clone");
-
-				const auto EdgeClass = PhotoBackdropCapture::ClassifyPortalForCapture(*PortalEdgeMesh, CaptureVol);
-				bPassed &= Check(EdgeClass.bHideInBackdrop && !EdgeClass.bCloneActor,
-					"Cut APortalActor whose CutFrame mesh intersects volume must hide in backdrop without cloning");
+				// 12a. Portal backdrop hiding classification & shared frustum helpers without cloning policy (ADR 0006)
+				bPassed &= Check(PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalDefault, CaptureVol),
+					"APortalActor inside capture volume with bPhotoCaptureTarget=false must hide in backdrop (ADR 0006)");
+				bPassed &= Check(PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalCapturable, CaptureVol),
+					"APortalActor inside capture volume with bPhotoCaptureTarget=true must hide in backdrop");
+				bPassed &= Check(!PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalOutside, CaptureVol),
+					"APortalActor outside capture volume must not hide in backdrop");
+				bPassed &= Check(!PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalProtected, CaptureVol),
+					"Protected APortalActor must not hide in backdrop");
+				bPassed &= Check(PhotoBackdropCapture::ShouldHidePortalInBackdrop(*PortalEdgeMesh, CaptureVol),
+					"Cut APortalActor whose CutFrame mesh intersects volume must hide in backdrop");
+				bPassed &= Check(PhotoCaptureCameraMath::VolumeMayIntersectActorMeshes(CaptureVol, *PortalEdgeMesh, false) &&
+					!PhotoCaptureCameraMath::IsPointInsideVolume(CaptureVol, PortalEdgeMesh->GetActorLocation(), 40.0f) &&
+					PhotoCaptureCameraMath::IsPointInsideVolume(CaptureVol, PortalDefault->GetActorLocation(), 40.0f),
+					"Shared PhotoCaptureCameraMath volume helpers must distinguish center-inside vs edge-mesh-intersecting portals");
 
 				TArray<TWeakObjectPtr<AActor>> PortalForeground;
-				PhotoBackdropCapture::CollectPortalForegroundActors(*World, CaptureVol, PortalForeground);
+				APortalActor* CandidatePortals[] = {PortalDefault, PortalCapturable, PortalOutside, PortalProtected, PortalEdgeMesh};
+				for (APortalActor* Portal : CandidatePortals)
+				{
+					if (PhotoBackdropCapture::ShouldHidePortalInBackdrop(*Portal, CaptureVol))
+						PortalForeground.Add(Portal);
+				}
 				const TArray<AActor*> ResolvedPortals = PhotoBackdropCapture::CollectForegroundActors(World, PortalForeground);
 				bPassed &= Check(ResolvedPortals.Num() == 3 &&
 					ResolvedPortals.Find(PortalDefault) != INDEX_NONE &&
@@ -1993,7 +1993,7 @@ int main()
 					ResolvedPortals.Find(PortalEdgeMesh) != INDEX_NONE &&
 					ResolvedPortals.Find(PortalOutside) == INDEX_NONE &&
 					ResolvedPortals.Find(PortalProtected) == INDEX_NONE,
-					"CollectPortalForegroundActors must gather only unprotected in-volume portals for backdrop hiding");
+					"ShouldHidePortalInBackdrop + CollectForegroundActors must gather only unprotected in-volume portals for backdrop hiding");
 
 				// 12b. FScopedHideForegroundActors / ResolveBackdropWithHiddenForeground hides portal primitives and restores exact visibility & operational state
 				struct FPrimitiveSnapshot
