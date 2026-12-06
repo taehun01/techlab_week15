@@ -521,25 +521,22 @@ bool APortalActor::BeginTeleport(APlayerController& Controller, const FMinimalVi
 // 창 앞까지 접근하고 원형 화면이 뷰포트를 덮은 다음 가상 카메라의 시점으로 건너간다.
 bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime)
 {
+	constexpr float TotalDuration = ApproachDuration + ExpansionDuration;
+	const bool bCrossing = TransitionElapsed >= TotalDuration;
+	const bool bCrossMap = !NextMapPath.empty();
+	if (bCrossing && bCrossMap)
+	{
+		// 다음 틱에도 출발 씬이 남아 있으면 전환을 종료하고 조작을 돌려준다.
+		GArrivedByPortalActor = false;
+		return false;
+	}
+
 	APawn* Pawn = Controller.GetPawn();
 	USceneComponent* Root = Pawn ? Pawn->GetRootComponent() : nullptr;
 	const UCameraComponent* Exit = FindDestinationCamera();
 	if (!IsOperational() || !Root || !Exit || !Exit->IsRegistered() || !IsVisualShown(true) || GetWorld()->IsPendingDestroy(this))
 		return false;
 
-	constexpr float TotalDuration = ApproachDuration + ExpansionDuration;
-	const bool bCrossing = TransitionElapsed >= TotalDuration;
-	if (bCrossing && !NextMapPath.empty())
-	{
-		StopPawnMovement(*Pawn);
-		if (GEngine)
-		{
-			GArrivedByPortalActor = true;
-			KRS_LOG(Info, "[Portal] Expanding window complete -> traveling to {}", NextMapPath);
-			GEngine->SetClientTravel(GetWorld(), FURL(NextMapPath));
-		}
-		return false;
-	}
 	// 프레임 간격이 길어도 창 크기의 시작 프레임과 화면을 덮은 마지막 프레임을 그린다.
 	const float PhaseEnd = TransitionElapsed < ApproachDuration ? ApproachDuration : TotalDuration;
 	const float PreviousElapsed = TransitionElapsed;
@@ -558,6 +555,14 @@ bool APortalActor::UpdateTeleport(APlayerController& Controller, float DeltaTime
 	Controller.ControlRotation = ViewPose.Rotation.ToFRotator();
 	if (PreviousElapsed <= ApproachDuration && TransitionElapsed > ApproachDuration)
 		Controller.OnPortalExpansionStarted();
+
+	// 화면을 덮는 프레임에 씬 교체를 예약하고 렌더링까지 포탈을 활성 상태로 유지한다.
+	if (bCrossMap && TransitionElapsed >= TotalDuration && GEngine)
+	{
+		GArrivedByPortalActor = true;
+		KRS_LOG(Info, "[Portal] Expanding window complete -> traveling to {}", NextMapPath);
+		GEngine->SetClientTravel(GetWorld(), FURL(NextMapPath));
+	}
 	return !bCrossing;
 }
 
