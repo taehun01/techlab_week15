@@ -358,7 +358,7 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
+                    "RenderStyle": "Default",
                     "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
@@ -377,7 +377,7 @@
                       "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -435,7 +435,7 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
+                    "RenderStyle": "Default",
                     "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
@@ -454,7 +454,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -512,7 +512,7 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
+                    "RenderStyle": "Default",
                     "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
@@ -531,7 +531,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -589,7 +589,7 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
+                    "RenderStyle": "Default",
                     "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
@@ -608,7 +608,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -1358,8 +1358,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.95,
@@ -1434,8 +1434,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.95,
@@ -1510,8 +1510,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.95,
@@ -1586,8 +1586,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.26,
@@ -1662,8 +1662,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.26,
@@ -1738,8 +1738,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.26,
@@ -1821,7 +1821,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 1,
@@ -30935,7 +30935,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.52,
@@ -31012,7 +31012,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.82,
@@ -31089,7 +31089,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -31166,7 +31166,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.4,
@@ -31243,7 +31243,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -31320,7 +31320,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.9,
@@ -31397,7 +31397,7 @@
                   "Instance": {
                     "Properties": {},
                     "RenderStyle": "Default",
-                    "bDrawOutline": true,
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.99,
@@ -31522,8 +31522,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.52,
@@ -31541,7 +31541,7 @@
                       "PhotoPuzzle/StageHub/JadeMosaic.png",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -31599,8 +31599,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.82,
@@ -31618,7 +31618,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -31676,8 +31676,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -31695,7 +31695,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -31753,8 +31753,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.4,
@@ -31772,7 +31772,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -31830,8 +31830,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -31849,7 +31849,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -31907,8 +31907,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.9,
@@ -31926,7 +31926,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -31984,8 +31984,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.99,
@@ -32003,7 +32003,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32110,8 +32110,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.52,
@@ -32129,7 +32129,7 @@
                       "PhotoPuzzle/StageHub/JadeMosaic.png",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32187,8 +32187,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.82,
@@ -32206,7 +32206,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32264,8 +32264,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -32283,7 +32283,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32341,8 +32341,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.4,
@@ -32360,7 +32360,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32418,8 +32418,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -32437,7 +32437,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32495,8 +32495,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.9,
@@ -32514,7 +32514,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32572,8 +32572,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Sketch",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.99,
@@ -32591,7 +32591,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32698,8 +32698,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.52,
@@ -32717,7 +32717,7 @@
                       "PhotoPuzzle/StageHub/JadeMosaic.png",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32775,8 +32775,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.82,
@@ -32794,7 +32794,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32852,8 +32852,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -32871,7 +32871,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -32929,8 +32929,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.4,
@@ -32948,7 +32948,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -33006,8 +33006,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.22,
@@ -33025,7 +33025,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -33083,8 +33083,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.9,
@@ -33102,7 +33102,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]
@@ -33160,8 +33160,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.99,
@@ -33179,7 +33179,7 @@
                       "WhiteTexture",
                       "FlatNormalTexture"
                     ],
-                    "DrawOutline": true
+                    "DrawOutline": false
                   }
                 }
               ]

@@ -1064,8 +1064,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.92,
@@ -1140,8 +1140,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.88,
@@ -1216,8 +1216,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.26,
@@ -1292,8 +1292,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.26,
@@ -1368,8 +1368,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "Painterly",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.92,
@@ -1444,8 +1444,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.18,
@@ -1520,8 +1520,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -1596,8 +1596,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.94,
@@ -1672,8 +1672,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.86,
@@ -1748,8 +1748,8 @@
                   "Base": "DefaultMaterial",
                   "Instance": {
                     "Properties": {},
-                    "RenderStyle": "PixelArt",
-                    "bDrawOutline": true,
+                    "RenderStyle": "Default",
+                    "bDrawOutline": false,
                     "ShadingModel": "DefaultLit",
                     "BaseColor": {
                       "X": 0.94,
