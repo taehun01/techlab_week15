@@ -88,7 +88,7 @@ enum EKeyHint : int32
 	KeyHint_PlacePhoto,
 	KeyHint_RotatePhoto,
 	KeyHint_Rewind,
-	KeyHint_TakePhoto,
+	KeyHint_RaiseCamera,
 	KeyHint_Count
 };
 
@@ -110,7 +110,7 @@ void GetKeyHintContent(int32 Hint, TArray<FKeyHintCap>& OutCaps, FString& OutTex
 	case KeyHint_PlacePhoto: Mouse(EKeyHintIcon::MouseLeft); OutText = "길게 눌러 사진 놓기"; break;
 	case KeyHint_RotatePhoto: Mouse(EKeyHintIcon::MouseWheel); OutText = "사진 돌리기"; break;
 	case KeyHint_Rewind: Key("R"); OutText = "길게 눌러 되감기"; break;
-	case KeyHint_TakePhoto: Key("F"); OutText = "사진 찍기"; break;
+	case KeyHint_RaiseCamera: Key("F"); OutText = "카메라 들기"; break;
 	default: OutText.clear(); break;
 	}
 }
@@ -1552,11 +1552,25 @@ namespace
 	constexpr float ShutterHoldDuration = 0.08f;
 	constexpr float ShutterOpenDuration = 0.24f;
 	constexpr float ShutterTotalDuration = ShutterCloseDuration + ShutterHoldDuration + ShutterOpenDuration;
+
+	// 뷰파인더에 표시할 사진 필터 이름을 반환한다.
+	const char* GetPhotoFilterLabel(EMaterialRenderStyle Style)
+	{
+		switch (Style)
+		{
+		case EMaterialRenderStyle::Grayscale: return "흑백";
+		case EMaterialRenderStyle::Painterly: return "수채화";
+		case EMaterialRenderStyle::Sketch: return "스케치";
+		case EMaterialRenderStyle::PixelArt: return "픽셀아트";
+		default: return "기본";
+		}
+	}
 }
 
 UPhotoPuzzleFrame::UPhotoPuzzleFrame()
 	: FilmAspect(FPhotoCameraState::FilmAspect)
 {
+	Font = UAssetManager::GetAssetByPath<UFont>("Engine/Fonts/Pretendard.json");
 }
 
 void UPhotoPuzzleFrame::TriggerShutter()
@@ -1841,11 +1855,34 @@ void UPhotoPuzzleFrame::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 			}
 		}
 
-		const FLinearColor Color(1.0f, 1.0f, 1.0f, 0.65f * ParentOpacity);
-		DrawList.AddLine(FVector2(Left, Top), FVector2(Right, Top), 2.0f, Color);
-		DrawList.AddLine(FVector2(Right, Top), FVector2(Right, Bottom), 2.0f, Color);
-		DrawList.AddLine(FVector2(Right, Bottom), FVector2(Left, Bottom), 2.0f, Color);
-		DrawList.AddLine(FVector2(Left, Bottom), FVector2(Left, Top), 2.0f, Color);
+		const float FrameWidth = static_cast<float>(Frame.Width);
+		const float FrameHeight = static_cast<float>(Frame.Height);
+		const float Scale = std::min(CachedScale, FrameWidth / 360.0f);
+		const float Arm = std::min(28.0f * Scale, FrameHeight * 0.25f);
+		const FLinearColor Color(1.0f, 1.0f, 1.0f, 0.9f * ParentOpacity);
+		const FLinearColor Shadow(0.0f, 0.0f, 0.0f, 0.65f * ParentOpacity);
+		const FVector2 Corners[] = {{Left, Top}, {Right, Top}, {Right, Bottom}, {Left, Bottom}};
+		for (const FVector2& Corner : Corners)
+		{
+			const FVector2 HorizontalEnd(Corner.X + (Corner.X == Left ? Arm : -Arm), Corner.Y);
+			const FVector2 VerticalEnd(Corner.X, Corner.Y + (Corner.Y == Top ? Arm : -Arm));
+			DrawList.AddLine(Corner, HorizontalEnd, 5.0f * Scale, Shadow);
+			DrawList.AddLine(Corner, VerticalEnd, 5.0f * Scale, Shadow);
+			DrawList.AddLine(Corner, HorizontalEnd, 2.5f * Scale, Color);
+			DrawList.AddLine(Corner, VerticalEnd, 2.5f * Scale, Color);
+		}
+
+		if (Font && Scale > 0.0f)
+		{
+			const FString FilmLabel = RemainingFilm < 0 ? "무제한" : std::to_string(RemainingFilm) + "장";
+			const char* AspectLabel = FilmAspect == FPhotoCameraState::HalfFrameAspect ? "3:4" : "3:2";
+			const FString Readout = FString(AspectLabel) + "  |  필름 " + FilmLabel + "  |  필터 " + GetPhotoFilterLabel(FilterStyle);
+			const float FontSize = 22.0f * Scale;
+			const float LabelWidth = FUIDrawList::MeasureText(Readout, *Font, FontSize).X + 24.0f * Scale;
+			const FUIRect LabelRect{Left + (FrameWidth - LabelWidth) * 0.5f, Top + 12.0f * Scale, LabelWidth, 36.0f * Scale};
+			DrawList.AddRect(LabelRect, Shadow);
+			DrawList.AddText(LabelRect, Readout, *Font, FontSize, Color, 1);
+		}
 	}
 
 	if (bShowCrosshair)
@@ -2155,12 +2192,9 @@ void APhotoPuzzlePlayerController::EndPlay()
 	RewindFadeStrength = 0.0f;
 	RewindBandPhase = 0.0f;
 	LastRewindVisualTime = -1.0;
-	if (PhotoModifier.IsValid())
-		PhotoModifier->CancelCapture();
+	CancelPendingPhotoCapture();
 	if (HeldPhotoPictureMaterial)
 		HeldPhotoPictureMaterial->SetBaseColorTexture(nullptr);
-	PendingCapture.reset();
-	bCapturePending = false;
 	ClearPreviews();
 	if (PhotoHUD)
 		PhotoHUD->Destroy();
@@ -2578,7 +2612,7 @@ void APhotoPuzzlePlayerController::TickKeyHints(float DeltaTime)
 		case KeyHint_PlacePhoto: return bHeld && IsPhotoAiming();
 		case KeyHint_RotatePhoto: return bHeld && IsPhotoAiming() && IsKeyHintLearned(KeyHint_PlacePhoto);
 		case KeyHint_Rewind: return bFree && IsKeyHintLearned(KeyHint_PlacePhoto) && KeyHintElapsed > 1.5f;
-		case KeyHint_TakePhoto: return bFree && bInstantCameraUnlocked;
+		case KeyHint_RaiseCamera: return bFree && bInstantCameraUnlocked;
 		default: return false;
 		}
 	};
@@ -2807,8 +2841,8 @@ void APhotoPuzzlePlayerController::ClearInteractionFocus()
 
 void APhotoPuzzlePlayerController::UpdateInteractionFocus(APhotoPuzzleCharacter& Character)
 {
-	// 배터리 등 월드 아이템을 이미 들고 있을 때는 다른 상호작용 타겟 하이라이트를 끈다
-	if (HeldState == EHeldObjectState::Item)
+	// 월드 아이템이나 카메라를 들고 있을 때는 상호작용 하이라이트를 끈다.
+	if (HeldState == EHeldObjectState::Item || IsInCameraMode())
 	{
 		ClearInteractionFocus();
 		return;
@@ -2951,7 +2985,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			CamPickup->SetPickedUp(true);
 			bInstantCameraUnlocked = true;
 			RemainingFilm = CamPickup->GrantFilmCount;
-			CaptureStatus = "Instant Camera acquired! Press [F] to take photos";
+			CaptureStatus = "인스턴트 카메라를 얻었습니다. [F] 카메라 들기";
 			KRS_LOG(Info, "[PhotoPuzzle] Picked up Instant Camera (film={})", RemainingFilm);
 			return;
 		}
@@ -3171,6 +3205,91 @@ void APhotoPuzzlePlayerController::DropHeldItem(APhotoPuzzleCharacter& Character
 	PerspectiveInputCooldown = 0.0f;
 	bPerspectiveLookInputThisFrame = false;
 	HeldState = EHeldObjectState::None;
+}
+
+// 카메라를 들거나 내리며 사진과 촬영 요청의 상태를 정리한다.
+void APhotoPuzzlePlayerController::SetCameraMode(bool bActive)
+{
+	if (bActive == IsInCameraMode())
+		return;
+
+	if (bActive)
+	{
+		if (HeldState == EHeldObjectState::Item)
+			return;
+		if (!bInstantCameraUnlocked)
+		{
+			CaptureStatus = "인스턴트 카메라를 먼저 획득하세요.";
+			return;
+		}
+		SetPhotoHeld(false);
+		ClearInteractionFocus();
+		HeldState = EHeldObjectState::Camera;
+		MarkKeyHintLearned(KeyHint_RaiseCamera);
+	}
+	else
+	{
+		CancelPendingPhotoCapture();
+		HeldState = EHeldObjectState::None;
+	}
+
+	CaptureStatus.clear();
+	if (PhotoFrame)
+		PhotoFrame->bShowCaptureFrame = bActive;
+}
+
+// 촬영 가능한 상태에서 다음 렌더 프레임에 사진 촬영을 요청한다.
+void APhotoPuzzlePlayerController::TryCapturePhoto(APhotoPuzzleCharacter& Character)
+{
+	if (bCapturePending)
+		return;
+	if (RemainingFilm == 0)
+	{
+		CaptureStatus = "필름이 없습니다. [R]을 길게 눌러 되감으세요.";
+		return;
+	}
+
+	auto* CameraManager = GetCameraManager();
+	if (!CameraManager || CameraManager->GetViewTarget().Target.Get() != &Character || CameraManager->IsBlending() ||
+		(PhotoFrame && PhotoFrame->IsShutterPlaying()))
+		return;
+
+	if (!PhotoModifier.IsValid())
+	{
+		auto* Modifier = NewObject<UCameraModifier_Photo>(CameraManager);
+		CameraManager->AddCameraModifier(Modifier);
+		PhotoModifier = Modifier;
+	}
+
+	CaptureStatus.clear();
+	bCapturePending = true;
+	const float Aspect = PhotoFrame ? PhotoFrame->FilmAspect : FPhotoCameraState::FilmAspect;
+	PhotoModifier->RequestPuzzleCapture(Aspect, [this](UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame) {
+		OnPhotoCaptured(Texture, View, Frame);
+	});
+}
+
+// 렌더 요청과 아직 인벤토리에 반영되지 않은 촬영 결과를 취소한다.
+void APhotoPuzzlePlayerController::CancelPendingPhotoCapture()
+{
+	if (PhotoModifier.IsValid())
+		PhotoModifier->CancelCapture();
+	if (PendingCapture)
+	{
+		FSlicingEventRecord DiscardedEvent;
+		FSlicingStats::ConsumePendingCaptureEvent(DiscardedEvent);
+		PendingCapture.reset();
+	}
+	bCapturePending = false;
+}
+
+// 진행 중인 사진 배치 홀드와 화면에 전달된 진행률을 초기화한다.
+void APhotoPuzzlePlayerController::CancelPlacementHold()
+{
+	bPlaceHolding = false;
+	PlaceHoldTime = 0.0f;
+	if (PhotoImage)
+		PhotoImage->SetPlacementVisual(AimBlendAlpha, PhotoRollAngle, 0.0f);
 }
 
 void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame)
@@ -3659,7 +3778,7 @@ void APhotoPuzzlePlayerController::UpdatePerspectivePuzzles(APhotoPuzzleCharacte
 	constexpr float DefaultEyeZ = 65.0f;
 	UCameraComponent* EyeCam = Character.GetEyeCamera();
 
-	if (IsPortalTransitionActive() || IsRewinding() || IsPhotoAiming() || bCapturePending)
+	if (IsPortalTransitionActive() || IsRewinding() || IsPhotoAiming() || IsInCameraMode() || bCapturePending)
 	{
 		if (AligningPerspective.IsValid())
 		{
@@ -4407,15 +4526,8 @@ bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float Targ
 	if (RewindSamples.Num() < 2 && Mode != EPhotoRewindMode::Quick)
 		return false;
 
-	if (bCapturePending)
-	{
-		if (PhotoModifier.IsValid())
-			PhotoModifier->CancelCapture();
-		PendingCapture.reset();
-		bCapturePending = false;
-	}
-	bPlaceHolding = false;
-	PlaceHoldTime = 0.0f;
+	SetCameraMode(false);
+	CancelPlacementHold();
 	if (AligningPerspective.IsValid())
 	{
 		AligningPerspective->ResetAlignmentHold();
@@ -4630,7 +4742,7 @@ float APhotoPuzzlePlayerController::GetRewindVisualStrength() const
 // 실제로 표시되는 촬영 프레임과 같은 필름 비율과 필터를 렌더러에 전달한다.
 EMaterialRenderStyle APhotoPuzzlePlayerController::GetPhotoViewFilter(float& OutFilmAspect) const
 {
-	if (!bInstantCameraUnlocked || HeldState != EHeldObjectState::None || IsRewinding() || IsPortalTransitionActive())
+	if (!IsInCameraMode() || IsRewinding() || IsPortalTransitionActive())
 		return EMaterialRenderStyle::Default;
 	OutFilmAspect = PhotoFrame ? PhotoFrame->FilmAspect : FPhotoCameraState::FilmAspect;
 	return ActiveCameraFilter;
@@ -4859,8 +4971,11 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	if (!PhotoHUD)
 		return;
 
+	const bool bCameraMode = IsInCameraMode();
 	PhotoFrame->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
-	PhotoFrame->bShowCaptureFrame = bInstantCameraUnlocked && HeldState == EHeldObjectState::None;
+	PhotoFrame->bShowCaptureFrame = bCameraMode;
+	PhotoFrame->RemainingFilm = RemainingFilm;
+	PhotoFrame->FilterStyle = ActiveCameraFilter;
 	PhotoFrame->bShowCrosshair = !bAiming;
 	PhotoFrame->bInteractFocused = !bAiming && FocusedInteractable.IsValid();
 	PhotoImage->Visibility = static_cast<int32>((bHeld && !bShow3DPhotoCard) ? EUIVisibility::HitTestInvisible : EUIVisibility::Hidden);
@@ -4870,22 +4985,17 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	FString StatusPrefix;
 	if (PhotoInventory.Num() > 1 && ActivePhotoIndex >= 0)
 		StatusPrefix += "[Photo " + std::to_string(ActivePhotoIndex + 1) + "/" + std::to_string(PhotoInventory.Num()) + "]   ";
-	if (bInstantCameraUnlocked && RemainingFilm >= 0)
-		StatusPrefix += "[Film: " + std::to_string(RemainingFilm) + "]   ";
-	if (ActiveCameraFilter != EMaterialRenderStyle::Default)
-	{
-		const char* FilterNames[5] = {"Default", "Grayscale", "Painterly", "Sketch", "PixelArt"};
-		StatusPrefix += FString("[Filter: ") + FilterNames[static_cast<int32>(ActiveCameraFilter)] + "]   ";
-	}
-	const FString CameraHint = bInstantCameraUnlocked ? "     [F] Take photo" : "";
+	const FString CameraHint = bInstantCameraUnlocked ? "     [F] 카메라 들기" : "";
 
-	if (RewindBridgeCollapseTime >= 0.0f)
+	if (bCameraMode)
+	{
+		const FString Status = bCapturePending ? "사진 촬영 중…" : CaptureStatus;
+		PhotoPrompt->SetText(StatusPrefix + (Status.empty() ? "" : (Status + "     ")) +
+			"[LMB] 촬영     [H] 비율 전환     [F / RMB] 카메라 내리기");
+	}
+	else if (RewindBridgeCollapseTime >= 0.0f)
 	{
 		PhotoPrompt->SetText("[R] 길게 눌러 다리가 무너지기 전으로 되감으세요");
-	}
-	else if (bCapturePending)
-	{
-		PhotoPrompt->SetText("Taking photo...");
 	}
 	else if (bHeld && PhotoPieces.IsEmpty() && PhotoCapturedActors.IsEmpty() && (!CapturedTexture || PhotoBackdropMesh.Vertices.IsEmpty()))
 	{
@@ -4901,7 +5011,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	}
 	else if (bAiming && bCanPlace)
 	{
-		PhotoPrompt->SetText(StatusPrefix + "Hold LMB  Place photo     Wheel  Rotate     RMB  Lower     Q  Switch/Away");
+		PhotoPrompt->SetText(StatusPrefix + "Hold LMB  Place photo     Wheel  Rotate     RMB  Lower     Q  Switch/Away" + CameraHint);
 	}
 	else if (bAiming)
 	{
@@ -4941,7 +5051,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	else if (bHeld)
 	{
 		PhotoPrompt->SetText(StatusPrefix + "[LMB] Aim photo     [Q] " +
-			(PhotoInventory.Num() > 1 ? "Next photo" : "Put away") + "     [RMB] Put away");
+			(PhotoInventory.Num() > 1 ? "Next photo" : "Put away") + "     [RMB] Put away" + CameraHint);
 	}
 	else if (bHasPhoto && !bPhotoUsed)
 	{
@@ -5009,6 +5119,8 @@ void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
 			PauseMenu->Destroy();
 			return;
 		}
+		SetCameraMode(false);
+		CancelPlacementHold();
 		GetWorld()->SetPaused(true);
 		SetShowMouseCursor(true);
 		if (Viewport)
@@ -5083,8 +5195,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 
 	if (Key == static_cast<int32>(EKeyCode::LButton) && bReleased)
 	{
-		bPlaceHolding = false;
-		PlaceHoldTime = 0.0f;
+		CancelPlacementHold();
 		return;
 	}
 
@@ -5102,6 +5213,20 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	{
 		Character->Jump();
 		MarkKeyHintLearned(KeyHint_Jump);
+	}
+	else if (Key == static_cast<int32>(EKeyCode::F))
+	{
+		SetCameraMode(!IsInCameraMode());
+	}
+	else if (IsInCameraMode())
+	{
+		if (Key == static_cast<int32>(EKeyCode::LButton))
+			TryCapturePhoto(*Character);
+		else if (Key == static_cast<int32>(EKeyCode::RButton))
+			SetCameraMode(false);
+		else if (Key == static_cast<int32>(EKeyCode::H) && !bCapturePending && PhotoFrame && !PhotoFrame->IsShutterPlaying())
+			PhotoFrame->FilmAspect = PhotoFrame->FilmAspect == FPhotoCameraState::FilmAspect ?
+				FPhotoCameraState::HalfFrameAspect : FPhotoCameraState::FilmAspect;
 	}
 	else if (Key == static_cast<int32>(EKeyCode::E) && !bCapturePending && !IsPhotoAiming())
 	{
@@ -5134,41 +5259,6 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 	else if (Key == static_cast<int32>(EKeyCode::G) && bHeld && bHasPhoto && PhotoImage)
 	{
 		PhotoImage->ToggleMeshOverlay();
-	}
-	else if (Key == static_cast<int32>(EKeyCode::H) && HeldState == EHeldObjectState::None && !bCapturePending && PhotoFrame)
-	{
-		PhotoFrame->FilmAspect = PhotoFrame->FilmAspect == FPhotoCameraState::FilmAspect ?
-			FPhotoCameraState::HalfFrameAspect : FPhotoCameraState::FilmAspect;
-	}
-	else if (Key == static_cast<int32>(EKeyCode::F) && HeldState == EHeldObjectState::None && !bCapturePending)
-	{
-		if (!bInstantCameraUnlocked)
-		{
-			CaptureStatus = "No instant camera yet - pick up photos in the stage";
-			return;
-		}
-		if (RemainingFilm == 0)
-		{
-			CaptureStatus = "Out of film (0 remaining) - Hold R to rewind";
-			return;
-		}
-		auto* CameraManager = GetCameraManager();
-		// 셔터 연출이 남아 있으면 끝날 때까지 재촬영하지 않는다
-		if (!CameraManager || CameraManager->GetViewTarget().Target.Get() != Character || CameraManager->IsBlending() ||
-			(PhotoFrame && PhotoFrame->IsShutterPlaying()))
-			return;
-		if (!PhotoModifier.IsValid())
-		{
-			auto* Modifier = NewObject<UCameraModifier_Photo>(CameraManager);
-			CameraManager->AddCameraModifier(Modifier);
-			PhotoModifier = Modifier;
-		}
-		bCapturePending = true;
-		MarkKeyHintLearned(KeyHint_TakePhoto);
-		const float Aspect = PhotoFrame ? PhotoFrame->FilmAspect : FPhotoCameraState::FilmAspect;
-		PhotoModifier->RequestPuzzleCapture(Aspect, [this](UTexture2D* Texture, const FSceneView& View, const FPhotoFrame& Frame) {
-			OnPhotoCaptured(Texture, View, Frame);
-		});
 	}
 	else if (Key == static_cast<int32>(EKeyCode::LButton) && bHeld)
 	{

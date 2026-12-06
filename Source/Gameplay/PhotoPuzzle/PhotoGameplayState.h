@@ -7,7 +7,8 @@ enum class EHeldObjectState : uint8
 {
 	None,
 	Item,
-	Photo
+	Photo,
+	Camera
 };
 
 namespace PhotoGameplayState
