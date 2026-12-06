@@ -1,0 +1,56 @@
+#pragma once
+
+#include "Core/EngineString.h"
+#include "Core/Types.h"
+
+enum class EHeldObjectState : uint8
+{
+	None,
+	Item,
+	Photo
+};
+
+namespace PhotoGameplayState
+{
+	enum class EPhotoHoldState : uint8
+	{
+		None,
+		Ready,
+		Aiming,
+	};
+
+	struct FPhotoSlotSummary
+	{
+		int32 PieceCount = 0;
+		int32 CapturedActorCount = 0;
+		bool bHasBackdrop = false;
+	};
+
+	struct FPhotoStateSnapshot
+	{
+		int32 InventoryCount = 0;
+		int32 ActivePhotoIndex = -1;
+		EPhotoHoldState HoldState = EPhotoHoldState::None;
+		EHeldObjectState HeldState = EHeldObjectState::None;
+		bool bHasHeldItem = false;
+		bool bHasPhoto = false;
+		bool bPhotoUsed = false;
+		bool bPhotoPreviewDirty = false;
+		bool bPlaceHolding = false;
+		float PlaceHoldTime = 0.0f;
+		float PhotoRollAngle = 0.0f;
+		float AimBlendAlpha = 0.0f;
+		FString CaptureStatus;
+		FString PlacementStatus;
+		FPhotoSlotSummary ActiveSlot{};
+
+		bool IsPhotoHeld() const { return HoldState != EPhotoHoldState::None; }
+		bool IsPhotoAiming() const { return HoldState == EPhotoHoldState::Aiming; }
+	};
+
+	FString ComputeInstantCaptureStatus(const FPhotoSlotSummary& Slot);
+	void ApplySyncActiveSlot(FPhotoStateSnapshot& State, const FPhotoSlotSummary* ActiveSlot);
+	bool ApplySetPhotoHeld(FPhotoStateSnapshot& State, bool bInHeld);
+	void ApplyAddPhoto(FPhotoStateSnapshot& State, const FPhotoSlotSummary& NewSlot, bool bHoldAfterAdd);
+	void ApplyInstantCapture(FPhotoStateSnapshot& State, const FPhotoSlotSummary& NewSlot);
+}

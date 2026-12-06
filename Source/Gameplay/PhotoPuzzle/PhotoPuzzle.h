@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
+#include "Gameplay/PhotoPuzzle/PhotoGameplayState.h"
 #include "Math/Frustum.h"
 #include "Render/Material.h"
 #include "Render/StaticMeshData.h"
@@ -37,13 +38,6 @@ struct FPhotoFrame;
 struct FPreCapturedPhoto;
 struct FSceneView;
 struct FMeshCutSolid;
-
-enum class EHeldObjectState : uint8
-{
-	None,
-	Item,
-	Photo
-};
 
 enum class ECapturedActorKind : uint8
 {
@@ -363,8 +357,10 @@ private:
 	void UpdateHeldItem(APhotoPuzzleCharacter& Character, float DeltaTime);
 	void DropHeldItem(APhotoPuzzleCharacter& Character);
 	void SetPhotoHeld(bool bInHeld);
-	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold = true);
+	void AddPhotoToInventory(FHeldPhotoSlot Slot, bool bHoldAfterAdd = true);
 	void SyncActivePhotoFromInventory();
+	PhotoGameplayState::FPhotoStateSnapshot BuildGameplayStateSnapshot() const;
+	void ApplyGameplayStateSnapshot(const PhotoGameplayState::FPhotoStateSnapshot& State);
 	void CycleHeldPhoto();
 	void ApplyStageSettings();
 	void StartSubtitleSequence(const FString& Speaker, const TArray<FString>& Lines);
@@ -502,12 +498,7 @@ private:
 	float QuickRewindDuration = 0.0f;
 	uint64 NextRewindEventSequence = 1;
 	uint64 QuickRewindTargetSequence = 0;
-	enum class EPhotoHoldState : uint8
-	{
-		None,
-		Ready,
-		Aiming,
-	};
+	using EPhotoHoldState = PhotoGameplayState::EPhotoHoldState;
 	bool IsPhotoHeld() const { return HoldState != EPhotoHoldState::None; }
 	bool IsPhotoAiming() const { return HoldState == EPhotoHoldState::Aiming; }
 
