@@ -40,6 +40,7 @@ public:
 	// 패스의 의미를 해석하지 않고 준비된 GPU 상태와 드로우만 제출한다.
 	void UploadViewMatrix(const FMatrix& ViewProjection);
 	void DrawMeshes(std::span<const FMeshDrawBatch> Batches, FRenderStats* MainViewStats = nullptr);
+	static float GetPortalWindowDrawRadius(const FMatrix& LocalToClip, float Expansion, float WindowRadius);
 	void DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion, float WindowRadius,
 	                      EPortalWindowStyle Style, bool bHasDestination, bool bGrayscaleDestination,
 	                      std::span<const FFrustumPlanes> WindowCuts);

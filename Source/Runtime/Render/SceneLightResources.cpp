@@ -12,6 +12,17 @@
 
 namespace
 {
+	// 지정된 크기와 슬라이스 수로 그림자 깊이 아틀라스를 만든다.
+	TUniquePtr<FTexture2DArray> CreateShadowDepthAtlas(uint32 Size, uint32 SliceCount)
+	{
+		FTextureDesc Desc{};
+		Desc.Width = Size;
+		Desc.Height = Size;
+		Desc.ArraySize = SliceCount;
+		Desc.BindFlags = ETextureBindFlags::DepthStencil | ETextureBindFlags::ShaderResource;
+		Desc.Format = ETextureFormat::R32_Typeless;
+		return RenderCommand::CreateTexture2DArray(Desc);
+	}
 
 	// 용량이 모자랄 때만 두 배로 키우고 Map 한 번으로 채운다.
 	bool UploadStructured(TUniquePtr<FStructuredBuffer>& Buffer, const void* Data, uint32 Count, uint32 Stride)
@@ -65,11 +76,17 @@ void FSceneLightResources::CreateShadowDepthAtlasIfNeed(uint32 SliceCount)
 	if (ShadowDepthAtlas && ShadowDepthAtlas->GetArraySize() >= SliceCount)
 		return;
 
-	FTextureDesc Desc{};
-	Desc.Width = ShadowAtlasSize;
-	Desc.Height = ShadowAtlasSize;
-	Desc.ArraySize = SliceCount;
-	Desc.BindFlags = ETextureBindFlags::DepthStencil | ETextureBindFlags::ShaderResource;
-	Desc.Format = ETextureFormat::R32_Typeless; // DSV D32_FLOAT, SRV R32_FLOAT (Texture2D.cpp 변환표에 있음)
-	ShadowDepthAtlas = RenderCommand::CreateTexture2DArray(Desc);
+	ShadowDepthAtlas = CreateShadowDepthAtlas(ShadowAtlasSize, SliceCount);
+}
+
+// 현재 뷰에서 선택한 포탈들이 프레임마다 같은 한 장의 아틀라스를 사용한다.
+FTexture2DArray* FSceneLightResources::GetOrCreatePortalShadowDepthAtlas()
+{
+	if (!PortalShadowDepthAtlas)
+	{
+		auto Atlas = CreateShadowDepthAtlas(PortalShadowAtlasSize, 1);
+		if (Atlas && Atlas->GetSRV() && Atlas->GetDSV() && Atlas->GetDSV(0))
+			PortalShadowDepthAtlas = std::move(Atlas);
+	}
+	return PortalShadowDepthAtlas.get();
 }

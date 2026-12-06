@@ -28,6 +28,7 @@ struct FSceneView
 	float NearClip = 10.0f;
 	float FarClip = 1000000.0f;
 	float OrthoWidth = 1000.0f;
+	uint32 DirectionalShadowCascadeLimit = 0;
 	bool bIsPerspective = true;
 	bool bIsWireframe = false;
 	bool bGameView = false;

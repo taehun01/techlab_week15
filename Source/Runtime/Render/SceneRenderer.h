@@ -156,6 +156,7 @@ private:
 	bool bFXAAPassSucceeded = true;
 	bool bHasFog = false;
 	bool bPortalCapture = false;
+	FTexture2DArray* PortalShadowDepthAtlas = nullptr;
 	FMatrix PortalSkyViewProjection = FMatrix::Identity;
 
 	struct FPortalWindowDraw

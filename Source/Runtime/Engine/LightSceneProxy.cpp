@@ -111,7 +111,8 @@ uint32 FDirectionalLightSceneProxy::GetNumViewDependentWholeSceneShadows(const F
 	// 거리 0이면 동적 그림자 끔 (언리얼 주석: "A value of 0 disables the dynamic shadow")
 	if (Dir->GetDynamicShadowDistanceMovableLight() <= 0.0f)
 		return 0;
-	return std::clamp(Dir->GetDynamicShadowCascades(), 1u, UDirectionalLightComponent::MaxDynamicShadowCascades);
+	const uint32 CascadeCount = std::clamp(Dir->GetDynamicShadowCascades(), 1u, UDirectionalLightComponent::MaxDynamicShadowCascades);
+	return View.DirectionalShadowCascadeLimit > 0 ? std::min(CascadeCount, View.DirectionalShadowCascadeLimit) : CascadeCount;
 }
 
 bool FDirectionalLightSceneProxy::GetViewDependentWholeSceneProjectedShadowInitializer(const FSceneView& View, int32 InCascadeIndex,
