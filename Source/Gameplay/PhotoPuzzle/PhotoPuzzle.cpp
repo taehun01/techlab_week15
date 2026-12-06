@@ -1611,10 +1611,11 @@ bool UPhotoPuzzleFrame::IsShutterPlaying() const
 }
 
 // 성공한 배치의 화면 프레임과 회전으로 스냅 연출을 시작한다.
-void UPhotoPuzzleFrame::TriggerPlacementSnap(float Aspect, float RollDegrees)
+void UPhotoPuzzleFrame::TriggerPlacementSnap(float Aspect, float RollDegrees, float FrameHeightOnScreen)
 {
 	PlacementSnapAspect = Aspect;
 	PlacementSnapRoll = RollDegrees;
+	PlacementSnapFrameHeightOnScreen = std::clamp(FrameHeightOnScreen, 0.1f, 1.0f);
 	PlacementSnapRemaining = PlacementSnapDuration;
 }
 
@@ -1637,7 +1638,7 @@ void UPhotoPuzzleFrame::PaintPlacementSnap(FUIDrawList& DrawList, float ParentOp
 		return;
 
 	const FPhotoFrame Frame = FPhotoFrame::Centered(static_cast<uint32>(CachedRect.W), static_cast<uint32>(CachedRect.H),
-		FPhotoCameraState::FrameHeightOnScreen, PlacementSnapAspect);
+		PlacementSnapFrameHeightOnScreen, PlacementSnapAspect);
 	const float Fade = PlacementSnapRemaining / PlacementSnapDuration;
 	const float Expansion = 1.0f + (1.0f - Fade * Fade) * 0.055f;
 	const FVector2 Center(CachedRect.X + Frame.X + Frame.Width * 0.5f, CachedRect.Y + Frame.Y + Frame.Height * 0.5f);
@@ -1977,7 +1978,7 @@ void UPhotoPuzzleImage::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 
 	// Aiming 위치: 화면 중앙 카메라 촬영 영역
 	const auto Frame = FPhotoFrame::Centered(static_cast<uint32>(CachedRect.W), static_cast<uint32>(CachedRect.H),
-		FPhotoCameraState::FrameHeightOnScreen, PhotoAspect);
+		AimFrameHeightOnScreen, PhotoAspect);
 	const FUIRect AimRect{
 		CachedRect.X + Frame.X,
 		CachedRect.Y + Frame.Y,
@@ -2636,6 +2637,7 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory(bool bAnimateSel
 	{
 		PhotoImage->SetTexture(CapturedTexture.get());
 		PhotoImage->SetThumbnailSize(Slot.ThumbnailSize);
+		PhotoImage->SetAimFrameHeightOnScreen(Slot.FrameHeightOnScreen);
 		PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
 	}
 }
@@ -3652,6 +3654,9 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	NewSlot.Texture = std::move(PrimaryTexture);
 	NewSlot.BackdropTexture = CleanBackdrop ? std::move(CleanBackdrop) : NewSlot.Texture;
 	NewSlot.Aspect = CapturedAspect;
+	NewSlot.FrameHeightOnScreen = Capture->CaptureView.ViewRect.Height > 0.0f
+		? std::clamp(static_cast<float>(Capture->CaptureFrame.Height) / Capture->CaptureView.ViewRect.Height, 0.1f, 1.0f)
+		: FPhotoCameraState::PuzzleFrameHeightOnScreen;
 	NewSlot.ThumbnailSize = FVector2(ThumbW, ThumbH);
 	AddPhotoToInventory(std::move(NewSlot), true);
 
@@ -4471,7 +4476,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	if (PhotoFrame && PhotoImage)
 	{
 		const FVector2 Size = PhotoImage->GetThumbnailSize();
-		PhotoFrame->TriggerPlacementSnap(std::max(Size.X, 1.0f) / std::max(Size.Y, 1.0f), PhotoRollAngle);
+		PhotoFrame->TriggerPlacementSnap(std::max(Size.X, 1.0f) / std::max(Size.Y, 1.0f), PhotoRollAngle,
+			PhotoImage->GetAimFrameHeightOnScreen());
 	}
 	const int32 PlacedPieces = PhotoPieces.Num();
 	PhotoGameplayState::FPhotoStateSnapshot PostPlaceState = BuildGameplayStateSnapshot();
@@ -4547,7 +4553,10 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.PhotoAssetPath = CurrentPhotoAssetPath;
 	Ev.BackdropTexture = BackdropTexture;
 	if (PhotoImage)
+	{
 		Ev.ImageSize = PhotoImage->GetThumbnailSize();
+		Ev.FrameHeightOnScreen = PhotoImage->GetAimFrameHeightOnScreen();
+	}
 	Ev.Status = CaptureStatus;
 	Ev.bHasPhoto = bHasPhoto;
 	Ev.bHeld = IsPhotoHeld();
@@ -4633,6 +4642,7 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 			PhotoImage->TexturePath.clear();
 			PhotoImage->SetTexture(CapturedTexture.get());
 			PhotoImage->SetThumbnailSize(Ev.ImageSize);
+			PhotoImage->SetAimFrameHeightOnScreen(Ev.FrameHeightOnScreen);
 			PhotoImage->SetMeshOverlay(PhotoPieces, PhotoToClip);
 		}
 	}

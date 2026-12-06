@@ -59,6 +59,7 @@ struct FHeldPhotoSlot
 	FString PhotoAssetPath; // .kphoto 에셋에서 온 사진이면 그 경로
 	std::optional<float> RequiredPlacementRoll;
 	float Aspect = 1.5f;
+	float FrameHeightOnScreen = 0.8f;
 	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
 };
 
@@ -124,6 +125,7 @@ struct FRewindPhotoEvent
 	FString PhotoAssetPath;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	FVector2 ImageSize = FVector2(300.0f, 188.0f);
+	float FrameHeightOnScreen = 0.8f;
 	FString Status;
 	bool bHasPhoto = false;
 	bool bHeld = false;
@@ -177,7 +179,7 @@ public:
 	void TriggerShutter();
 	void UpdateShutter(float DeltaTime);
 	bool IsShutterPlaying() const;
-	void TriggerPlacementSnap(float Aspect, float RollDegrees);
+	void TriggerPlacementSnap(float Aspect, float RollDegrees, float FrameHeightOnScreen = 0.8f);
 	void UpdatePlacementSnap(float DeltaTime);
 	void ClearPlacementSnap();
 	float FilmAspect;
@@ -194,6 +196,7 @@ private:
 	float PlacementSnapRemaining = 0.0f;
 	float PlacementSnapAspect = 1.5f;
 	float PlacementSnapRoll = 0.0f;
+	float PlacementSnapFrameHeightOnScreen = 0.8f;
 };
 
 UCLASS()
@@ -207,6 +210,8 @@ public:
 	void ToggleMeshOverlay() { bShowMeshOverlay = !bShowMeshOverlay; }
 	void SetThumbnailSize(const FVector2& InSize) { ThumbnailSize = InSize; }
 	FVector2 GetThumbnailSize() const { return ThumbnailSize; }
+	void SetAimFrameHeightOnScreen(float InHeightFraction) { AimFrameHeightOnScreen = std::clamp(InHeightFraction, 0.1f, 1.0f); }
+	float GetAimFrameHeightOnScreen() const { return AimFrameHeightOnScreen; }
 	void SetPlacementVisual(float InAimAlpha, float InRotationDeg, float InHoldProgress)
 	{
 		AimAlpha = InAimAlpha;
@@ -222,6 +227,7 @@ private:
 	};
 	TArray<FOverlayTriangle> OverlayTriangles;
 	FVector2 ThumbnailSize = FVector2(300.0f, 188.0f);
+	float AimFrameHeightOnScreen = 0.8f;
 	float AimAlpha = 0.0f;
 	float RotationDeg = 0.0f;
 	float HoldProgress = 0.0f;
