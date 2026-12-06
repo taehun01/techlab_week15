@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Render/RenderEnums.h"
+
 #include "GameFramework/Actor.h"
 #include "Input/InputSystem.h"
 #include "Core/Misc/Optional.h"
@@ -65,6 +67,8 @@ public:
 		OutTimeSeconds = 0.0f;
 		OutBandPhase = 0.0f;
 	}
+	// 촬영 프레임에서 사용할 필터와 필름 종횡비를 돌려준다.
+	virtual EMaterialRenderStyle GetPhotoViewFilter(float&) const { return EMaterialRenderStyle::Default; }
 
 	// 월드 클릭: 켜 두면 우클릭 좌표를 받아 두었다가 스크립트가 한 번 꺼내 간다 (UE APlayerController의 bEnableClickEvents)
 	void SetWorldClickEnabled(bool bEnabled);

@@ -38,15 +38,6 @@ enum class EMaterialShadingModel : uint8
 	Unlit
 };
 
-enum class EMaterialRenderStyle : uint8
-{
-	Default,
-	Grayscale,
-	Painterly,
-	Sketch,
-	PixelArt
-};
-
 const char* MaterialDomainToString(EMaterialDomain Domain);
 EMaterialDomain StringToMaterialDomain(const FString& Str);
 
@@ -63,7 +54,7 @@ struct FStaticMeshMaterialParams
 {
 	FVector4 BaseColor;
 	FVector2 UVOffset;
-	FVector2 TextureFlags; // x: 컬러 텍스처 사용 여부(Translucent) 또는 노멀 인코딩, y: 노멀 반전
+	FVector2 TextureFlags; // Translucent에서는 컬러 텍스처 사용 여부와 스타일, 그 외에는 노멀 인코딩과 반전
 };
 static_assert(sizeof(FStaticMeshMaterialParams) == 32);
 

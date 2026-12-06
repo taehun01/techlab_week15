@@ -59,6 +59,7 @@ enum class ECapturedActorKind : uint8
 struct FPhotoCapturedActor
 {
 	ECapturedActorKind Kind = ECapturedActorKind::StaticMesh;
+	EMaterialRenderStyle RenderStyle = EMaterialRenderStyle::Default;
 	FTransform ActorInPhoto;
 	FString MeshPath;
 	TArray<UMaterial*> Materials;
@@ -349,6 +350,7 @@ public:
 	EPhotoRewindMode GetRewindMode() const { return RewindMode; }
 	float GetRewindVisualStrength() const;
 	void GetRewindVisualParams(float& OutStrength, float& OutTimeSeconds, float& OutBandPhase) override;
+	EMaterialRenderStyle GetPhotoViewFilter(float& OutFilmAspect) const override;
 	bool StartAutoRewind();
 	void SetRewindEnabled(bool bInEnabled);
 	EHeldObjectState GetHeldState() const { return HeldState; }

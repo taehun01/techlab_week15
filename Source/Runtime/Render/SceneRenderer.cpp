@@ -189,6 +189,7 @@ TUniquePtr<FSceneViewTargets> FSceneRenderer::CaptureMapArrival(FRenderer* Rende
 	const FVector Location = (Start ? Start->GetActorLocation() : FVector::ZeroVector) +
 	    Rotation.Quaternion().RotateVector(EffectiveCameraOffset);
 	FSceneView ArrivalView = MainView;
+	ArrivalView.PhotoFilterStyle = EMaterialRenderStyle::Default;
 	ArrivalView.ViewIndex = INDEX_NONE;
 	ArrivalView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
 	ArrivalView.bGameView = true;
@@ -396,6 +397,7 @@ void FSceneRenderer::PreparePortalWindows(FRenderer* Renderer, const FSceneRende
 		}
 
 		FSceneView CaptureView = View;
+		CaptureView.PhotoFilterStyle = EMaterialRenderStyle::Default;
 		// 위치 보정이 끝날 때 창 안의 시점도 도착 시점에 고정한다.
 		const FVector CaptureSourceLocation = Portal == ActivePortal
 		    ? FMath::Lerp(View.ViewLocation, Portal->CrossingView.Location, Portal->GetApproachAlpha())
@@ -1316,6 +1318,23 @@ bool FSceneRenderer::AddViewportPasses(FRenderGraphBuilder& Graph, FRenderer* Re
 			return false;
 	}
 
+	if (View.PhotoFilterStyle != EMaterialRenderStyle::Default &&
+		View.PhotoFilterRect.Width > 0.0f && View.PhotoFilterRect.Height > 0.0f &&
+		!Options.ShowFlags.VisualizeWorldNormal && !Options.ShowFlags.VisualizeSceneDepth &&
+		!Options.ShowFlags.VisualizeLightCulling && !Options.ShowFlags.VisualizeDepthOfField)
+	{
+		const FPipelineState* Pipeline = FRenderResourceManager::GetPSO(EPSOType::PhotoFilter);
+		if (!Renderer->HasPhotoFilterConstants() || !Pipeline || !Pipeline->Shader ||
+			!Pipeline->Shader->VertexShader || !Pipeline->Shader->PixelShader)
+			return false;
+		FRenderGraphRasterPassDesc Pass = MakeViewportPass("PhotoFilter", ScratchColor);
+		Pass.ReadTextures = {FinalColor};
+		if (!Graph.AddRasterPass(std::move(Pass), [this, Renderer, Pipeline]
+			{ Renderer->DrawPhotoFilter(*Pipeline, View); }))
+			return false;
+		std::swap(FinalColor, ScratchColor);
+	}
+
 	if (!Options.ShowFlags.VisualizeWorldNormal && !Options.ShowFlags.VisualizeSceneDepth &&
 	    View.NeedsCameraOverlay(Options.ShowFlags.Vignette, Options.ShowFlags.CameraOverlay))
 	{
@@ -1654,12 +1673,14 @@ void FSceneRenderer::GatherRenderPackets(FScene& Scene, FSceneRenderData& Data,
 						Slot = VisibleIndex;
 					}
 
+					const bool bPhotoStyleOverride = Proxy->GetPhotoRenderStyle() != EMaterialRenderStyle::Default;
 					for (int32 i = 0; i < MeshState.Sections.Num(); ++i)
 					{
 						const FCachedMeshSection& Section = Proxy->GetSection(i);
 						Out.Triangles += Section.IndexCount / 3;
 
-						if (bStaticGroups && Section.Material && Section.Material->IsOpaqueOrMasked() && Section.Material->PSOType != EPSOType::Billboard)
+						if (bStaticGroups && !bPhotoStyleOverride && Section.Material &&
+						    Section.Material->IsOpaqueOrMasked() && Section.Material->PSOType != EPSOType::Billboard)
 						{
 							FStaticDrawGroup& Group = FindGroup(Section.Material, Mesh);
 							Group.Items.push_back({ Proxy, Slot, Section.StartIndex, Section.IndexCount });

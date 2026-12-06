@@ -44,6 +44,7 @@ enum class EPSOType : uint8
 	MaterialOutline,
 	PortalWindow,
 	RewindVhs,
+	PhotoFilter,
 	Count
 };
 

@@ -3,6 +3,7 @@
 #include "LightData.hlsli"
 #include "LightEvaluation.hlsli"
 #include "LightGridCommon.hlsli"
+#include "PhotoStyle.hlsli"
 #include "VertexFactory.hlsli"
 
 // 셰이더 스캐너는 매크로 정의 없이 이 파일을 컴파일하므로 기본 변형에는 Lambert를 쓴다.
@@ -98,7 +99,7 @@ struct FUberOutput
 };
 
 #if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
-static const float PixelArtCellSize = 16.0f;
+static const float PixelArtCellSize = PhotoPixelCellSize;
 
 // 원근 보간된 표면 속성을 사각 픽셀 중심에서 다시 계산한다.
 float4 SamplePixelArtAttribute(float4 Value, float2 Offset, float InvW, float CellInvW)
@@ -798,24 +799,22 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 
     float3 LitColor = Albedo * Diffuse + Specular + Emissive.rgb;
 #if defined(MATERIAL_RENDER_STYLE_GRAYSCALE)
-    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
+    const float Luminance = dot(LitColor, PhotoStyleLumaWeights);
     LitColor = float3(Luminance, Luminance, Luminance);
 #elif defined(MATERIAL_RENDER_STYLE_PAINTERLY)
-    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
-    LitColor = max(lerp(float3(Luminance, Luminance, Luminance), LitColor, 1.2f), 0.0f);
+    const float Luminance = dot(LitColor, PhotoStyleLumaWeights);
+    LitColor = max(lerp(float3(Luminance, Luminance, Luminance), LitColor, PhotoPainterlySaturation), 0.0f);
 #elif defined(MATERIAL_RENDER_STYLE_SKETCH)
     // 밝은 면, 한 방향 빗금, 교차 빗금의 세 단계 사이에서 선을 부드럽게 드러낸다.
-    const float Brightness = saturate(dot(Diffuse, float3(0.2126f, 0.7152f, 0.0722f)));
+    const float Brightness = saturate(dot(Diffuse, PhotoStyleLumaWeights));
     const float Strokes = Hatch * 0.90f * (1.0f - smoothstep(0.66f, 0.74f, Brightness));
     const float CrossStrokes = CrossHatch * 0.85f * (1.0f - smoothstep(0.34f, 0.42f, Brightness));
     const float HatchCoverage = 1.0f - (1.0f - Strokes) * (1.0f - CrossStrokes);
     const float Graphite = max(Contour, HatchCoverage);
-    const float3 Paper = float3(0.96f, 0.95f, 0.92f);
-    LitColor = lerp(Paper, float3(0.035f, 0.032f, 0.03f), Graphite);
+    LitColor = lerp(PhotoSketchPaper, PhotoSketchGraphite, Graphite);
 #elif defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
     // 어두운 색의 단계를 더 촘촘히 두고 HDR 밝기를 유지한다.
-    const float ColorSteps = 12.0f;
-    const float3 BandedColor = floor(sqrt(max(LitColor, 0.0f)) * ColorSteps + 0.5f) / ColorSteps;
+    const float3 BandedColor = floor(sqrt(max(LitColor, 0.0f)) * PhotoPixelColorSteps + 0.5f) / PhotoPixelColorSteps;
     LitColor = BandedColor * BandedColor;
 #endif
     Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);

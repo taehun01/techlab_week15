@@ -46,6 +46,7 @@ public:
 
 	// 배치 사진의 깊이 텍스처는 실제로 그리는 컴포넌트가 소유한다.
 	TSharedPtr<UTexture2D> FrozenPhotoShadowMap;
+	EMaterialRenderStyle PhotoRenderStyle = EMaterialRenderStyle::Default;
 
 protected:
 	virtual FTransform GetPhysicsBodyTransform() const override;
