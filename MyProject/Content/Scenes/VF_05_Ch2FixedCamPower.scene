@@ -1930,6 +1930,7 @@
                             "DefaultSubobjectName": "BatteryDamagedFX",
                             "Name": "BatteryDamagedFX",
                             "Parent": "BatteryBox",
+                            "PhotoRenderStyle": "Default",
                             "Properties": {
                                 "BodyInstance": {
                                     "AngularDamping": 0.0,
@@ -3193,6 +3194,7 @@
                             "DefaultSubobjectName": "PortalDamagedFX",
                             "Name": "PortalDamagedFX",
                             "Parent": "PortalRoot",
+                            "PhotoRenderStyle": "Default",
                             "Properties": {
                                 "BodyInstance": {
                                     "AngularDamping": 0.0,
@@ -3250,6 +3252,82 @@
                                         "X": 2.200000047683716,
                                         "Y": 2.200000047683716,
                                         "Z": 2.200000047683716
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "PortalActiveFX",
+                            "Name": "PortalActiveFX",
+                            "Parent": "PortalRoot",
+                            "PhotoRenderStyle": "Default",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 10.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
                                     }
                                 },
                                 "bAutoActivate": false,
@@ -3966,9 +4044,9 @@
                                         "Z": 1200.0
                                     },
                                     "Rotation": {
-                                        "Pitch": -38.00000762939453,
+                                        "Pitch": -38.000003814697266,
                                         "Roll": 2.1669090983778005e-06,
-                                        "Yaw": 45.00001525878906
+                                        "Yaw": 45.0000114440918
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -4434,7 +4512,7 @@
                                 },
                                 "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -4547,7 +4625,7 @@
                                 },
                                 "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -4696,7 +4774,7 @@
                                 },
                                 "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -4845,7 +4923,7 @@
                                 },
                                 "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -4994,7 +5072,7 @@
                                 },
                                 "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -6083,7 +6161,7 @@
                                 "bReceivesDecals": true,
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
-                                "bVisible": true
+                                "bVisible": false
                             }
                         },
                         {
@@ -6425,7 +6503,7 @@
                                 "bReceivesDecals": true,
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
-                                "bVisible": true
+                                "bVisible": false
                             }
                         },
                         {
@@ -6767,7 +6845,7 @@
                                 "bReceivesDecals": true,
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
-                                "bVisible": true
+                                "bVisible": false
                             }
                         },
                         {
@@ -6822,7 +6900,7 @@
                     "ParentComponent": "",
                     "Properties": {
                         "CaptureFOV": 60.0,
-                        "CaptureMaxDepth": 1050.0,
+                        "CaptureMaxDepth": 1500.0,
                         "LensLocalOffset": {
                             "X": 160.0,
                             "Y": 0.0,
