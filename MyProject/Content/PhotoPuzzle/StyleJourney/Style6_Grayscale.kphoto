@@ -704,7 +704,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -765,7 +765,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -826,7 +826,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -887,7 +887,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -948,7 +948,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1009,7 +1009,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1070,7 +1070,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1131,7 +1131,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1192,7 +1192,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1253,7 +1253,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1314,7 +1314,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1375,7 +1375,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1405,7 +1405,7 @@
             "bGrayscaleFrame": true,
             "bPhotoCaptureTarget": true,
             "bRequiresPower": false,
-            "bShowLockScreen": false
+            "bShowLockScreen": true
         }
     ],
     "FrozenLight": {

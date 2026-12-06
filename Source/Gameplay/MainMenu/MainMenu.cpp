@@ -89,11 +89,11 @@ namespace
 	constexpr float PlainIconSize = 64.0f;
 	const char* MainMenuMap = "MainMenu";
 
-	// 스테이지 파일 이름에서 챕터 제목을 고른다 (VF_05_Ch2…, VF_06_Ch3…). 처음 연 월드는 URL이 비어 있다.
+	// 스테이지 파일 이름에서 챕터 제목을 고른다 (VF_05_Ch2…, VF_06_Ch3…, VF_StyleJourney). 처음 연 월드는 URL이 비어 있다.
 	FString GetChapterTitle(const UWorld* World)
 	{
 		const FString Map = World ? World->URL.Map : FString();
-		if (Map.find("Ch3") != FString::npos)
+		if (Map.find("Ch3") != FString::npos || Map.find("StyleJourney") != FString::npos)
 			return "챕터 3";
 		if (Map.find("Ch2") != FString::npos)
 			return "챕터 2";

@@ -122760,7 +122760,7 @@
                     "ParentComponent": "",
                     "Properties": {
                         "DestinationCameraName": "StageHub_TransitionAnchor",
-                        "NextMapPath": "Content/Scenes/VF_06_Ch3InstantCamFinale.scene",
+                        "NextMapPath": "Content/Scenes/VF_StyleJourney.scene",
                         "RequiredPowerSources": 1,
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
@@ -123153,7 +123153,7 @@
                             "DefaultSubobjectName": "TextRenderComponent",
                             "Parent": "",
                             "Properties": {
-                                "Text": "06  FINALE",
+                                "Text": "06  STYLE",
                                 "TextSize": 19,
                                 "Transform": {
                                     "Location": {
