@@ -676,7 +676,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Gramophone/Gramophone_Static.fbx.bin",
+                                "StaticMesh": "Models/Gramophone/Gramophone_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": -240.0,
@@ -768,7 +768,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_DeckChair_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_DeckChair_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": -220.0,
@@ -931,7 +931,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": -310.0,
@@ -1059,7 +1059,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": -140.0,
@@ -1989,7 +1989,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_BridgeStone_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_BridgeStone_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 1425.0,
@@ -2117,7 +2117,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 1180.0,
@@ -2209,7 +2209,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_RoundTable_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_RoundTable_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 1300.0,
@@ -2372,7 +2372,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_RugRect_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_RugRect_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 1450.0,
@@ -2464,7 +2464,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 1600.0,
@@ -3077,7 +3077,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+                                "StaticMesh": "Models/ArchWall/ArchWall_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 2675.0,
@@ -3260,7 +3260,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 2500.0,
@@ -3423,7 +3423,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_FlowerYellow_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_FlowerYellow_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 2600.0,
@@ -3515,7 +3515,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 2870.0,
@@ -4312,7 +4312,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushLarge_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_BushLarge_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 4160.0,
@@ -4424,7 +4424,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Stage1Props/Prop_PottedPlant_Static.fbx.bin",
+                                "StaticMesh": "Models/Stage1Props/Prop_PottedPlant_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 3750.0,
@@ -4658,7 +4658,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Static.fbx.bin",
+                                "StaticMesh": "Models/Teleporter/Teleporter_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -4736,7 +4736,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Mat_Static.fbx.bin",
+                                "StaticMesh": "Models/Teleporter/Teleporter_Mat_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 108.0,
@@ -4814,7 +4814,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Box_Static.fbx.bin",
+                                "StaticMesh": "Models/Teleporter/Teleporter_Box_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": -12.0,
@@ -5307,7 +5307,7 @@
                                     "bSimulatePhysics": false
                                 },
                                 "Mobility": "Static",
-                                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                                "StaticMesh": "Models/SkyTower/SkyTower_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 12000.0,

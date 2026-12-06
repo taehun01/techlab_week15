@@ -241,7 +241,7 @@ APhotoPuzzleBattery::APhotoPuzzleBattery()
 	Box->SetSimulatePhysics(true);
 	Box->SetEnableGravity(true);
 
-	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Battery/Battery_Static.fbx.bin");
+	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/Battery/Battery_Static.fbx.bin");
 	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
 
 	BodyMesh = CreateDefaultSubobject<UStaticMeshComponent>("BatteryBody");

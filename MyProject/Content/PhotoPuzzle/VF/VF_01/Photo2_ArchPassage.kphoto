@@ -251,7 +251,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/PortholeWall/PortholeWall_Static.fbx.bin",
+            "MeshPath": "Models/PortholeWall/PortholeWall_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": true
         },
@@ -312,7 +312,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+            "MeshPath": "Models/ArchWall/ArchWall_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": true
         },
@@ -443,7 +443,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -539,7 +539,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         }

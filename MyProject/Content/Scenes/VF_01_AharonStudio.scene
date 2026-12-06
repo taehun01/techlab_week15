@@ -781,7 +781,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_DeckChair_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_DeckChair_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -825,7 +825,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_TerraceBench_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_TerraceBench_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -869,7 +869,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -940,7 +940,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1011,7 +1011,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1082,7 +1082,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1153,7 +1153,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1224,7 +1224,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_BushLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1295,7 +1295,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_FlowerRed_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_FlowerRed_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1391,7 +1391,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1791,7 +1791,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
+                "StaticMesh": "Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1835,7 +1835,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/DiagonalWindowWall/DiagonalWindowWall_Static.fbx.bin",
+                "StaticMesh": "Models/DiagonalWindowWall/DiagonalWindowWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1880,7 +1880,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/BeanBag/BeanBag_Static.fbx.bin",
+                "StaticMesh": "Models/BeanBag/BeanBag_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1924,7 +1924,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -1968,7 +1968,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Books_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_Books_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2012,7 +2012,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Stool_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_Stool_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2056,7 +2056,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_WallLamp_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_WallLamp_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2100,7 +2100,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/RealEasel/RealEasel_Static.fbx.bin",
+                "StaticMesh": "Models/RealEasel/RealEasel_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2254,7 +2254,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/RoofTrussTower/RoofTrussTower_Static.fbx.bin",
+                "StaticMesh": "Models/RoofTrussTower/RoofTrussTower_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2369,7 +2369,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/CurvedParapetBench/CurvedParapetBench_Static.fbx.bin",
+                "StaticMesh": "Models/CurvedParapetBench/CurvedParapetBench_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2414,7 +2414,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+                "StaticMesh": "Models/ArchWall/ArchWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2530,7 +2530,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/RealEasel/RealEasel_Static.fbx.bin",
+                "StaticMesh": "Models/RealEasel/RealEasel_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2574,7 +2574,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2645,7 +2645,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2716,7 +2716,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_BushDetailed_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2787,7 +2787,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2858,7 +2858,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_FlowerYellow_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_FlowerYellow_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3306,7 +3306,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3350,7 +3350,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3394,7 +3394,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_RoundTable_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_RoundTable_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3438,7 +3438,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_OutdoorChair_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_OutdoorChair_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3482,7 +3482,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3578,7 +3578,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3674,7 +3674,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3745,7 +3745,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3816,7 +3816,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLeafs_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3887,7 +3887,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -3958,7 +3958,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -4420,7 +4420,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Easel/Easel_Static.fbx.bin",
+                "StaticMesh": "Models/Easel/Easel_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -4607,7 +4607,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/CircularCutoutWall/CircularCutoutWall_Static.fbx.bin",
+                "StaticMesh": "Models/CircularCutoutWall/CircularCutoutWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -4728,7 +4728,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PottedPlant_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PottedPlant_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -4772,7 +4772,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PottedPlant_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PottedPlant_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -4816,7 +4816,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
+                "StaticMesh": "Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -4860,7 +4860,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                "StaticMesh": "Models/SkyTower/SkyTower_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -4904,7 +4904,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                "StaticMesh": "Models/SkyTower/SkyTower_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -5708,7 +5708,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
+                "StaticMesh": "Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -5854,7 +5854,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/DiagonalWindowWall/DiagonalWindowWall_Static.fbx.bin",
+                "StaticMesh": "Models/DiagonalWindowWall/DiagonalWindowWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -5951,7 +5951,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/BeanBag/BeanBag_Static.fbx.bin",
+                "StaticMesh": "Models/BeanBag/BeanBag_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6022,7 +6022,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6118,7 +6118,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6239,7 +6239,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6335,7 +6335,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6634,7 +6634,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/PortholeWall/PortholeWall_Static.fbx.bin",
+                "StaticMesh": "Models/PortholeWall/PortholeWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6731,7 +6731,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+                "StaticMesh": "Models/ArchWall/ArchWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6803,7 +6803,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6924,7 +6924,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PalmTall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {

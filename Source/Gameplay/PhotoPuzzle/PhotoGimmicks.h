@@ -344,7 +344,7 @@ public:
 	FRotator GetSeatedViewRotation() const;
 
 	UPROPERTY(EditAnywhere)
-	FString MeshPath = "Engine/Models/Stage1Props/Prop_DeckChair_Static.fbx.bin";
+	FString MeshPath = "Models/Stage1Props/Prop_DeckChair_Static.fbx.bin";
 
 	UPROPERTY(EditAnywhere)
 	FVector MeshScale = FVector(1.05f, 1.05f, 1.05f);

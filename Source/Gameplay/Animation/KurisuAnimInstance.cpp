@@ -14,7 +14,7 @@ void UKurisuAnimInstance::NativeInitializeAnimation()
 	bGraphBuilt = true;
 	auto Load = [](const char* Name)
 	{
-		const FString Path = FString("Engine/Models/Kurisu/Animations/") + Name + ".anim.bin";
+		const FString Path = FString("Models/Kurisu/Animations/") + Name + ".anim.bin";
 		auto* Sequence = UAssetManager::Get().LoadAnimSequence(Path);
 		if (!Sequence)
 			KRS_LOG(Error, "Kurisu animation could not be loaded: {}", Path);

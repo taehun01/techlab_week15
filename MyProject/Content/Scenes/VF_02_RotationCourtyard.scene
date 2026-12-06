@@ -1050,7 +1050,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
+                "StaticMesh": "Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 0,
@@ -4796,7 +4796,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -795,
@@ -4925,7 +4925,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -745,
@@ -5019,7 +5019,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -695,
@@ -5148,7 +5148,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -645,
@@ -5242,7 +5242,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -595,
@@ -5371,7 +5371,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -545,
@@ -5465,7 +5465,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -495,
@@ -5559,7 +5559,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -662,
@@ -5819,7 +5819,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -179.5,
@@ -5948,7 +5948,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -136.5,
@@ -6042,7 +6042,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -93.5,
@@ -6171,7 +6171,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -50.5,
@@ -6265,7 +6265,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -132,
@@ -6359,7 +6359,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -249,
@@ -6453,7 +6453,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -543,
@@ -6547,7 +6547,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/Fab_Armchair_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/Fab_Armchair_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -691,
@@ -6641,7 +6641,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_RoundTable_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_RoundTable_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -539,
@@ -6782,7 +6782,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/RealEasel/RealEasel_Static.fbx.bin",
+                "StaticMesh": "Models/RealEasel/RealEasel_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -424,
@@ -11075,7 +11075,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 748,
@@ -11335,7 +11335,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 775,
@@ -11464,7 +11464,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 618,
@@ -11593,7 +11593,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 638,
@@ -11722,7 +11722,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 658,
@@ -11851,7 +11851,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 678,
@@ -11909,7 +11909,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/RealEasel/RealEasel_Static.fbx.bin",
+                "StaticMesh": "Models/RealEasel/RealEasel_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 555,
@@ -14198,7 +14198,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2644.25,
@@ -14327,7 +14327,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2680.75,
@@ -14421,7 +14421,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2717.25,
@@ -14550,7 +14550,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2753.75,
@@ -14644,7 +14644,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2790.25,
@@ -14773,7 +14773,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2826.75,
@@ -14867,7 +14867,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2718.5,
@@ -14961,7 +14961,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2826,
@@ -15055,7 +15055,7 @@
                   "bSimulatePhysics": false
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 2763,
@@ -15254,7 +15254,7 @@
                   "bSimulatePhysics": true
                 },
                 "Mobility": "Movable",
-                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Static.fbx.bin",
+                "StaticMesh": "Models/Teleporter/Teleporter_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 36.20000076293945,

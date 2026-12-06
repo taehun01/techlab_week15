@@ -249,7 +249,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_SofaCorner_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_SofaCorner_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -293,7 +293,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -425,7 +425,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_Dresser_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -469,7 +469,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -685,7 +685,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+                "StaticMesh": "Models/ArchWall/ArchWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -950,7 +950,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
+                "StaticMesh": "Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -994,7 +994,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                "StaticMesh": "Models/SkyTower/SkyTower_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {

@@ -1680,7 +1680,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1863,7 +1863,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1959,7 +1959,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2055,7 +2055,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2151,7 +2151,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2247,7 +2247,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2448,7 +2448,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/RealEasel/RealEasel_Static.fbx.bin",
+            "MeshPath": "Models/RealEasel/RealEasel_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },

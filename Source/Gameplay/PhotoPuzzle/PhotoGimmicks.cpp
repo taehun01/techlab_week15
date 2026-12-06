@@ -79,7 +79,7 @@ APhotoCopierActor::APhotoCopierActor()
 	BodyMesh->SetupAttachment(RootBox);
 	BodyMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -58.0f));
 	BodyMesh->SetCollisionProfileName(FName("NoCollision"));
-	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Copier/Copier_Static.fbx.bin"))
+	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/Copier/Copier_Static.fbx.bin"))
 		BodyMesh->SetStaticMesh(Mesh);
 	else
 	{
@@ -146,7 +146,7 @@ APhotoPowerPad::APhotoPowerPad()
 	PadBox->SetMobility(EComponentMobility::Static);
 	PadBox->SetCollisionProfileName(FName("BlockAll"));
 
-	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/PowerPad/PowerPad_Static.fbx.bin");
+	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/PowerPad/PowerPad_Static.fbx.bin");
 	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
 
 	BaseMesh = CreateDefaultSubobject<UStaticMeshComponent>("PadBaseMesh");
@@ -336,7 +336,7 @@ APhotoPowerDoor::APhotoPowerDoor()
 	DoorBox->SetMobility(EComponentMobility::Movable);
 	DoorBox->SetCollisionProfileName(FName("BlockAll"));
 
-	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/PowerDoor/PowerDoor_Static.fbx.bin");
+	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/PowerDoor/PowerDoor_Static.fbx.bin");
 	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
 
 	DoorMesh = CreateDefaultSubobject<UStaticMeshComponent>("PowerDoorMesh");
@@ -446,8 +446,8 @@ void APhotoTVActor::BeginPlay()
 	Super::BeginPlay();
 	ActivePowerSources.Reset();
 	const char* MeshKey = bUseModernTV
-		? "Engine/Models/Stage1Props/Prop_TVModern_Static.fbx.bin"
-		: "Engine/Models/Stage1Props/Prop_TVVintage_Static.fbx.bin";
+		? "Models/Stage1Props/Prop_TVModern_Static.fbx.bin"
+		: "Models/Stage1Props/Prop_TVVintage_Static.fbx.bin";
 	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(MeshKey))
 		TVMesh->SetStaticMesh(Mesh);
 	RefreshVisual();
@@ -484,7 +484,7 @@ AFixedCameraStandActor::AFixedCameraStandActor()
 	RootBox->SetMobility(EComponentMobility::Static);
 	RootBox->SetCollisionProfileName(FName("BlockAll"));
 
-	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/FixedCameraStand/FixedCameraStand_Static.fbx.bin");
+	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/FixedCameraStand/FixedCameraStand_Static.fbx.bin");
 	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
 
 	StandMesh = CreateDefaultSubobject<UStaticMeshComponent>("StandMesh");
@@ -586,7 +586,7 @@ AInstantCameraPickupActor::AInstantCameraPickupActor()
 	CameraMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -18.0f));
 	CameraMesh->SetRelativeScale3D(FVector(2.0f, 2.0f, 2.0f));
 	CameraMesh->SetCollisionProfileName(FName("NoCollision"));
-	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/InstantCamera/InstantCamera_Static.fbx.bin"))
+	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/InstantCamera/InstantCamera_Static.fbx.bin"))
 		CameraMesh->SetStaticMesh(Mesh);
 
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
@@ -629,7 +629,7 @@ AFilterMachineActor::AFilterMachineActor()
 	RootBox->SetMobility(EComponentMobility::Static);
 	RootBox->SetCollisionProfileName(FName("BlockAll"));
 
-	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/FilterMachine/FilterMachine_Static.fbx.bin");
+	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/FilterMachine/FilterMachine_Static.fbx.bin");
 	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
 
 	ConsoleMesh = CreateDefaultSubobject<UStaticMeshComponent>("FilterConsoleMesh");
@@ -706,7 +706,7 @@ AGramophoneActor::AGramophoneActor()
 	GramoMesh->SetupAttachment(RootBox);
 	GramoMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -78.0f));
 	GramoMesh->SetCollisionProfileName(FName("NoCollision"));
-	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Gramophone/Gramophone_Static.fbx.bin"))
+	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/Gramophone/Gramophone_Static.fbx.bin"))
 		GramoMesh->SetStaticMesh(Mesh);
 
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");

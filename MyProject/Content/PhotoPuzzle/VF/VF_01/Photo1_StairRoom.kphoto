@@ -321,7 +321,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
+            "MeshPath": "Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -417,7 +417,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/DiagonalWindowWall/DiagonalWindowWall_Static.fbx.bin",
+            "MeshPath": "Models/DiagonalWindowWall/DiagonalWindowWall_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": true
         },
@@ -478,7 +478,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/BeanBag/BeanBag_Static.fbx.bin",
+            "MeshPath": "Models/BeanBag/BeanBag_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -574,7 +574,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_RollingCart_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -705,7 +705,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -801,7 +801,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_PalmBend_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -862,7 +862,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_GrassLarge_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         }
