@@ -260,6 +260,7 @@ TUniquePtr<FSceneViewTargets> FSceneRenderer::CaptureMapArrival(FRenderer* Rende
 		return nullptr;
 	FSceneRenderData RenderData;
 	FSceneRenderer Capture(Preview.get(), ArrivalView, RenderData, true);
+	Capture.bMapArrivalCapture = true;
 	Capture.PortalSkyViewProjection = ArrivalView.ViewProjectionMatrix;
 	Preview->GetScene().UpdateAllTransforms();
 	Capture.InitViews(Renderer, Options);
@@ -569,10 +570,12 @@ void FSceneRenderer::InitViews(FRenderer* Renderer, const FSceneRenderOptions& O
 
 	RenderData.Commit(bLightUploadSucceeded);
 
-	if (!bPortalCapture || PortalShadowDepthAtlas)
+	// 씬 전환 미리보기는 한 번만 그리므로 실제 도착 뷰와 같은 그림자 아틀라스를 쓴다.
+	const bool bUseSceneShadowAtlas = !bPortalCapture || bMapArrivalCapture;
+	if (bUseSceneShadowAtlas || PortalShadowDepthAtlas)
 	{
 		InitDynamicShadows(Options);
-		if (!bPortalCapture)
+		if (bUseSceneShadowAtlas)
 			RenderData.ViewLightResources.CreateShadowDepthAtlasIfNeed(RenderData.ShadowAtlasSliceCount);
 		// 그림자 맵이 생긴 광원에 마스크 채널을 주고 광원 데이터를 다시 올린다.
 		FinalizeShadowLights(Options);
