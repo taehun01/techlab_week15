@@ -49,7 +49,7 @@ public:
 	static bool SaveRgbaPixelsToPng(const std::filesystem::path& Path, uint32 Width, uint32 Height,
 		const uint8* RgbaPixels, uint32 RowPitch = 0, bool bForceOpaqueAlpha = false);
 	static bool SaveTextureToPng(FTexture2D* Texture, const std::filesystem::path& Path,
-		const FPhotoFrame* CropFrame = nullptr);
+		const FPhotoFrame* CropFrame = nullptr, bool bGrayscale = false);
 	static bool SaveTextureToPng(UTexture2D* Texture, const std::filesystem::path& Path);
 
 private:

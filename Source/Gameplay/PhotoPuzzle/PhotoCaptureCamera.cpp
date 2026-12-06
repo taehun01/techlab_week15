@@ -162,7 +162,8 @@ bool RenderViewToPng(
 	uint32 Width,
 	uint32 Height,
 	const FSceneRenderOptions& Options,
-	const std::filesystem::path& DiskPath)
+	const std::filesystem::path& DiskPath,
+	bool bGrayscale = false)
 {
 	if (!World || !Renderer || Width == 0 || Height == 0 || DiskPath.empty())
 		return false;
@@ -200,7 +201,7 @@ bool RenderViewToPng(
 		return false;
 
 	FTexture2D* RenderedColor = TempTargets.GetFrontSceneColor();
-	return RenderedColor && FPhotoCapture::SaveTextureToPng(RenderedColor, DiskPath, nullptr);
+	return RenderedColor && FPhotoCapture::SaveTextureToPng(RenderedColor, DiskPath, nullptr, bGrayscale);
 }
 }
 
@@ -286,7 +287,7 @@ float APhotoCaptureCameraActor::GetEffectiveAspect() const
 float APhotoCaptureCameraActor::GetCroppedVerticalFovDeg() const
 {
 	return PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(
-		PhotoCaptureCameraMath::DefaultPlayerCameraVerticalFovDeg,
+		std::clamp(CaptureFOV, 20.0f, 120.0f),
 		PhotoCaptureCameraMath::DefaultFrameHeightOnScreen);
 }
 
@@ -379,6 +380,8 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	const FMatrix ViewProj = POV.CalculateViewMatrix() * POV.CalculateProjectionMatrix();
 	const FFrustumPlanes WorldVolume = PhotoCaptureCameraMath::BuildWorldCaptureVolume(POV, FarDepth);
 
+	const EMaterialRenderStyle FilterStyle = bCaptureGrayscale ? EMaterialRenderStyle::Grayscale : EMaterialRenderStyle::Default;
+
 	// 1. 비파괴 조각 추출: 원본 씬의 어떤 액터도 수정하지 않고 교집합 조각만 추출한다.
 	TArray<FPhotoPuzzlePiece> Pieces;
 	TArray<AActor*> ForegroundActors;
@@ -419,7 +422,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 			Candidate.bBodyValid = Body.IsValidBodyInstance();
 			Candidate.bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
 			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
-				Candidate.Materials.Add(Mesh->GetMaterial(Slot));
+				Candidate.Materials.Add(PhotoCaptureShared::ApplyFilterStyleToMaterial(Mesh->GetMaterial(Slot), FilterStyle));
 
 			Candidate.bPhotoCaptureTarget = Cuttable->bCanBeCaptured;
 			Candidate.bEnforceCaptureTargetFlag = false;
@@ -441,11 +444,22 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 		}
 	}
 
+	// 1-2. 비파괴 비-절삭 액터 수집 (StaticMesh, Battery, PhotoPickup, PowerPad, TV, Portal)
+	TArray<FPhotoCapturedActor> CapturedActors;
+	TArray<TWeakObjectPtr<AActor>> CapturedSourceActors;
+	PhotoCaptureShared::CollectCapturedActorsInVolume(
+		*CurrentWorld, WorldVolume, Anchor, FilterStyle, CapturedActors, &CapturedSourceActors);
+	for (const TWeakObjectPtr<AActor>& SrcActor : CapturedSourceActors)
+	{
+		if (AActor* Raw = SrcActor.Get())
+			ForegroundActors.Add(Raw);
+	}
+
 	// 2. 오프스크린 렌더링 (1패스: 썸네일 PNG, 2패스: bIncludeBackdrop 시 전경 숨김 배경판 PNG)
 	const FSceneRenderOptions Options = BuildCleanCaptureOptions(CurrentWorld, BaseRenderOptions);
 	CurrentWorld->GetScene().UpdateAllTransforms();
 
-	if (!RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, ThumbnailDiskPath))
+	if (!RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, ThumbnailDiskPath, bCaptureGrayscale))
 		return Fail("Bake failed - could not render or save thumbnail PNG");
 
 	if (bIncludeBackdrop)
@@ -453,7 +467,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 		bool bBackdropRendered = false;
 		{
 			FScopedHideActors HideForeground(CurrentWorld, ForegroundActors);
-			bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath);
+			bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath, bCaptureGrayscale);
 		}
 		if (!bBackdropRendered)
 			return Fail("Bake failed - could not render or save backdrop PNG");
@@ -478,6 +492,9 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	}
 	Asset.FrozenLight = PhotoLightingCapture::Capture(*CurrentWorld, AnchorMatrix, WorldVolume, true);
 	Asset.Pieces = std::move(Pieces);
+	Asset.CapturedActors = std::move(CapturedActors);
+	if (bRequireUprightPlacement)
+		Asset.RequiredPlacementRoll = -POV.Rotation.Roll;
 
 	FString SaveError;
 	if (!PhotoAsset::SaveToFile(Asset, AssetPath, &SaveError))
@@ -501,6 +518,7 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	}
 
 	bLastBakeSuccess = true;
-	LastBakeStatus = "Baked " + std::to_string(Asset.Pieces.Num()) + " piece(s) -> " + AssetPath;
+	LastBakeStatus = "Baked " + std::to_string(Asset.Pieces.Num()) + " piece(s), " +
+		std::to_string(Asset.CapturedActors.Num()) + " actor(s) -> " + AssetPath;
 	return true;
 }

@@ -3,6 +3,7 @@
 #include "Components/SceneComponent.h"
 #include "Containers/Array.h"
 #include "Core/EngineString.h"
+#include "Core/NameTypes.h"
 #include "Core/Types.h"
 #include "Math/Frustum.h"
 #include "Math/Matrix.h"
@@ -10,16 +11,58 @@
 #include "Math/Vector.h"
 #include "Math/Vector4.h"
 #include "Physics/BodyInstance.h"
+#include "Render/RenderEnums.h"
 #include "Render/StaticMeshData.h"
 
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 
 class UMaterial;
 class UTexture2D;
 struct FMeshCutSolid;
+struct FPreCapturedPhoto;
 struct FSceneView;
+
+enum class ECapturedActorKind : uint8
+{
+	StaticMesh,
+	Battery,
+	PowerPad,
+	TV,
+	Portal,
+	PhotoPickup
+};
+
+struct FPhotoCapturedActor
+{
+	ECapturedActorKind Kind = ECapturedActorKind::StaticMesh;
+	EMaterialRenderStyle RenderStyle = EMaterialRenderStyle::Default;
+	FTransform ActorInPhoto;
+	FString MeshPath;
+	TArray<UMaterial*> Materials;
+	bool bUseTriangleMeshCollision = false;
+	FName CollisionProfile = FName("BlockAll");
+	bool bPhotoCaptureTarget = true;
+	bool bUseModernTV = false;
+	bool bRequiresPower = true;
+	FString SourcePowerTargetName;
+	TArray<FString> PoweredTargetNames;
+	int32 RequiredBatteryCount = 1;
+	float BatteryDetectionRadius = 72.0f;
+	float BatteryDetectionHeight = 85.0f;
+	bool bGrayscaleBattery = false;
+	FName DestinationCameraName;
+	FString NextMapPath;
+	int32 RequiredPowerSources = 1;
+	bool bGrayscaleFrame = false;
+	bool bShowLockScreen = false;
+	FString PickupPhotoTitle;
+	FString PickupPhotoAssetPath;
+	TSharedPtr<const FPreCapturedPhoto> PickupPhoto;
+	bool bRepeatContainingPhoto = false;
+};
 
 struct FPhotoPuzzlePiece
 {
@@ -57,7 +100,7 @@ struct FFrozenPhotoLightData
 
 struct FPhotoAssetData
 {
-	static constexpr int32 CurrentVersion = 2;
+	static constexpr int32 CurrentVersion = 3;
 
 	int32 Version = CurrentVersion;
 	float Aspect = 1.5f;
@@ -70,7 +113,9 @@ struct FPhotoAssetData
 	FMatrix PhotoToClip = FMatrix::Identity;
 	FStaticMeshData BackdropMesh;
 	FFrozenPhotoLightData FrozenLight;
+	std::optional<float> RequiredPlacementRoll;
 	TArray<FPhotoPuzzlePiece> Pieces;
+	TArray<FPhotoCapturedActor> CapturedActors;
 };
 
 struct FPhotoAssetMetadata

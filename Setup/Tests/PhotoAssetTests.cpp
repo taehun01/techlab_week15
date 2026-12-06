@@ -646,6 +646,135 @@ int main()
 		FSlicingStats::Reset();
 	}
 
+	// 10. .kphoto v3 round-trip (CapturedActors 6 kinds + RequiredPlacementRoll) and v2 backward compatibility
+	{
+		FPhotoAssetData V3;
+		V3.Aspect = 1.5f;
+		V3.NearClip = 10.0f;
+		V3.CaptureMaxDepth = 1500.0f;
+		V3.PhotoToClip = PhotoAsset::BuildDefaultPhotoToClip(1.5f, 10.0f, 100000.0f);
+		V3.VolumeInPhoto = PhotoAsset::BuildDefaultPhotoVolume(V3.PhotoToClip, 10.0f, 1500.0f);
+		V3.RequiredPlacementRoll = -90.0f;
+
+		// 1) StaticMesh
+		{
+			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
+			A.Kind = ECapturedActorKind::StaticMesh;
+			A.ActorInPhoto = FTransform(FRotator(0.0f, 45.0f, 0.0f).Quaternion(), FVector(200.0f, 10.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+			A.MeshPath = "Cube";
+			A.bUseTriangleMeshCollision = true;
+			A.CollisionProfile = FName("NoCollision");
+			A.bPhotoCaptureTarget = false;
+		}
+		// 2) Battery
+		{
+			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
+			A.Kind = ECapturedActorKind::Battery;
+			A.ActorInPhoto = FTransform(FQuat::Identity(), FVector(250.0f, 0.0f, 20.0f), FVector(1.0f, 1.0f, 1.0f));
+			A.bGrayscaleBattery = true;
+		}
+		// 3) PhotoPickup
+		{
+			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
+			A.Kind = ECapturedActorKind::PhotoPickup;
+			A.ActorInPhoto = FTransform(FQuat::Identity(), FVector(300.0f, -20.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+			A.PickupPhotoTitle = "Inner Photo";
+			A.PickupPhotoAssetPath = "Content/PhotoPuzzle/VF/VF_00/Z13_SourceRoomInnerPhoto.kphoto";
+			A.bRepeatContainingPhoto = true;
+		}
+		// 4) PowerPad
+		{
+			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
+			A.Kind = ECapturedActorKind::PowerPad;
+			A.ActorInPhoto = FTransform(FQuat::Identity(), FVector(350.0f, 0.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+			A.PoweredTargetNames.Add("Door_1");
+			A.PoweredTargetNames.Add("TV_1");
+			A.RequiredBatteryCount = 2;
+			A.BatteryDetectionRadius = 90.0f;
+			A.BatteryDetectionHeight = 110.0f;
+		}
+		// 5) TV
+		{
+			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
+			A.Kind = ECapturedActorKind::TV;
+			A.ActorInPhoto = FTransform(FQuat::Identity(), FVector(400.0f, 0.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+			A.bUseModernTV = true;
+			A.bRequiresPower = false;
+			A.SourcePowerTargetName = "TV_1";
+		}
+		// 6) Portal
+		{
+			FPhotoCapturedActor& A = V3.CapturedActors.Emplace_GetRef();
+			A.Kind = ECapturedActorKind::Portal;
+			A.ActorInPhoto = FTransform(FQuat::Identity(), FVector(450.0f, 0.0f, 0.0f), FVector(1.0f, 1.0f, 1.0f));
+			A.DestinationCameraName = FName("Cam_Next");
+			A.NextMapPath = "Content/Scenes/VF_01_AharonStudio.scene";
+			A.bRequiresPower = true;
+			A.RequiredPowerSources = 2;
+			A.SourcePowerTargetName = "Portal_1";
+			A.bGrayscaleFrame = true;
+			A.bShowLockScreen = true;
+		}
+
+		TArray<uint8> Bytes;
+		FString Err;
+		bPassed &= Check(PhotoAsset::SaveToBytes(V3, Bytes, &Err), "v3 SaveToBytes with 6 CapturedActors must succeed");
+
+		FPhotoAssetData Loaded;
+		bPassed &= Check(PhotoAsset::LoadFromBytes(Bytes, Loaded, {}, &Err), "v3 LoadFromBytes must succeed");
+		bPassed &= Check(Loaded.RequiredPlacementRoll.has_value() && NearEqual(*Loaded.RequiredPlacementRoll, -90.0f),
+			"v3 RequiredPlacementRoll must round-trip");
+		bPassed &= Check(Loaded.CapturedActors.Num() == 6, "v3 must round-trip all 6 CapturedActors");
+		if (Loaded.CapturedActors.Num() == 6)
+		{
+			bPassed &= Check(Loaded.CapturedActors[0].Kind == ECapturedActorKind::StaticMesh &&
+				Loaded.CapturedActors[0].MeshPath == "Cube" &&
+				Loaded.CapturedActors[0].bUseTriangleMeshCollision &&
+				Loaded.CapturedActors[0].CollisionProfile == FName("NoCollision") &&
+				!Loaded.CapturedActors[0].bPhotoCaptureTarget,
+				"StaticMesh CapturedActor must round-trip");
+			bPassed &= Check(Loaded.CapturedActors[1].Kind == ECapturedActorKind::Battery &&
+				Loaded.CapturedActors[1].bGrayscaleBattery,
+				"Battery CapturedActor must round-trip");
+			bPassed &= Check(Loaded.CapturedActors[2].Kind == ECapturedActorKind::PhotoPickup &&
+				Loaded.CapturedActors[2].PickupPhotoTitle == "Inner Photo" &&
+				Loaded.CapturedActors[2].PickupPhotoAssetPath == "Content/PhotoPuzzle/VF/VF_00/Z13_SourceRoomInnerPhoto.kphoto" &&
+				Loaded.CapturedActors[2].bRepeatContainingPhoto,
+				"PhotoPickup CapturedActor must round-trip");
+			bPassed &= Check(Loaded.CapturedActors[3].Kind == ECapturedActorKind::PowerPad &&
+				Loaded.CapturedActors[3].PoweredTargetNames.Num() == 2 &&
+				Loaded.CapturedActors[3].PoweredTargetNames[1] == "TV_1" &&
+				Loaded.CapturedActors[3].RequiredBatteryCount == 2 &&
+				NearEqual(Loaded.CapturedActors[3].BatteryDetectionRadius, 90.0f) &&
+				NearEqual(Loaded.CapturedActors[3].BatteryDetectionHeight, 110.0f),
+				"PowerPad CapturedActor must round-trip");
+			bPassed &= Check(Loaded.CapturedActors[4].Kind == ECapturedActorKind::TV &&
+				Loaded.CapturedActors[4].bUseModernTV &&
+				!Loaded.CapturedActors[4].bRequiresPower &&
+				Loaded.CapturedActors[4].SourcePowerTargetName == "TV_1",
+				"TV CapturedActor must round-trip");
+			bPassed &= Check(Loaded.CapturedActors[5].Kind == ECapturedActorKind::Portal &&
+				Loaded.CapturedActors[5].DestinationCameraName == FName("Cam_Next") &&
+				Loaded.CapturedActors[5].NextMapPath == "Content/Scenes/VF_01_AharonStudio.scene" &&
+				Loaded.CapturedActors[5].bRequiresPower &&
+				Loaded.CapturedActors[5].RequiredPowerSources == 2 &&
+				Loaded.CapturedActors[5].SourcePowerTargetName == "Portal_1" &&
+				Loaded.CapturedActors[5].bGrayscaleFrame &&
+				Loaded.CapturedActors[5].bShowLockScreen,
+				"Portal CapturedActor must round-trip");
+		}
+
+		// v2 backward compatibility (no CapturedActors or RequiredPlacementRoll)
+		const char* V2Json = R"json({"Version": 2, "Aspect": 1.5, "Pieces": []})json";
+		TArray<uint8> V2Bytes;
+		V2Bytes.SetNum(static_cast<int32>(strlen(V2Json)));
+		memcpy(V2Bytes.GetData(), V2Json, V2Bytes.Num());
+		FPhotoAssetData V2Loaded;
+		bPassed &= Check(PhotoAsset::LoadFromBytes(V2Bytes, V2Loaded, {}, &Err) &&
+			V2Loaded.Version == 2 && !V2Loaded.RequiredPlacementRoll.has_value() && V2Loaded.CapturedActors.IsEmpty(),
+			"v2 .kphoto without CapturedActors or RequiredPlacementRoll must remain backward compatible");
+	}
+
 	fs::remove_all(TempDir, Ec);
 	return bPassed ? 0 : 1;
 }

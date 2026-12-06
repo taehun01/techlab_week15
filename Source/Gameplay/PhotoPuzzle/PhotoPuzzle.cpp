@@ -754,19 +754,6 @@ private:
 	TArray<FPreparedPhotoChange> Changes;
 };
 
-UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle)
-{
-	if (!Src || Src->bInverseToneMap || FilterStyle == EMaterialRenderStyle::Default)
-		return Src;
-	UMaterial* Clone = UMaterial::CreateInstance(Src);
-	Clone->RenderStyle = FilterStyle;
-	Clone->bDrawOutline = (FilterStyle == EMaterialRenderStyle::Sketch ||
-		FilterStyle == EMaterialRenderStyle::Painterly ||
-		FilterStyle == EMaterialRenderStyle::PixelArt);
-	Clone->SyncLegacyStates();
-	return Clone;
-}
-
 // 복제된 기믹이 재질을 바꿔도 촬영 스타일을 계속 사용하도록 설정한다.
 void ApplyFilterStyleToActor(AActor& Actor, EMaterialRenderStyle Style)
 {
@@ -790,153 +777,6 @@ bool IsPointInsideVolume(const FFrustumPlanes& Volume, const FVector& P, float T
 FTransform GetComponentWorldTransform(const USceneComponent& Comp)
 {
 	return FTransform(Comp.GetWorldRotation(), Comp.GetWorldLocation(), Comp.GetWorldScale3D());
-}
-
-void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
-	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
-	TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr)
-{
-	OutActors.Reset();
-	for (ULevel* Level : World.GetLevels())
-	{
-		for (AActor* Actor : Level->GetActors())
-		{
-			if (!Actor || World.IsPendingDestroy(Actor) || !PhotoProtection::CanCapture(Actor))
-				continue;
-
-			// 촬영 필터와 배경판에서 숨길 원본 액터를 함께 기록한다.
-			auto AddCapturedActor = [&](FPhotoCapturedActor&& Cap)
-			{
-				Cap.RenderStyle = FilterStyle;
-				if (FilterStyle == EMaterialRenderStyle::Default)
-				{
-					for (UActorComponent* Component : Actor->GetComponents())
-						if (const auto* Mesh = Cast<UStaticMeshComponent>(Component); Mesh && Mesh->PhotoRenderStyle != EMaterialRenderStyle::Default)
-						{
-							Cap.RenderStyle = Mesh->PhotoRenderStyle;
-							break;
-						}
-				}
-				OutActors.Add(std::move(Cap));
-				if (OutSourceActors)
-					OutSourceActors->Add(Actor);
-			};
-
-			if (auto* StaticActor = Cast<AStaticMeshActor>(Actor))
-			{
-				if (!PhotoCuttable::CanCloneActor(StaticActor))
-					continue;
-				UStaticMeshComponent* MeshComp = StaticActor->GetStaticMeshComponent();
-				if (!MeshComp || !MeshComp->GetStaticMesh() || !MeshComp->IsShown(true))
-					continue;
-				const FBox WorldBox = MeshComp->CalcLocalBounds().GetWorldAABB(MeshComp->GetWorldMatrix());
-				uint32 Mask = FrustumAllPlanesMask;
-				if (ClassifyBoxInFrustum(WorldBox, Volume, Mask) == EFrustumTest::Outside)
-					continue;
-				const FVector Center = (WorldBox.Min + WorldBox.Max) * 0.5f;
-				if (!IsPointInsideVolume(Volume, Center, 65.0f))
-					continue;
-
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::StaticMesh;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*MeshComp).GetRelativeTransform(Anchor);
-				Cap.MeshPath = MeshComp->GetStaticMesh()->GetPath();
-				Cap.bUseTriangleMeshCollision = MeshComp->UsesTriangleMeshCollision();
-				Cap.CollisionProfile = MeshComp->GetCollisionEnabled() == ECollisionEnabled::NoCollision
-					? FName("NoCollision") : FName("BlockAll");
-				Cap.bPhotoCaptureTarget = true;
-				for (int32 Slot = 0; Slot < MeshComp->GetNumMaterials(); ++Slot)
-					Cap.Materials.Add(MeshComp->GetMaterial(Slot));
-				AddCapturedActor(std::move(Cap));
-			}
-			else if (auto* Battery = Cast<APhotoPuzzleBattery>(Actor))
-			{
-				if (!Battery->bPhotoCaptureTarget)
-					continue;
-				if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
-					continue;
-				if (!IsPointInsideVolume(Volume, Battery->GetActorLocation(), 20.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::Battery;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Battery->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.bPhotoCaptureTarget = true;
-				Cap.bGrayscaleBattery = Battery->IsGrayscale();
-				AddCapturedActor(std::move(Cap));
-			}
-			else if (auto* Pickup = Cast<APhotoPickupActor>(Actor))
-			{
-				if (!Pickup->bPhotoCaptureTarget || Pickup->IsPickedUp() ||
-					!IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
-					continue;
-				if (!Pickup->bRepeatContainingPhoto && Pickup->PhotoAssetPath.empty() &&
-					!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())
-					continue;
-
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::PhotoPickup;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Pickup->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.PickupPhotoTitle = Pickup->PhotoTitle;
-				Cap.bRepeatContainingPhoto = Pickup->bRepeatContainingPhoto;
-				if (!Cap.bRepeatContainingPhoto)
-				{
-					Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
-					Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
-				}
-				AddCapturedActor(std::move(Cap));
-			}
-			else if (auto* Pad = Cast<APhotoPowerPad>(Actor))
-			{
-				if (!Pad->bPhotoCaptureTarget)
-					continue;
-				if (!IsPointInsideVolume(Volume, Pad->GetActorLocation(), 30.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::PowerPad;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Pad->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.PoweredTargetNames = Pad->PoweredTargetNames;
-				Cap.RequiredBatteryCount = Pad->RequiredBatteryCount;
-				Cap.BatteryDetectionRadius = Pad->DetectionRadius;
-				Cap.BatteryDetectionHeight = Pad->DetectionHeight;
-				Cap.bPhotoCaptureTarget = true;
-				AddCapturedActor(std::move(Cap));
-			}
-			else if (auto* TV = Cast<APhotoTVActor>(Actor))
-			{
-				if (!TV->bPhotoCaptureTarget)
-					continue;
-				if (!IsPointInsideVolume(Volume, TV->GetActorLocation(), 30.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::TV;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*TV->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.bUseModernTV = TV->bUseModernTV;
-				Cap.bRequiresPower = TV->bRequiresPower;
-				Cap.SourcePowerTargetName = TV->GetName();
-				Cap.bPhotoCaptureTarget = true;
-				AddCapturedActor(std::move(Cap));
-			}
-			else if (auto* Portal = Cast<APortalActor>(Actor))
-			{
-				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent())
-					continue;
-				if (!IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::Portal;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.DestinationCameraName = Portal->DestinationCameraName;
-				Cap.NextMapPath = Portal->NextMapPath;
-				Cap.bRequiresPower = Portal->bRequiresPower;
-				Cap.RequiredPowerSources = Portal->RequiredPowerSources;
-				Cap.SourcePowerTargetName = Portal->GetName();
-				Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
-				Cap.bShowLockScreen = Portal->bShowLockScreen;
-				Cap.bPhotoCaptureTarget = true;
-				AddCapturedActor(std::move(Cap));
-			}
-		}
-	}
 }
 
 AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Cap, const FTransform& Anchor,
@@ -1207,7 +1047,7 @@ FNonDestructivePlatformExtractionResult ExtractCapturedCuttablePiecesInVolume(
 			Candidate.bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
 			const EMaterialRenderStyle PieceStyle = FilterStyle == EMaterialRenderStyle::Default ? Mesh->PhotoRenderStyle : FilterStyle;
 			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
-				Candidate.Materials.Add(ApplyFilterStyleToMaterial(Mesh->GetMaterial(Slot), PieceStyle));
+				Candidate.Materials.Add(PhotoCaptureShared::ApplyFilterStyleToMaterial(Mesh->GetMaterial(Slot), PieceStyle));
 			Candidate.bPhotoCaptureTarget = Cuttable->bCanBeCaptured;
 			Candidate.bEnforceCaptureTargetFlag = false;
 			Candidate.bCanCapture = true;
@@ -1321,7 +1161,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	}
 
 	// Prepare nested pickup images before rendering the photograph that contains them.
-	CollectCapturedActorsInVolume(World, Volume, Anchor, FilterStyle, StagedSlot.CapturedActors, &ForegroundActors);
+	PhotoCaptureShared::CollectCapturedActorsInVolume(World, Volume, Anchor, FilterStyle, StagedSlot.CapturedActors, &ForegroundActors);
 	World.GetScene().UpdateAllTransforms();
 
 	FSceneRenderOptions Options{};
@@ -1371,6 +1211,170 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	StagedSlot.ThumbnailSize = FVector2(ThumbW, ThumbW / StagedSlot.Aspect);
 	OutSlot = std::move(StagedSlot);
 	return true;
+}
+}
+
+namespace PhotoCaptureShared
+{
+UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle)
+{
+	if (!Src || Src->bInverseToneMap || FilterStyle == EMaterialRenderStyle::Default)
+		return Src;
+	UMaterial* Clone = UMaterial::CreateInstance(Src);
+	Clone->RenderStyle = FilterStyle;
+	Clone->bDrawOutline = (FilterStyle == EMaterialRenderStyle::Sketch ||
+		FilterStyle == EMaterialRenderStyle::Painterly ||
+		FilterStyle == EMaterialRenderStyle::PixelArt);
+	Clone->SyncLegacyStates();
+	return Clone;
+}
+
+void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
+	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
+	TArray<TWeakObjectPtr<AActor>>* OutSourceActors)
+{
+	OutActors.Reset();
+	for (ULevel* Level : World.GetLevels())
+	{
+		for (AActor* Actor : Level->GetActors())
+		{
+			if (!Actor || World.IsPendingDestroy(Actor) || !PhotoProtection::CanCapture(Actor))
+				continue;
+
+			// 촬영 필터와 배경판에서 숨길 원본 액터를 함께 기록한다.
+			auto AddCapturedActor = [&](FPhotoCapturedActor&& Cap)
+			{
+				Cap.RenderStyle = FilterStyle;
+				if (FilterStyle == EMaterialRenderStyle::Default)
+				{
+					for (UActorComponent* Component : Actor->GetComponents())
+						if (const auto* Mesh = Cast<UStaticMeshComponent>(Component); Mesh && Mesh->PhotoRenderStyle != EMaterialRenderStyle::Default)
+						{
+							Cap.RenderStyle = Mesh->PhotoRenderStyle;
+							break;
+						}
+				}
+				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
+			};
+
+			if (auto* StaticActor = Cast<AStaticMeshActor>(Actor))
+			{
+				if (!PhotoCuttable::CanCloneActor(StaticActor))
+					continue;
+				UStaticMeshComponent* MeshComp = StaticActor->GetStaticMeshComponent();
+				if (!MeshComp || !MeshComp->GetStaticMesh() || !MeshComp->IsShown(true))
+					continue;
+				const FBox WorldBox = MeshComp->CalcLocalBounds().GetWorldAABB(MeshComp->GetWorldMatrix());
+				uint32 Mask = FrustumAllPlanesMask;
+				if (ClassifyBoxInFrustum(WorldBox, Volume, Mask) == EFrustumTest::Outside)
+					continue;
+				const FVector Center = (WorldBox.Min + WorldBox.Max) * 0.5f;
+				if (!IsPointInsideVolume(Volume, Center, 65.0f))
+					continue;
+
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::StaticMesh;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*MeshComp).GetRelativeTransform(Anchor);
+				Cap.MeshPath = MeshComp->GetStaticMesh()->GetPath();
+				Cap.bUseTriangleMeshCollision = MeshComp->UsesTriangleMeshCollision();
+				Cap.CollisionProfile = MeshComp->GetCollisionEnabled() == ECollisionEnabled::NoCollision
+					? FName("NoCollision") : FName("BlockAll");
+				Cap.bPhotoCaptureTarget = true;
+				for (int32 Slot = 0; Slot < MeshComp->GetNumMaterials(); ++Slot)
+					Cap.Materials.Add(MeshComp->GetMaterial(Slot));
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Battery = Cast<APhotoPuzzleBattery>(Actor))
+			{
+				if (!Battery->bPhotoCaptureTarget)
+					continue;
+				if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
+					continue;
+				if (!IsPointInsideVolume(Volume, Battery->GetActorLocation(), 20.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::Battery;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Battery->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.bPhotoCaptureTarget = true;
+				Cap.bGrayscaleBattery = Battery->IsGrayscale();
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Pickup = Cast<APhotoPickupActor>(Actor))
+			{
+				if (!Pickup->bPhotoCaptureTarget || Pickup->IsPickedUp() ||
+					!IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
+					continue;
+				if (!Pickup->bRepeatContainingPhoto && Pickup->PhotoAssetPath.empty() &&
+					!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())
+					continue;
+
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::PhotoPickup;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Pickup->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.bPhotoCaptureTarget = true;
+				Cap.PickupPhotoTitle = Pickup->PhotoTitle;
+				Cap.bRepeatContainingPhoto = Pickup->bRepeatContainingPhoto;
+				if (!Cap.bRepeatContainingPhoto)
+				{
+					Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
+					Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
+				}
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Pad = Cast<APhotoPowerPad>(Actor))
+			{
+				if (!Pad->bPhotoCaptureTarget)
+					continue;
+				if (!IsPointInsideVolume(Volume, Pad->GetActorLocation(), 30.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::PowerPad;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Pad->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.PoweredTargetNames = Pad->PoweredTargetNames;
+				Cap.RequiredBatteryCount = Pad->RequiredBatteryCount;
+				Cap.BatteryDetectionRadius = Pad->DetectionRadius;
+				Cap.BatteryDetectionHeight = Pad->DetectionHeight;
+				Cap.bPhotoCaptureTarget = true;
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* TV = Cast<APhotoTVActor>(Actor))
+			{
+				if (!TV->bPhotoCaptureTarget)
+					continue;
+				if (!IsPointInsideVolume(Volume, TV->GetActorLocation(), 30.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::TV;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*TV->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.bUseModernTV = TV->bUseModernTV;
+				Cap.bRequiresPower = TV->bRequiresPower;
+				Cap.SourcePowerTargetName = TV->GetName();
+				Cap.bPhotoCaptureTarget = true;
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Portal = Cast<APortalActor>(Actor))
+			{
+				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent())
+					continue;
+				if (!IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::Portal;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.DestinationCameraName = Portal->DestinationCameraName;
+				Cap.NextMapPath = Portal->NextMapPath;
+				Cap.bRequiresPower = Portal->bRequiresPower;
+				Cap.RequiredPowerSources = Portal->RequiredPowerSources;
+				Cap.SourcePowerTargetName = Portal->GetName();
+				Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
+				Cap.bShowLockScreen = Portal->bShowLockScreen;
+				Cap.bPhotoCaptureTarget = true;
+				AddCapturedActor(std::move(Cap));
+			}
+		}
+	}
 }
 }
 
@@ -2593,9 +2597,11 @@ void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& 
 	// .kphoto 에셋을 인벤토리 사진 한 장으로 만든다
 	FHeldPhotoSlot Slot;
 	Slot.Pieces = Asset.Pieces;
+	Slot.CapturedActors = Asset.CapturedActors;
 	Slot.Volume = Asset.VolumeInPhoto;
 	Slot.PhotoToClip = Asset.PhotoToClip;
 	Slot.FrozenLight = Asset.FrozenLight;
+	Slot.RequiredPlacementRoll = Asset.RequiredPlacementRoll;
 	PhotoLightingCapture::UploadBakedShadow(Slot.FrozenLight);
 	Slot.PhotoAssetPath = PhotoAsset::NormalizeAssetPath(AssetPath);
 
@@ -3080,7 +3086,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 		return;
 	}
 
-	CollectCapturedActorsInVolume(World, Volume, Anchor, View.PhotoFilterStyle, Capture->CapturedActors, &Capture->ForegroundActors);
+	PhotoCaptureShared::CollectCapturedActorsInVolume(World, Volume, Anchor, View.PhotoFilterStyle, Capture->CapturedActors, &Capture->ForegroundActors);
 
 	// The render callback snapshots the intact scene. Finalize capture on the next world tick.
 	Capture->Texture = std::move(NewTexture);
