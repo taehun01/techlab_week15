@@ -180,6 +180,7 @@
             "DestinationCameraName": "Z10_Stage1PreviewCam",
             "Kind": "Portal",
             "NextMapPath": "Content/Scenes/VF_StageHub.scene",
+            "RenderStyle": "Grayscale",
             "RequiredPowerSources": 1,
             "SourcePowerTargetName": "Z13_TutorialExitPortal",
             "bGrayscaleFrame": true,
@@ -223,7 +224,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -245,6 +246,7 @@
                 }
             ],
             "MeshPath": "Cube",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -272,6 +274,7 @@
             "PoweredTargetNames": [
                 "Z13_TutorialExitPortal"
             ],
+            "RenderStyle": "Grayscale",
             "RequiredBatteryCount": 1,
             "bPhotoCaptureTarget": true
         },
@@ -311,7 +314,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "Unlit",
                         "Shininess": 16.0,
@@ -333,6 +336,7 @@
                 }
             ],
             "MeshPath": "Plane",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -358,42 +362,11 @@
             "Kind": "StaticMesh",
             "Materials": [
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.36000001430511475,
-                            "Y": 0.33000001311302185,
-                            "Z": 0.30000001192092896
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/ArchWall/Materials/ArchWall_AW_Plaster.mat"
                 }
             ],
             "MeshPath": "Models/ArchWall/ArchWall_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": true
         },
@@ -419,77 +392,14 @@
             "Kind": "StaticMesh",
             "Materials": [
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.7406105399131775,
-                            "Y": 0.8228667378425598,
-                            "Z": 0.8396226167678833
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/Stage1Props/Materials/Prop_WallLamp_metal.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 1.0,
-                            "Y": 0.9137254953384399,
-                            "Z": 0.5882353186607361
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/Stage1Props/Materials/Prop_WallLamp_lamp.mat"
                 }
             ],
             "MeshPath": "Models/Stage1Props/Prop_WallLamp_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -529,7 +439,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -551,6 +461,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/Fab_VaseJug_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -590,7 +501,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -612,6 +523,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/Fab_PlantPot_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -625,7 +537,7 @@
                 "Rotation": {
                     "Pitch": 17.523496627807617,
                     "Roll": -175.8196258544922,
-                    "Yaw": 13.644586563110352
+                    "Yaw": 13.644588470458984
                 },
                 "Scale": {
                     "X": 0.7599999904632568,
@@ -651,7 +563,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -673,6 +585,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -712,7 +625,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -734,6 +647,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -773,7 +687,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -808,7 +722,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -830,6 +744,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -869,7 +784,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -891,6 +806,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -930,7 +846,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -965,7 +881,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -987,6 +903,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1026,7 +943,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1048,6 +965,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1087,7 +1005,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1122,7 +1040,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -1144,6 +1062,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1183,7 +1102,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1205,6 +1124,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1216,9 +1136,9 @@
                     "Z": -62.051902770996094
                 },
                 "Rotation": {
-                    "Pitch": 17.77094078063965,
+                    "Pitch": 17.770944595336914,
                     "Roll": -177.09024047851563,
-                    "Yaw": 9.455005645751953
+                    "Yaw": 9.455000877380371
                 },
                 "Scale": {
                     "X": 1.4900000095367432,
@@ -1244,7 +1164,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearClamp",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 22.0,
@@ -1266,6 +1186,7 @@
                 }
             ],
             "MeshPath": "Plane",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1291,182 +1212,23 @@
             "Kind": "StaticMesh",
             "Materials": [
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.1599999964237213,
-                            "Y": 0.10000000149011612,
-                            "Z": 0.05999999865889549
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/RealEasel/Materials/RealEasel_RE_Wood.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.8500000238418579,
-                            "Y": 0.8299999833106995,
-                            "Z": 0.75
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/RealEasel/Materials/RealEasel_RE_Canvas.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.11999999731779099,
-                            "Y": 0.11999999731779099,
-                            "Z": 0.12999999523162842
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/RealEasel/Materials/RealEasel_RE_Can.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.25,
-                            "Y": 0.30000001192092896,
-                            "Z": 0.6000000238418579
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/RealEasel/Materials/RealEasel_RE_Paint.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.41999998688697815,
-                            "Y": 0.2199999988079071,
-                            "Z": 0.14000000059604645
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/RealEasel/Materials/RealEasel_RE_Jar.mat"
                 }
             ],
             "MeshPath": "Models/RealEasel/RealEasel_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1506,7 +1268,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearClamp",
                         "ShadingModel": "Unlit",
                         "Shininess": 22.0,
@@ -1528,6 +1290,7 @@
                 }
             ],
             "MeshPath": "Plane",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1552,6 +1315,7 @@
             "Kind": "PhotoPickup",
             "PickupPhotoAssetPath": "Content/PhotoPuzzle/VF/VF_00/Z13_SourceRoomInnerPhoto.kphoto",
             "PickupPhotoTitle": "기울어진 정원",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bRepeatContainingPhoto": false
         },
@@ -1591,7 +1355,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "Unlit",
                         "Shininess": 16.0,
@@ -1613,6 +1377,7 @@
                 }
             ],
             "MeshPath": "Plane",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1652,7 +1417,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "Unlit",
                         "Shininess": 16.0,
@@ -1674,6 +1439,7 @@
                 }
             ],
             "MeshPath": "Plane",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1713,7 +1479,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "Unlit",
                         "Shininess": 16.0,
@@ -1735,6 +1501,7 @@
                 }
             ],
             "MeshPath": "Plane",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1774,7 +1541,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "Unlit",
                         "Shininess": 16.0,
@@ -1796,6 +1563,7 @@
                 }
             ],
             "MeshPath": "Plane",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1821,77 +1589,14 @@
             "Kind": "StaticMesh",
             "Materials": [
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.800000011920929,
-                            "Y": 0.800000011920929,
-                            "Z": 0.7900000214576721
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/PortholeWall/Materials/PortholeWall_PW_Wall.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.8600000143051147,
-                            "Y": 0.8600000143051147,
-                            "Z": 0.8500000238418579
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/PortholeWall/Materials/PortholeWall_PW_Panel.mat"
                 }
             ],
             "MeshPath": "Models/PortholeWall/PortholeWall_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": true
         },
@@ -1931,7 +1636,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearClamp",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 22.0,
@@ -1952,77 +1657,14 @@
                     }
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.46000000834465027,
-                            "Y": 0.5400000214576721,
-                            "Z": 0.4300000071525574
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/FabPrologue/Materials/VF_LowCabinet_M_DoorFace.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.699999988079071,
-                            "Y": 0.7400000095367432,
-                            "Z": 0.7200000286102295
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/FabPrologue/Materials/VF_LowCabinet_M_MetalHandle.mat"
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_LowCabinet_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2062,7 +1704,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearClamp",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 22.0,
@@ -2083,77 +1725,14 @@
                     }
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.6780000329017639,
-                            "Y": 0.4559476673603058,
-                            "Z": 0.299030601978302
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/Stage1Props/Materials/Prop_WallCabinet_woodDark.mat"
                 },
                 {
-                    "Base": "DefaultMaterial",
-                    "Instance": {
-                        "BaseColor": {
-                            "W": 1.0,
-                            "X": 0.7406105399131775,
-                            "Y": 0.8228667378425598,
-                            "Z": 0.8396226167678833
-                        },
-                        "BlendMode": "Opaque",
-                        "DrawOutline": false,
-                        "FlipNormalY": false,
-                        "MaterialDomain": "Surface",
-                        "OpacityMaskClipValue": 0.3330000042915344,
-                        "Properties": {},
-                        "RenderStyle": "Grayscale",
-                        "SamplerState": "LinearWrap",
-                        "ShadingModel": "DefaultLit",
-                        "Shininess": 32.0,
-                        "SpecularColor": {
-                            "X": 1.0,
-                            "Y": 1.0,
-                            "Z": 1.0
-                        },
-                        "Textures": [
-                            "WhiteTexture",
-                            "FlatNormalTexture"
-                        ],
-                        "TwoSided": false,
-                        "UVScrollSpeed": [
-                            0.0,
-                            0.0
-                        ]
-                    }
+                    "Asset": "Models/Stage1Props/Materials/Prop_WallCabinet_metal.mat"
                 }
             ],
             "MeshPath": "Models/Stage1Props/Prop_WallCabinet_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2193,7 +1772,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearClamp",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 22.0,
@@ -2215,6 +1794,7 @@
                 }
             ],
             "MeshPath": "Cube",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2254,7 +1834,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 16.0,
@@ -2276,6 +1856,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/MS_BookSingle_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2289,7 +1870,7 @@
                 "Rotation": {
                     "Pitch": 17.366775512695313,
                     "Roll": -175.1929931640625,
-                    "Yaw": 15.734577178955078
+                    "Yaw": 15.73458194732666
                 },
                 "Scale": {
                     "X": 0.33000001311302185,
@@ -2315,7 +1896,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -2337,6 +1918,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/Fab_VaseTall_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2376,7 +1958,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -2398,6 +1980,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/Fab_VaseJug_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -2437,7 +2020,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -2459,6 +2042,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         }
@@ -2480,6 +2064,27 @@
             "X": -0.19051149487495422,
             "Y": -0.3618776202201843,
             "Z": 0.9125514030456543
+        },
+        "Shadow": {
+            "DepthFile": "Z13_OuterPhoto_Shadow_10354312743915217245.bin",
+            "PhotoToShadowClip": [
+                -0.000813458813354373,
+                -0.0010689450427889824,
+                -8.541762326785829e-06,
+                0.0,
+                0.0010947600239887834,
+                -0.0006757060764357448,
+                -1.6225127183133736e-05,
+                0.0,
+                0.0002643094339873642,
+                -0.0004911167197860777,
+                4.091511436854489e-05,
+                0.0,
+                0.9232792258262634,
+                1.0027674436569214,
+                0.9754486680030823,
+                1.0
+            ]
         }
     },
     "NearClip": 10.0,
@@ -14022,8 +13627,8 @@
                 },
                 "Rotation": {
                     "Pitch": 17.36679458618164,
-                    "Roll": 175.19308471679688,
-                    "Yaw": -15.73455810546875
+                    "Roll": 175.1930694580078,
+                    "Yaw": -15.734560012817383
                 },
                 "Scale": {
                     "X": 1.0199999809265137,
@@ -14033,12 +13638,12 @@
             },
             "CapturedMeshInPhoto": [
                 0.9370231032371521,
-                -0.2639952301979065,
+                -0.26399528980255127,
                 -0.3044573664665222,
                 0.0,
-                -0.2707667350769043,
+                -0.27076679468154907,
                 -1.0625183582305908,
-                0.08797674626111984,
+                0.08797676861286163,
                 0.0,
                 -0.3090169429779053,
                 5.971047016828379e-07,
@@ -15258,7 +14863,7 @@
     ],
     "RequiredPlacementRoll": -180.0,
     "ThumbnailPath": "Content/PhotoPuzzle/VF/VF_00/Z13_OuterPhoto.png",
-    "Version": 3,
+    "Version": 4,
     "VolumeInPhoto": [
         {
             "Distance": 0.0,
