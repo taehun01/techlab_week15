@@ -2489,7 +2489,7 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	RewindTimeline->Visibility = static_cast<int32>(EUIVisibility::Hidden);
 	Canvas->AddChild(RewindTimeline);
 
-	PhotoHUD->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+	SyncPhotoHUDVisibility();
 	PhotoHUD->SetRootWidget(Canvas);
 	PhotoHUD->SetOwningWorld(GetWorld());
 	PhotoHUD->OnDestroyed = [this]() {
@@ -2505,6 +2505,8 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	PhotoHUD->AddToViewport();
 	if (!PhotoHUD->IsInViewport())
 		PhotoHUD->Destroy();
+	// 씬 액터의 BeginPlay가 먼저 실행되어 이미 시네마틱 모드일 수 있으므로 뷰포트 추가 후에도 비표시를 재확정한다.
+	SyncPhotoHUDVisibility();
 }
 
 void APhotoPuzzlePlayerController::EndPlay()
@@ -5361,6 +5363,8 @@ void APhotoPuzzlePlayerController::ResetFrameInput()
 void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (IsCinematicMode())
+		return;
 	RewindSound.Tick(FPlatformTime::Seconds());
 	UpdateRewindInput();
 	if (PendingCapture)
@@ -5558,7 +5562,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 
 void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
-	if (IsPortalTransitionActive() || PauseMenu) // 메뉴를 닫았을 때 시점이 튀지 않게 쌓지 않는다
+	if (IsCinematicMode() || IsPortalTransitionActive() || PauseMenu) // 시네마틱·전환·메뉴 중 시점이 튀지 않게 입력을 쌓지 않는다
 		return;
 	Super::InputAxis(Axis, Delta);
 	if ((Axis == EGameInputAxis::MouseX || Axis == EGameInputAxis::MouseY) && std::abs(Delta) > 0.01f)
@@ -5584,6 +5588,27 @@ void APhotoPuzzlePlayerController::OnPortalEntered()
 void APhotoPuzzlePlayerController::OnPortalExpansionStarted()
 {
 	PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PortalExpand);
+}
+
+bool APhotoPuzzlePlayerController::IsPhotoHUDVisible() const
+{
+	return PhotoHUD != nullptr
+		&& PhotoHUD->Visibility != static_cast<int32>(EUIVisibility::Collapsed)
+		&& PhotoHUD->Visibility != static_cast<int32>(EUIVisibility::Hidden);
+}
+
+void APhotoPuzzlePlayerController::SyncPhotoHUDVisibility()
+{
+	if (PhotoHUD != nullptr)
+		PhotoHUD->Visibility = static_cast<int32>(IsCinematicMode() ? EUIVisibility::Collapsed : EUIVisibility::HitTestInvisible);
+}
+
+void APhotoPuzzlePlayerController::SetCinematicMode(bool bEnable)
+{
+	Super::SetCinematicMode(bEnable);
+	if (bEnable && PauseMenu)
+		SetPauseMenuOpen(false);
+	SyncPhotoHUDVisibility();
 }
 
 void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
@@ -5625,6 +5650,8 @@ void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
 
 void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector2* ViewportPosition)
 {
+	if (IsCinematicMode())
+		return;
 	if (Key == static_cast<int32>(EKeyCode::Escape))
 	{
 		if (bDown && !IsKeyDown(Key))

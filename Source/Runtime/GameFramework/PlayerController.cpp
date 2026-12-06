@@ -302,3 +302,22 @@ void APlayerController::SetIgnoreLookInput(bool bIgnore)
 		MouseAxisX = MouseAxisY = 0.0f;
 	}
 }
+
+void APlayerController::SetCinematicMode(bool bEnable)
+{
+	if (bCinematicMode == bEnable)
+		return;
+	bCinematicMode = bEnable;
+	SetIgnoreMoveInput(bEnable);
+	SetIgnoreLookInput(bEnable);
+	ClearInputState();
+}
+
+void APlayerController::SetControlRotation(const FRotator& NewRotation)
+{
+	ControlRotation = NewRotation;
+	if (PossessedPawn && PossessedPawn->GetRootComponent())
+	{
+		PossessedPawn->GetRootComponent()->SetWorldRotation(FRotator(0.0f, NewRotation.Yaw, 0.0f), false);
+	}
+}

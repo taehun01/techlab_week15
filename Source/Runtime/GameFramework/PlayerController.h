@@ -87,6 +87,11 @@ public:
 	// 마우스 회전 입력에 대한 차단 요청을 추가하거나 해제
 	void SetIgnoreLookInput(bool bIgnore);
 
+	// 시네마틱 연출 중 이동/시점 입력 차단 및 입력 상태 정리
+	virtual void SetCinematicMode(bool bEnable);
+	bool IsCinematicMode() const { return bCinematicMode; }
+	void SetControlRotation(const FRotator& NewRotation);
+
 protected:
 	// 순간이동이 승인되면 게임별 진입 연출을 시작한다.
 	virtual void OnPortalEntered() {}
@@ -105,6 +110,7 @@ private:
 	bool bPortalConsumedUpKey = false;
 	TOptional<bool> ShowMouseCursorOverride;
 	int32 IgnoreLookInput = 0;
+	bool bCinematicMode = false;
 	// 씬이 명시적으로 요청한 경우에만 클릭을 월드 피킹에 배정
 	bool bWorldClickEnabled = false;
 	// 피킹용으로 받아 두고 스크립트가 아직 읽지 않은 클릭 좌표

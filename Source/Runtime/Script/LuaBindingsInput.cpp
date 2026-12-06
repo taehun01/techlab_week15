@@ -428,6 +428,18 @@ namespace LuaBindingsDetail
 			                 if (APlayerController* Controller = WorldFromEnv(Env, "SetIgnoreMoveInput")->GetPlayerController())
 				                 Controller->SetIgnoreMoveInput(bIgnore);
 		                 });
+
+		Lua.set_function("SetControlRotation", [](sol::this_environment Env, const FRotator& Rotation)
+		                 {
+			                 if (APlayerController* PC = WorldFromEnv(Env, "SetControlRotation")->GetPlayerController())
+				                 PC->SetControlRotation(Rotation);
+		                 });
+
+		Lua.set_function("SetCinematicMode", [](sol::this_environment Env, bool bEnable)
+		                 {
+			                 if (APlayerController* PC = WorldFromEnv(Env, "SetCinematicMode")->GetPlayerController())
+				                 PC->SetCinematicMode(bEnable);
+		                 });
 	}
 
 	void RegisterCameraAction(sol::state& Lua)

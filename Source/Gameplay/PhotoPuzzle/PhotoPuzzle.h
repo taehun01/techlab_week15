@@ -349,6 +349,11 @@ public:
 	void InputAxis(EGameInputAxis Axis, float Delta) override;
 	void ResetFrameInput() override;
 	void ClearInputState() override;
+	void SetCinematicMode(bool bEnable) override;
+	bool IsPauseMenuOpen() const { return PauseMenu != nullptr; }
+	bool IsPhotoHUDVisible() const;
+	float GetStageElapsed() const { return StageElapsed; }
+	int32 GetRewindSampleCount() const { return RewindSamples.Num(); }
 	bool IsRewinding() const { return RewindMode != EPhotoRewindMode::None; }
 	EPhotoRewindMode GetRewindMode() const { return RewindMode; }
 	float GetRewindVisualStrength() const;
@@ -366,6 +371,7 @@ protected:
 private:
 	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
 	void SetPauseMenuOpen(bool bOpen);
+	void SyncPhotoHUDVisibility();
 	void SetCameraMode(bool bActive);
 	void ResetPhotoInput();
 	void TryCapturePhoto(APhotoPuzzleCharacter& Character);

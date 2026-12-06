@@ -6,6 +6,7 @@
 #include "Core/Window.h"
 #include "Core/Windows/WindowsPlatformTime.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
@@ -449,6 +450,10 @@ void UMainMenuWidget::NativeConstruct()
 
 		// 메인 메뉴 월드가 정리된 뒤에도 짧은 클릭음을 끝까지 재생한다.
 		PhotoAudio::PlayOneShot(nullptr, PhotoAudio::EEvent::MenuClick);
+		if (UGameInstance* GameInstance = UGameplayStatics::GetGameInstance(GetOwningWorld()))
+		{
+			GameInstance->SetValue("PlayIntroCinematic", 1.0);
+		}
 		UGameplayStatics::OpenLevel(GetOwningWorld(), FirstStage);
 	};
 

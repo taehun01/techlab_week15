@@ -281,6 +281,9 @@ void APlayerCameraManager::StartCameraFade(float FromAlpha, float ToAlpha, float
 	FadeTimeRemaining = Duration;
 	bAutoAnimateFade = true;
 	bHoldFadeWhenFinished = bHoldWhenFinished;
+	FadeAmount = (Duration <= 0.0f) ? ToAlpha : FromAlpha;
+	if (Duration <= 0.0f && !bHoldWhenFinished)
+		StopCameraFade();
 }
 
 // UpdateCamera에서 if (bEnableFading && bAutoAnimateFade) 일 때 호출
@@ -308,6 +311,10 @@ void APlayerCameraManager::SetLetterbox(float TargetAspect, float BlendTime)
 		LetterboxAspect = TargetAspect;
 	LetterboxTarget = (TargetAspect > 0.0f) ? 1.0f : 0.0f; // 0을 넘기면 해제
 	LetterboxBlendSpeed = (BlendTime > 0.0f) ? 1.0f / BlendTime : 0.0f;
+	if (BlendTime <= 0.0f)
+	{
+		LetterboxAmount = LetterboxTarget;
+	}
 }
 
 void APlayerCameraManager::UpdateLetterbox(float DeltaTime)
