@@ -1,0 +1,32 @@
+{
+    "BaseColor": {
+        "W": 1.0,
+        "X": 0.07000000029802322,
+        "Y": 0.07500000298023224,
+        "Z": 0.07999999821186066
+    },
+    "BlendMode": "Opaque",
+    "DrawOutline": false,
+    "FlipNormalY": false,
+    "MaterialDomain": "Surface",
+    "OpacityMaskClipValue": 0.3330000042915344,
+    "Properties": {},
+    "RenderStyle": "Default",
+    "SamplerState": "LinearWrap",
+    "ShadingModel": "DefaultLit",
+    "Shininess": 32.0,
+    "SpecularColor": {
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0
+    },
+    "Textures": [
+        "",
+        ""
+    ],
+    "TwoSided": false,
+    "UVScrollSpeed": [
+        0.0,
+        0.0
+    ]
+}
