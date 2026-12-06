@@ -210,3 +210,9 @@ function EndPlay()
         FinishCinematic(true)
     end
 end
+
+function OnReload()
+    if State.Active then
+        FinishCinematic(true)
+    end
+end
