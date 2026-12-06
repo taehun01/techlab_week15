@@ -413,7 +413,8 @@ void APhotoPowerDoor::Tick(float DeltaTime)
 		return;
 	const float Step = std::clamp(DeltaTime, 0.0f, 0.1f) * std::max(OpenSpeed, 0.5f);
 	OpenAlpha = (OpenAlpha < Target) ? std::min(Target, OpenAlpha + Step) : std::max(Target, OpenAlpha - Step);
-	DoorBox->SetWorldLocation(ClosedLocation + OpenOffset * OpenAlpha, false);
+	const float EasedAlpha = OpenAlpha * OpenAlpha * (3.0f - 2.0f * OpenAlpha);
+	DoorBox->SetWorldLocation(ClosedLocation + OpenOffset * EasedAlpha, false);
 }
 
 // ============================================================================

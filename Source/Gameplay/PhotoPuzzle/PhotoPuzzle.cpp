@@ -3276,7 +3276,8 @@ void APhotoPuzzlePlayerController::UpdateInteractionFocus(APhotoPuzzleCharacter&
 
 	FHitResult Hit;
 	UInteractableComponent* NextFocus = nullptr;
-	if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	const bool bLineHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+	if (bLineHit)
 	{
 		if (AActor* HitActor = Hit.GetActor())
 		{
@@ -3285,6 +3286,41 @@ void APhotoPuzzlePlayerController::UpdateInteractionFocus(APhotoPuzzleCharacter&
 				Hit.Distance <= Interactable->MaxInteractDistance)
 			{
 				NextFocus = Interactable;
+			}
+		}
+	}
+
+	// 이젤·탁자 등 BlockAll 프롭 위/겹침 상태의 얇은 APhotoPickupActor가 가려질 때 시선 근접 폴백 허용
+	if (!NextFocus)
+	{
+		const FVector Dir = View.Rotation.Quaternion().GetForwardVector();
+		constexpr float PickupAimRadius = 42.0f;
+		constexpr float OverlapGraceDistance = 130.0f;
+		float BestScore = FLT_MAX;
+		for (ULevel* Level : World->GetLevels())
+		{
+			if (!Level)
+				continue;
+			for (AActor* Actor : Level->GetActors())
+			{
+				auto* Pickup = Cast<APhotoPickupActor>(Actor);
+				if (!Pickup || World->IsPendingDestroy(Pickup) || Pickup->IsPickedUp())
+					continue;
+				UInteractableComponent* Inter = Pickup->GetInteractable();
+				if (!Inter || !Inter->bInteractable || Inter->IsHeld())
+					continue;
+				const FVector ToPickup = Pickup->GetActorLocation() - Start;
+				const float Along = FVector::Dot(ToPickup, Dir);
+				if (Along <= 0.0f || Along > Inter->MaxInteractDistance)
+					continue;
+				if (bLineHit && Hit.Distance + OverlapGraceDistance < Along)
+					continue;
+				const float PerpDist = (ToPickup - Dir * Along).Size();
+				if (PerpDist <= PickupAimRadius && PerpDist < BestScore)
+				{
+					BestScore = PerpDist;
+					NextFocus = Inter;
+				}
 			}
 		}
 	}

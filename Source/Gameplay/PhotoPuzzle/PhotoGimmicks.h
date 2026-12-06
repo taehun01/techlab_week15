@@ -136,13 +136,13 @@ public:
 	void Tick(float DeltaTime) override;
 
 	UPROPERTY(EditAnywhere)
-	FVector OpenOffset = FVector(0.0f, 0.0f, 290.0f);
+	FVector OpenOffset = FVector(0.0f, 0.0f, -310.0f);
 
 	UPROPERTY(EditAnywhere)
 	int32 RequiredPowerSources = 1;
 
 	UPROPERTY(EditAnywhere)
-	float OpenSpeed = 4.0f;
+	float OpenSpeed = 2.2f;
 
 	void SetPowerSourceState(const FString& SourceName, bool bPowered);
 	bool IsOpen() const { return bIsOpen; }
