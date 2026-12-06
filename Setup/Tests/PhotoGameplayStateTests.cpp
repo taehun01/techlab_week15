@@ -126,25 +126,25 @@ int main()
 		PhotoGameplayState::FPhotoStateSnapshot State;
 		PhotoGameplayState::ApplyInstantCapture(State, {0, 0, true});
 		bPassed &= Check(State.ActivePhotoIndex == 0 &&
-			State.CaptureStatus == "사진을 촬영했습니다. 담긴 촬영 대상이 없습니다.",
+			State.CaptureStatus == "사진에 담긴 촬영 대상이 없습니다.",
 			"Empty first instant capture must report that the photo has no captured targets");
 
 		PhotoGameplayState::ApplyInstantCapture(State, {2, 0, true});
 		bPassed &= Check(State.ActivePhotoIndex == 1 &&
-			State.CaptureStatus == "사진을 촬영했습니다.",
-			"Instant capture with pieces after an empty slot must report success");
+			State.CaptureStatus.empty(),
+			"Instant capture with pieces must clear the previous empty capture warning");
 
 		// 2b. The new photo is empty after capturing geometry.
 		PhotoGameplayState::ApplyInstantCapture(State, {0, 0, true});
 		bPassed &= Check(State.ActivePhotoIndex == 2 &&
-			State.CaptureStatus == "사진을 촬영했습니다. 담긴 촬영 대상이 없습니다.",
+			State.CaptureStatus == "사진에 담긴 촬영 대상이 없습니다.",
 			"Empty instant capture after a non-empty slot must report that no targets were captured");
 
 		// 2c. The new photo contains an actor and no mesh pieces.
 		PhotoGameplayState::ApplyInstantCapture(State, {0, 1, true});
 		bPassed &= Check(State.ActivePhotoIndex == 3 &&
-			State.CaptureStatus == "사진을 촬영했습니다.",
-			"Instant capture with captured actors and no pieces must report success");
+			State.CaptureStatus.empty(),
+			"Instant capture with captured actors and no pieces must clear the empty capture warning");
 	}
 
 	// Slice 3: SetPhotoHeld / SyncActiveSlot / camera mode vs hold-to-place transitions
@@ -180,7 +180,7 @@ int main()
 			State.PhotoRollAngle == 0.0f &&
 			State.AimBlendAlpha == 0.0f &&
 			State.PlacementStatus.empty() &&
-			State.CaptureStatus == "사진을 촬영했습니다.",
+			State.CaptureStatus.empty(),
 			"Instant capture must stay unheld in camera mode with clean placement state and newest active slot");
 
 		PhotoGameplayState::ApplySetCameraMode(State, false);

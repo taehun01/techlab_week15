@@ -6,8 +6,8 @@ namespace PhotoGameplayState
 	FString ComputeInstantCaptureStatus(const FPhotoSlotSummary& Slot)
 	{
 		return (Slot.PieceCount <= 0 && Slot.CapturedActorCount <= 0)
-			? "사진을 촬영했습니다. 담긴 촬영 대상이 없습니다."
-			: "사진을 촬영했습니다.";
+			? "사진에 담긴 촬영 대상이 없습니다."
+			: "";
 	}
 
 	void ApplySyncActiveSlot(FPhotoStateSnapshot& State, const FPhotoSlotSummary* ActiveSlot)

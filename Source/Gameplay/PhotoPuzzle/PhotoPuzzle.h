@@ -417,6 +417,7 @@ private:
 	TWeakObjectPtr<UCameraModifier_Photo> PhotoModifier;
 	TWeakObjectPtr<AActor> HeldActor;
 	TWeakObjectPtr<UInteractableComponent> FocusedInteractable;
+	const char* UnavailableInteractableStatus = nullptr;
 	TWeakObjectPtr<APerspectivePhotoActor> AligningPerspective;
 	TArray<FPhotoPuzzlePiece> PhotoPieces;
 	TArray<FPhotoCapturedActor> PhotoCapturedActors;
