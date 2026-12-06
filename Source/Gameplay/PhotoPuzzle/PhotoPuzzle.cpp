@@ -2884,7 +2884,7 @@ void APhotoPuzzlePlayerController::UpdateHeldPhotoVisual(UTexture2D* Texture, fl
 // 월드에서 줍는 인스턴트 카메라 에셋으로 손에 드는 프롭을 만든다.
 void APhotoPuzzlePlayerController::CreateHeldCameraProp()
 {
-	UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/InstantCamera/InstantCamera_Static.fbx.bin");
+	UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/InstantCamera/InstantCamera_Static.fbx.bin");
 	if (!Mesh)
 		return;
 
@@ -2935,8 +2935,8 @@ void APhotoPuzzlePlayerController::UpdateHeldProps(APhotoPuzzleCharacter* Charac
 		const FQuat HandRotation = CameraRotation * FRotator(7.0f * (1.0f - Aim) - 22.0f * (1.0f - Lift) - 8.0f * Kick,
 			-12.0f * (1.0f - Aim), -6.0f * (1.0f - Aim) - 12.0f * (1.0f - Lift)).Quaternion();
 		const FVector Center = View.Location + CameraRotation.GetForwardVector() * (36.0f - 20.0f * Aim - 4.0f * Kick) +
-			CameraRotation.GetRightVector() * (13.0f * (1.0f - Aim)) +
-			CameraRotation.GetUpVector() * (-11.0f + 9.0f * Aim - 25.0f * (1.0f - Lift));
+			CameraRotation.GetRightVector() * (22.0f * (1.0f - Aim)) +
+			CameraRotation.GetUpVector() * (-15.0f + 13.0f * Aim - 25.0f * (1.0f - Lift));
 		const FVector Origin = Center - HandRotation.RotateVector(HeldCameraMeshCenter * HeldCameraMeshScale);
 		HeldCameraMesh->SetTransform(FTransform(HandRotation, Origin, FVector(HeldCameraMeshScale)));
 	}
@@ -3219,7 +3219,8 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			CamPickup->SetPickedUp(true);
 			bInstantCameraUnlocked = true;
 			RemainingFilm = CamPickup->GrantFilmCount;
-			CaptureStatus = "인스턴트 카메라를 얻었습니다. [F] 카메라 들기";
+			SetCameraMode(true);
+			CaptureStatus = "인스턴트 카메라를 얻었습니다. [F] 카메라 내리기";
 			KRS_LOG(Info, "[PhotoPuzzle] Picked up Instant Camera (film={})", RemainingFilm);
 			return;
 		}
