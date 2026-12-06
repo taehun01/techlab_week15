@@ -19,6 +19,7 @@
 #include "PhotoPuzzle.generated.h"
 
 class APhotoPickupActor;
+class APhotoPuzzleBackdrop;
 class APerspectivePhotoActor;
 class UBoxComponent;
 class UCameraComponent;
@@ -103,6 +104,7 @@ struct FRewindPhotoEvent
 	TArray<TWeakObjectPtr<AActor>> Spawned;
 	TArray<TWeakObjectPtr<UPhotoCuttableComponent>> CutTargets;
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
+	TArray<TWeakObjectPtr<APhotoPuzzleBackdrop>> CutBackdrops;
 	TWeakObjectPtr<APhotoPickupActor> PickedUpPhoto; // 월드에서 주운 사진 액터. 되감기 때 제자리에 되살린다
 	TWeakObjectPtr<APerspectivePhotoActor> MaterializedPerspective; // 원근 정렬로 실체화된 퍼즐 액터. 되감기 때 조각으로 복원한다
 	TWeakObjectPtr<AActor> RewindGimmickActor; // 복사기·고정카메라·인스턴트카메라 픽업 되감기용
@@ -396,7 +398,8 @@ private:
 		APerspectivePhotoActor* MaterializedPerspective = nullptr,
 		TUniquePtr<FRewindSample> BeforeAction = {}, EPhotoRewindAction Action = EPhotoRewindAction::None,
 		TArray<TWeakObjectPtr<APortalActor>> CutPortals = {},
-		AActor* GimmickActor = nullptr, int32 GimmickPrevCounter = -1);
+		AActor* GimmickActor = nullptr, int32 GimmickPrevCounter = -1,
+		TArray<TWeakObjectPtr<APhotoPuzzleBackdrop>> CutBackdrops = {});
 	FRewindSample CaptureRewindSample(APhotoPuzzleCharacter& Character, float Time) const;
 	TUniquePtr<FRewindSample> CaptureRewindMarker(const char* Action, APhotoPuzzleCharacter* Character) const;
 	void ApplyRewindSample(APhotoPuzzleCharacter& Character, const FRewindSample& A, const FRewindSample& B, float Alpha);
@@ -552,12 +555,24 @@ public:
 	~APhotoPuzzleBackdrop() override;
 	void EndPlay() override;
 	bool InitializeBackdrop(const FStaticMeshData& MeshData, TSharedPtr<UTexture2D> InTexture);
+	// 배경판 절삭 대상 메시 컴포넌트를 반환한다.
+	const UStaticMeshComponent* GetBackdropMeshComponent() const { return Mesh; }
+	bool CommitPhotoCut(const FStaticMeshData& RemainingMesh);
+	void UndoPhotoCut();
+	void DiscardOldestPhotoCut();
 
 private:
+	struct FBackdropCutEntry
+	{
+		TUniquePtr<UStaticMesh> PreviousMesh;
+		bool bWasVisible = true;
+	};
+
 	UStaticMeshComponent* Mesh = nullptr;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	TUniquePtr<UStaticMesh> BackdropMesh;
 	UMaterial* BackdropMaterial = nullptr;
+	TArray<FBackdropCutEntry> CutHistory;
 };
 
 UCLASS()

@@ -4,6 +4,7 @@
 #include "Core/EngineString.h"
 #include "Core/Types.h"
 #include "GameFramework/Actor.h"
+#include "Render/RenderEnums.h"
 #include "PhotoCaptureCamera.generated.h"
 
 class FLineBatcher;
@@ -17,6 +18,16 @@ enum class EPhotoAspectPreset : uint8
 	Landscape3x2,
 	Portrait3x4,
 	Custom
+};
+
+UENUM()
+enum class EPhotoBackdropStyle : uint8
+{
+	Default,
+	Grayscale,
+	Painterly,
+	Sketch,
+	PixelArt
 };
 
 // 에디터 씬에서 구도를 잡아 원본 씬을 훼손하지 않고 .kphoto 사진 에셋과 분리 PNG를 구워내는 비파괴 촬영 도구 (#53)
@@ -64,6 +75,10 @@ public:
 	UPROPERTY(EditAnywhere)
 	bool bCaptureGrayscale = false;
 
+	// bIncludeBackdrop이 true일 때 배경판(하늘·원경) 캡처에 적용할 렌더 스타일 (bCaptureGrayscale이 true면 Grayscale 우선)
+	UPROPERTY(EditAnywhere)
+	EPhotoBackdropStyle BackdropFilterStyle = EPhotoBackdropStyle::Default;
+
 	// true면 촬영 카메라의 -Roll을 RequiredPlacementRoll로 저장해 배치 시 수직 정렬을 강제한다
 	UPROPERTY(EditAnywhere)
 	bool bRequireUprightPlacement = false;
@@ -82,6 +97,7 @@ public:
 	FString GetNormalizedOutputAssetPath() const;
 	FString GetDerivedThumbnailPath() const;
 	FString GetDerivedBackdropTexturePath() const;
+	EMaterialRenderStyle GetEffectiveBackdropFilterStyle() const;
 	FMinimalViewInfo BuildCaptureView(float FarClip = 100000.0f) const;
 
 	void SnapToView(const FVector& Location, const FRotator& Rotation);

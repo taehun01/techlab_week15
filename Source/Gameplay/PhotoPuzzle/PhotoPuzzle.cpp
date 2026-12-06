@@ -341,6 +341,22 @@ EMeshSubtractResult CutPortalSurface(const UStaticMeshComponent& Source, const F
 		Local.Planes, CaptureClipTolerance, Result);
 }
 
+// 새 사진 시야를 가로막는 기존 배경판을 뚫기 위해 원평면을 확장한 절두체를 만든다.
+FFrustumPlanes BuildBackdropCutVolume(const FFrustumPlanes& PlacementVolume, const FTransform& PlacementAnchor,
+	const FStaticMeshData& NewBackdropMesh)
+{
+	FFrustumPlanes CutVolume = PlacementVolume;
+	const FVector Forward = PlacementAnchor.GetForward().GetSafeNormal();
+	if (Forward.IsNearlyZero())
+		return CutVolume;
+	float BackdropFarDepth = 10000.0f;
+	if (!NewBackdropMesh.Vertices.IsEmpty())
+		BackdropFarDepth = std::max(BackdropFarDepth, NewBackdropMesh.AABB.Max.X + 200.0f);
+	const float EyeDepth = FVector::Dot(Forward, PlacementAnchor.Location);
+	CutVolume.Planes[5] = {-Forward, EyeDepth + BackdropFarDepth};
+	return CutVolume;
+}
+
 FString GetStaticMeshLabel(const UStaticMesh* Mesh)
 {
 	if (!Mesh)
@@ -783,13 +799,17 @@ private:
 	bool bStaged = false;
 };
 
-// 복제된 기믹이 재질을 바꿔도 촬영 스타일을 계속 사용하도록 설정한다.
+// 복제된 기믹이 재질을 바꿔도 촬영 스타일을 계속 사용하도록 설정한다. (픽업 사진의 썸네일 표면은 제외)
 void ApplyFilterStyleToActor(AActor& Actor, EMaterialRenderStyle Style)
 {
 	if (Style == EMaterialRenderStyle::Default)
 		return;
+	const UStaticMeshComponent* ProtectedPictureMesh = nullptr;
+	if (const auto* Pickup = Cast<APhotoPickupActor>(&Actor))
+		ProtectedPictureMesh = Pickup->GetPictureMesh();
 	for (UActorComponent* Component : Actor.GetComponents())
-		if (auto* Mesh = Cast<UStaticMeshComponent>(Component); Mesh && !Mesh->IsEditorIcon())
+		if (auto* Mesh = Cast<UStaticMeshComponent>(Component);
+			Mesh && !Mesh->IsEditorIcon() && Mesh != ProtectedPictureMesh)
 			Mesh->PhotoRenderStyle = Style;
 }
 
@@ -4168,6 +4188,29 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		}
 	}
 
+	// 새 사진의 시야를 가로막는 기존 배경판에 절두체 창을 뚫어 새 스타일의 하늘·배경이 가려지지 않게 한다.
+	TArray<TWeakObjectPtr<APhotoPuzzleBackdrop>> CutBackdrops;
+	const FFrustumPlanes BackdropCutVolume = BuildBackdropCutVolume(PlacementVolume, PlacementAnchor, PhotoBackdropMesh);
+	for (ULevel* Level : World.GetLevels())
+	{
+		for (AActor* Actor : Level->GetActors())
+		{
+			auto* ExistingBackdrop = Cast<APhotoPuzzleBackdrop>(Actor);
+			if (!ExistingBackdrop || World.IsPendingDestroy(ExistingBackdrop))
+				continue;
+			const UStaticMeshComponent* BackdropComp = ExistingBackdrop->GetBackdropMeshComponent();
+			if (!BackdropComp || !BackdropComp->IsVisible())
+				continue;
+			FStaticMeshData RemainingBackdrop;
+			const auto Status = CutPortalSurface(*BackdropComp, BackdropCutVolume, RemainingBackdrop);
+			if (Status == EMeshSubtractResult::Subtracted || Status == EMeshSubtractResult::Removed)
+			{
+				if (ExistingBackdrop->CommitPhotoCut(RemainingBackdrop))
+					CutBackdrops.Add(ExistingBackdrop);
+			}
+		}
+	}
+
 	// 찍었을 때의 순수 배경을 Far 평면 배경판으로 월드에 남긴다 (충돌 없음, Rewind 시 자동 제거)
 	TSharedPtr<UTexture2D> BgTex = BackdropTexture ? BackdropTexture : CapturedTexture;
 	if (BgTex && !PhotoBackdropMesh.Vertices.IsEmpty())
@@ -4195,7 +4238,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		}
 
 	PushPhotoEvent(std::move(Spawned), std::move(CutTargets), nullptr, nullptr,
-		std::move(BeforeAction), EPhotoRewindAction::Placement, std::move(CutPortals));
+		std::move(BeforeAction), EPhotoRewindAction::Placement, std::move(CutPortals),
+		nullptr, -1, std::move(CutBackdrops));
 	const int32 PlacedPieces = PhotoPieces.Num();
 	PhotoGameplayState::FPhotoStateSnapshot PostPlaceState = BuildGameplayStateSnapshot();
 	if (PhotoInventory.IsValidIndex(ActivePhotoIndex))
@@ -4240,7 +4284,8 @@ void APhotoPuzzlePlayerController::SetRewindEnabled(bool bInEnabled)
 void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>> Spawned,
 	TArray<TWeakObjectPtr<UPhotoCuttableComponent>> CutTargets, APhotoPickupActor* PickedUpPhoto,
 	APerspectivePhotoActor* MaterializedPerspective, TUniquePtr<FRewindSample> BeforeAction, EPhotoRewindAction Action,
-	TArray<TWeakObjectPtr<APortalActor>> CutPortals, AActor* GimmickActor, int32 GimmickPrevCounter)
+	TArray<TWeakObjectPtr<APortalActor>> CutPortals, AActor* GimmickActor, int32 GimmickPrevCounter,
+	TArray<TWeakObjectPtr<APhotoPuzzleBackdrop>> CutBackdrops)
 {
 	FRewindPhotoEvent& Ev = RewindEvents.Emplace_GetRef();
 	Ev.Time = RecordTime;
@@ -4250,6 +4295,7 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.Spawned = std::move(Spawned);
 	Ev.CutTargets = std::move(CutTargets);
 	Ev.CutPortals = std::move(CutPortals);
+	Ev.CutBackdrops = std::move(CutBackdrops);
 	Ev.PickedUpPhoto = PickedUpPhoto;
 	Ev.MaterializedPerspective = MaterializedPerspective;
 	Ev.RewindGimmickActor = GimmickActor;
@@ -4306,6 +4352,10 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	for (const auto& PortalPtr : Ev.CutPortals)
 		if (APortalActor* Portal = PortalPtr.Get(); Portal && !GetWorld()->IsPendingDestroy(Portal))
 			Portal->UndoPhotoCut();
+
+	for (const auto& BackdropPtr : Ev.CutBackdrops)
+		if (APhotoPuzzleBackdrop* Backdrop = BackdropPtr.Get(); Backdrop && !GetWorld()->IsPendingDestroy(Backdrop))
+			Backdrop->UndoPhotoCut();
 
 	PhotoInventory = Ev.InventorySnapshot;
 	ActivePhotoIndex = Ev.ActivePhotoIndexSnapshot;
@@ -4476,6 +4526,10 @@ void APhotoPuzzlePlayerController::DiscardPhotoEvents(int32 Count)
 		for (const auto& PortalPtr : RewindEvents[Index].CutPortals)
 			if (APortalActor* Portal = PortalPtr.Get(); Portal && !GetWorld()->IsPendingDestroy(Portal))
 				Portal->DiscardOldestPhotoCut();
+	for (int32 Index = 0; Index < Count; ++Index)
+		for (const auto& BackdropPtr : RewindEvents[Index].CutBackdrops)
+			if (APhotoPuzzleBackdrop* Backdrop = BackdropPtr.Get(); Backdrop && !GetWorld()->IsPendingDestroy(Backdrop))
+				Backdrop->DiscardOldestPhotoCut();
 	RewindEvents.RemoveAt(0, Count);
 }
 
@@ -5322,6 +5376,7 @@ void APhotoPuzzleBackdrop::EndPlay()
 	if (Mesh)
 		Mesh->SetStaticMesh(nullptr);
 	BackdropMesh.reset();
+	CutHistory.Reset();
 	BackdropTexture.reset();
 	BackdropMaterial = nullptr;
 	Super::EndPlay();
@@ -5351,6 +5406,61 @@ bool APhotoPuzzleBackdrop::InitializeBackdrop(const FStaticMeshData& MeshData, T
 	Mesh->SetStaticMesh(BackdropMesh.get());
 	Mesh->SetMaterial(0, BackdropMaterial);
 	return true;
+}
+
+// 새 사진 절두체로 뚫린 나머지 배경판 메시를 반영하고 이전 상태를 되감기 스택에 보관한다.
+bool APhotoPuzzleBackdrop::CommitPhotoCut(const FStaticMeshData& RemainingMesh)
+{
+	if (!Mesh || !BackdropMaterial)
+		return false;
+
+	const bool bWasVisible = Mesh->IsVisible();
+	if (RemainingMesh.Indices.IsEmpty() || RemainingMesh.Vertices.IsEmpty())
+	{
+		FBackdropCutEntry& Entry = CutHistory.Emplace_GetRef();
+		Entry.PreviousMesh = std::move(BackdropMesh);
+		Entry.bWasVisible = bWasVisible;
+		Mesh->SetStaticMesh(nullptr);
+		Mesh->SetVisibility(false);
+		return true;
+	}
+
+	TArray<UMaterial*> Materials;
+	Materials.Add(BackdropMaterial);
+	TUniquePtr<UStaticMesh> NewMesh = MakePhotoMesh(this, RemainingMesh, Materials, INDEX_NONE);
+	if (!NewMesh)
+		return false;
+
+	FBackdropCutEntry& Entry = CutHistory.Emplace_GetRef();
+	Entry.PreviousMesh = std::move(BackdropMesh);
+	Entry.bWasVisible = bWasVisible;
+	BackdropMesh = std::move(NewMesh);
+	Mesh->SetStaticMesh(BackdropMesh.get());
+	Mesh->SetMaterial(0, BackdropMaterial);
+	Mesh->SetVisibility(true);
+	return true;
+}
+
+// 가장 최근 배경판 절삭을 되돌려 이전 배경판 메시와 가시성을 복원한다.
+void APhotoPuzzleBackdrop::UndoPhotoCut()
+{
+	if (CutHistory.IsEmpty() || !Mesh)
+		return;
+
+	FBackdropCutEntry Previous = std::move(CutHistory.Last());
+	CutHistory.Pop();
+	Mesh->SetStaticMesh(Previous.PreviousMesh.get());
+	BackdropMesh = std::move(Previous.PreviousMesh);
+	if (BackdropMesh && BackdropMaterial)
+		Mesh->SetMaterial(0, BackdropMaterial);
+	Mesh->SetVisibility(Previous.bWasVisible);
+}
+
+// 만료된 리와인드 이벤트에 대응하는 가장 오래된 배경판 절삭 기록을 정리한다.
+void APhotoPuzzleBackdrop::DiscardOldestPhotoCut()
+{
+	if (!CutHistory.IsEmpty())
+		CutHistory.RemoveAt(0);
 }
 
 APhotoPuzzleExit::APhotoPuzzleExit()

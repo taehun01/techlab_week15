@@ -117,6 +117,43 @@ struct FScopedHideActors
 	TArray<FBackup> Backups;
 };
 
+struct FScopedTempBackdrop
+{
+	// 1패스 썸네일 캡처 동안 스타일화된 배경판을 임시 배치하고 종료 시 제거한다.
+	FScopedTempBackdrop(UWorld* InWorld, const FTransform& Anchor, const FStaticMeshData& MeshData, UTexture2D* Texture)
+		: World(InWorld)
+	{
+		if (!World || !Texture || MeshData.Vertices.IsEmpty())
+			return;
+		auto* Spawned = World->SpawnActor<APhotoPuzzleBackdrop>();
+		if (!Spawned)
+			return;
+		if (USceneComponent* Root = Spawned->GetRootComponent())
+			Root->SetTransform(Anchor);
+		TSharedPtr<UTexture2D> NonOwning(Texture, [](UTexture2D*) {});
+		if (!Spawned->InitializeBackdrop(MeshData, std::move(NonOwning)))
+		{
+			World->DestroyActor(Spawned);
+			return;
+		}
+		Backdrop = Spawned;
+		World->GetScene().UpdateAllTransforms();
+	}
+
+	// 임시 배치한 배경판 액터를 월드에서 제거하고 씬 변환을 정리한다.
+	~FScopedTempBackdrop()
+	{
+		if (World && Backdrop.IsValid() && !World->IsPendingDestroy(Backdrop.Get()))
+		{
+			World->DestroyActor(Backdrop.Get());
+			World->GetScene().UpdateAllTransforms();
+		}
+	}
+
+	UWorld* World = nullptr;
+	TWeakObjectPtr<APhotoPuzzleBackdrop> Backdrop;
+};
+
 FSceneRenderOptions BuildCleanCaptureOptions(UWorld* World, const FSceneRenderOptions* BaseRenderOptions)
 {
 	FSceneRenderOptions Options{};
@@ -322,6 +359,21 @@ FString APhotoCaptureCameraActor::GetDerivedBackdropTexturePath() const
 	return (bIncludeBackdrop && !AssetPath.empty()) ? PhotoAsset::DeriveBackdropTexturePath(AssetPath) : FString{};
 }
 
+// 배경판 캡처에 실제로 적용할 렌더 스타일을 반환한다.
+EMaterialRenderStyle APhotoCaptureCameraActor::GetEffectiveBackdropFilterStyle() const
+{
+	if (bCaptureGrayscale)
+		return EMaterialRenderStyle::Grayscale;
+	switch (BackdropFilterStyle)
+	{
+	case EPhotoBackdropStyle::Grayscale: return EMaterialRenderStyle::Grayscale;
+	case EPhotoBackdropStyle::Painterly: return EMaterialRenderStyle::Painterly;
+	case EPhotoBackdropStyle::Sketch:    return EMaterialRenderStyle::Sketch;
+	case EPhotoBackdropStyle::PixelArt:  return EMaterialRenderStyle::PixelArt;
+	default:                             return EMaterialRenderStyle::Default;
+	}
+}
+
 FMinimalViewInfo APhotoCaptureCameraActor::BuildCaptureView(float FarClip) const
 {
 	const float ExactAspect = GetCaptureAspectForResolution();
@@ -462,20 +514,51 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 
 	// 2. 오프스크린 렌더링 (1패스: 썸네일 PNG, 2패스: bIncludeBackdrop 시 전경 숨김 배경판 PNG)
 	const FSceneRenderOptions Options = BuildCleanCaptureOptions(CurrentWorld, BaseRenderOptions);
+	const EMaterialRenderStyle BackdropStyle = GetEffectiveBackdropFilterStyle();
+	const FMatrix PhotoToClip = AnchorMatrix * ViewProj;
+	FStaticMeshData BackdropMeshData;
+	if (bIncludeBackdrop)
+	{
+		const FVector LocalForward = WorldToAnchor.TransformVector(POV.Rotation.Quaternion().GetForwardVector()).GetSafeNormal();
+		const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), FarClip * 0.5f);
+		BackdropMeshData = PhotoAsset::BuildBackdropMeshData(PhotoToClip, LocalForward, BackdropDepth);
+	}
 	CurrentWorld->GetScene().UpdateAllTransforms();
 
-	if (!RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, ThumbnailDiskPath, FilterStyle))
-		return Fail("Bake failed - could not render or save thumbnail PNG");
-
-	if (bIncludeBackdrop)
+	const bool bUseStyledBackdropInThumb =
+		bIncludeBackdrop && FilterStyle == EMaterialRenderStyle::Default && BackdropStyle != EMaterialRenderStyle::Default;
+	if (bUseStyledBackdropInThumb)
 	{
 		bool bBackdropRendered = false;
 		{
 			FScopedHideActors HideForeground(CurrentWorld, ForegroundActors);
-			bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath, FilterStyle);
+			bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath, BackdropStyle);
 		}
 		if (!bBackdropRendered)
 			return Fail("Bake failed - could not render or save backdrop PNG");
+
+		UTexture2D* StyledBgTex = UAssetManager::Get().ReloadTexture(BackdropTexturePath, false);
+		if (!StyledBgTex)
+			StyledBgTex = UAssetManager::Get().LoadTexture(BackdropTexturePath, false);
+		FScopedTempBackdrop TempBackdrop(CurrentWorld, Anchor, BackdropMeshData, StyledBgTex);
+		if (!RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, ThumbnailDiskPath, FilterStyle))
+			return Fail("Bake failed - could not render or save thumbnail PNG");
+	}
+	else
+	{
+		if (!RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, ThumbnailDiskPath, FilterStyle))
+			return Fail("Bake failed - could not render or save thumbnail PNG");
+
+		if (bIncludeBackdrop)
+		{
+			bool bBackdropRendered = false;
+			{
+				FScopedHideActors HideForeground(CurrentWorld, ForegroundActors);
+				bBackdropRendered = RenderViewToPng(CurrentWorld, Renderer, POV, CapW, CapH, Options, BackdropDiskPath, BackdropStyle);
+			}
+			if (!bBackdropRendered)
+				return Fail("Bake failed - could not render or save backdrop PNG");
+		}
 	}
 
 	// 3. .kphoto JSON 저장
@@ -487,14 +570,10 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 	Asset.bIncludeBackdrop = bIncludeBackdrop;
 	Asset.ThumbnailPath = ThumbnailPath;
 	Asset.BackdropTexturePath = BackdropTexturePath;
-	Asset.PhotoToClip = AnchorMatrix * ViewProj;
+	Asset.PhotoToClip = PhotoToClip;
 	Asset.VolumeInPhoto = PhotoAsset::ToLocalVolume(WorldVolume, AnchorMatrix);
 	if (bIncludeBackdrop)
-	{
-		const FVector LocalForward = WorldToAnchor.TransformVector(POV.Rotation.Quaternion().GetForwardVector()).GetSafeNormal();
-		const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), FarClip * 0.5f);
-		Asset.BackdropMesh = PhotoAsset::BuildBackdropMeshData(Asset.PhotoToClip, LocalForward, BackdropDepth);
-	}
+		Asset.BackdropMesh = std::move(BackdropMeshData);
 	Asset.FrozenLight = PhotoLightingCapture::Capture(*CurrentWorld, AnchorMatrix, WorldVolume, true);
 	Asset.Pieces = std::move(Pieces);
 	Asset.CapturedActors = std::move(CapturedActors);
