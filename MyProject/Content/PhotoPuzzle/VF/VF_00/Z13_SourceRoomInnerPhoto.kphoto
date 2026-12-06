@@ -238,7 +238,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/Fab_PlantPot_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/Fab_PlantPot_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -299,7 +299,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -360,7 +360,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/Fab_PlantPot_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/Fab_PlantPot_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -421,7 +421,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -552,7 +552,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/Stage1Props/Prop_TerraceBench_Static.fbx.bin",
+            "MeshPath": "Models/Stage1Props/Prop_TerraceBench_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -613,7 +613,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -709,7 +709,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -770,7 +770,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -866,7 +866,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -927,7 +927,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1023,7 +1023,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1084,7 +1084,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1180,7 +1180,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1241,7 +1241,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1337,7 +1337,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1398,7 +1398,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         }

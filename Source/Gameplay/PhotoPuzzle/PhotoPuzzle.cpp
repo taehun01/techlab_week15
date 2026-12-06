@@ -5339,7 +5339,7 @@ void APhotoPuzzleExit::PostConstruct()
 void APhotoPuzzleExit::ApplyTeleporterVisuals()
 {
 	UStaticMesh* Body = bUseTeleporterMesh
-		? UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Teleporter/Teleporter_Static.fbx.bin")
+		? UAssetManager::GetAssetByPath<UStaticMesh>("Models/Teleporter/Teleporter_Static.fbx.bin")
 		: nullptr;
 	const bool bShowFbx = Body != nullptr;
 
@@ -5364,7 +5364,7 @@ void APhotoPuzzleExit::ApplyTeleporterVisuals()
 	if (TeleporterMatMesh)
 	{
 		UStaticMesh* Mat = bShowFbx
-			? UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Teleporter/Teleporter_Mat_Static.fbx.bin")
+			? UAssetManager::GetAssetByPath<UStaticMesh>("Models/Teleporter/Teleporter_Mat_Static.fbx.bin")
 			: nullptr;
 		TeleporterMatMesh->SetStaticMesh(Mat);
 		TeleporterMatMesh->SetVisibility(Mat != nullptr);
@@ -5372,7 +5372,7 @@ void APhotoPuzzleExit::ApplyTeleporterVisuals()
 	if (TeleporterBoxMesh)
 	{
 		UStaticMesh* SideBox = bShowFbx
-			? UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Teleporter/Teleporter_Box_Static.fbx.bin")
+			? UAssetManager::GetAssetByPath<UStaticMesh>("Models/Teleporter/Teleporter_Box_Static.fbx.bin")
 			: nullptr;
 		TeleporterBoxMesh->SetStaticMesh(SideBox);
 		TeleporterBoxMesh->SetVisibility(SideBox != nullptr);

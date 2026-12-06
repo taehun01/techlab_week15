@@ -216,7 +216,7 @@
                     }
                 }
             ],
-            "MeshPath": "Engine/Models/ArchWall/ArchWall_Static.fbx.bin",
+            "MeshPath": "Models/ArchWall/ArchWall_Static.fbx.bin",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": true
         }

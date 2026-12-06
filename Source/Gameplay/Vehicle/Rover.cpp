@@ -12,7 +12,7 @@
 namespace
 {
 	constexpr const char* BodyMeshPath = "FBX/Rover_Body/Rover_Body_Static.fbx.bin";
-	constexpr const char* DriverMeshPath = "Engine/Models/Kurisu/Kurisu.fbx.bin";
+	constexpr const char* DriverMeshPath = "Models/Kurisu/Kurisu.fbx.bin";
 	constexpr const char* WheelMeshPathL = "FBX/Rover_Wheel_L/Rover_Wheel_L_Static.fbx.bin";
 	constexpr const char* WheelMeshPathR = "FBX/Rover_Wheel_R/Rover_Wheel_R_Static.fbx.bin";
 	const char* const FenderMeshPaths[] = {

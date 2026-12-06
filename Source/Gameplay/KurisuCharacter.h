@@ -14,7 +14,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 
-	static constexpr const char* DefaultMeshPath = "Engine/Models/Kurisu/Kurisu.fbx.bin";
+	static constexpr const char* DefaultMeshPath = "Models/Kurisu/Kurisu.fbx.bin";
 	// Measured root travel speeds of the bundled Walk and Run source clips, in cm/s.
 	static constexpr float WalkAnimationSpeed = 146.02f;
 	static constexpr float RunAnimationSpeed = 328.39f;

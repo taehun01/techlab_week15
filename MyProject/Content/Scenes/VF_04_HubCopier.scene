@@ -650,7 +650,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
+                "StaticMesh": "Models/DistantMountainRing/DistantMountainRing_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -694,7 +694,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/SkyTower/SkyTower_Static.fbx.bin",
+                "StaticMesh": "Models/SkyTower/SkyTower_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2555,7 +2555,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
+                "StaticMesh": "Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -2633,7 +2633,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -383,
@@ -2918,7 +2918,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -233,
@@ -3045,7 +3045,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -185,
@@ -3172,7 +3172,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -137,
@@ -3299,7 +3299,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -89,
@@ -3426,7 +3426,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -41,
@@ -3553,7 +3553,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 7,
@@ -3715,7 +3715,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/Fab_OakTree_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/Fab_OakTree_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -155,
@@ -3807,7 +3807,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_HeartIvyCurtain_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": -327,
@@ -5506,7 +5506,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1702.5,
@@ -5633,7 +5633,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1750.5,
@@ -5760,7 +5760,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1798.5,
@@ -5887,7 +5887,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1846.5,
@@ -6014,7 +6014,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1894.5,
@@ -6141,7 +6141,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1942.5,
@@ -6303,7 +6303,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/Fab_OakTree_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/Fab_OakTree_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1850,
@@ -6359,7 +6359,7 @@
               "DefaultSubobjectName": "UStaticMeshComponent",
               "Parent": "",
               "Properties": {
-                "StaticMesh": "Engine/Models/Stage1Props/Prop_DeckChair_Static.fbx.bin",
+                "StaticMesh": "Models/Stage1Props/Prop_DeckChair_Static.fbx.bin",
                 "Mobility": "Static",
                 "Transform": {
                   "Location": {
@@ -6630,7 +6630,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1294.5,
@@ -6757,7 +6757,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1342.5,
@@ -6884,7 +6884,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1390.5,
@@ -7169,7 +7169,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1885,
@@ -7296,7 +7296,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1933,
@@ -7423,7 +7423,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1981,
@@ -7515,7 +7515,7 @@
                   "CollisionProfileName": "NoCollision"
                 },
                 "Mobility": "Static",
-                "StaticMesh": "Engine/Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+                "StaticMesh": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
                 "Transform": {
                   "Location": {
                     "X": 1920,

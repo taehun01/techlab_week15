@@ -474,8 +474,8 @@ int main()
 		};
 
 		for (const char* AssetRelPath : {
-			"EngineResources/Models/Stage1Props/Prop_TVModern_Static.fbx.bin",
-			"EngineResources/Models/Stage1Props/Prop_Books_Static.fbx.bin"})
+			"MyProject/Content/Models/Stage1Props/Prop_TVModern_Static.fbx.bin",
+			"MyProject/Content/Models/Stage1Props/Prop_Books_Static.fbx.bin"})
 		{
 			const FString AssetPath = ResolveAssetPath(AssetRelPath);
 			bPassed &= Check(!AssetPath.empty(), "Representative imported asset file must exist");
@@ -526,7 +526,7 @@ int main()
 			}
 		}
 
-		const FString RugPath = ResolveAssetPath("EngineResources/Models/Stage1Props/Prop_RugRect_Static.fbx.bin");
+		const FString RugPath = ResolveAssetPath("MyProject/Content/Models/Stage1Props/Prop_RugRect_Static.fbx.bin");
 		if (!RugPath.empty())
 		{
 			FFbxBakedMesh RugBaked;
@@ -540,7 +540,7 @@ int main()
 			}
 		}
 
-		const FString OpenAssetPath = ResolveAssetPath("EngineResources/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin");
+		const FString OpenAssetPath = ResolveAssetPath("MyProject/Content/Models/GlassBlockWall/GlassBlockWall_Static.fbx.bin");
 		if (!OpenAssetPath.empty())
 		{
 			FFbxBakedMesh OpenBaked;
@@ -778,9 +778,9 @@ int main()
 		};
 
 		for (const char* HighPolyAsset : {
-			"EngineResources/Models/Teleporter/Teleporter_Box_Static.fbx.bin",
-			"EngineResources/Models/Teleporter/Teleporter_Static.fbx.bin",
-			"EngineResources/Models/ArchWall/ArchWall_Static.fbx.bin"})
+			"MyProject/Content/Models/Teleporter/Teleporter_Box_Static.fbx.bin",
+			"MyProject/Content/Models/Teleporter/Teleporter_Static.fbx.bin",
+			"MyProject/Content/Models/ArchWall/ArchWall_Static.fbx.bin"})
 		{
 			const FString AssetPath = ResolveAssetPath(HighPolyAsset);
 			bPassed &= Check(!AssetPath.empty(), HighPolyAsset);

@@ -175,7 +175,7 @@ bool APortalActor::UsesGrayscaleWindow(const UStaticMeshComponent& VisualFrame) 
 void APortalActor::ApplyFrameStyle()
 {
 	UStaticMesh* FbxMesh = bUseTeleporterMesh
-		? UAssetManager::GetAssetByPath<UStaticMesh>("Engine/Models/Teleporter/Teleporter_Static.fbx.bin")
+		? UAssetManager::GetAssetByPath<UStaticMesh>("Models/Teleporter/Teleporter_Static.fbx.bin")
 		: nullptr;
 	const bool bShowFbx = FbxMesh != nullptr;
 	if (TeleporterMesh)

@@ -1036,7 +1036,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Movable",
-                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Static.fbx.bin",
+                                "StaticMesh": "Models/Teleporter/Teleporter_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 0,
@@ -1113,7 +1113,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Movable",
-                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Mat_Static.fbx.bin",
+                                "StaticMesh": "Models/Teleporter/Teleporter_Mat_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": 108,
@@ -1190,7 +1190,7 @@
                                     "bSimulatePhysics": true
                                 },
                                 "Mobility": "Movable",
-                                "StaticMesh": "Engine/Models/Teleporter/Teleporter_Box_Static.fbx.bin",
+                                "StaticMesh": "Models/Teleporter/Teleporter_Box_Static.fbx.bin",
                                 "Transform": {
                                     "Location": {
                                         "X": -12,
