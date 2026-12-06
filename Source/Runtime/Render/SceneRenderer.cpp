@@ -803,6 +803,8 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 					for (int32 Index = 0; Index < static_cast<int32>(EVertexFactoryType::Count); ++Index)
 						DepthPrograms.Add(FShaderProgram(nullptr, DepthPipeline->Shader->PixelShader));
 					FShaderProgram* UnlitBase = FRenderResourceManager::GetForwardShaderProgram(ELightingModel::Unlit);
+					FShaderProgram* UnlitFilmSliceBase = FRenderResourceManager::GetForwardShaderProgram(
+					    ELightingModel::Unlit, EMaterialRenderStyle::FilmSlice);
 					TArray<FMeshDrawBatch> DepthBatches = ForwardBatches;
 					for (FMeshDrawBatch& Batch : DepthBatches)
 					{
@@ -810,10 +812,13 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 						const ERasterizerState OriginalRasterizer = Batch.Pipeline.RasterizerState;
 						if (Batch.bIsMasked && UnlitBase)
 						{
-							// Masked 머티리얼은 알파 클립을 실행해 투명 픽셀의 깊이를 기록하지 않는다
-							FShaderProgram* MaskedShader = Batch.bDepthUsesOwnShader
-							    ? Batch.Pipeline.Shader
-							    : FRenderResourceManager::ResolveShader(UnlitBase, Batch.VertexFactory->GetType());
+							// Masked 머티리얼은 알파 클립을 실행해 투명 픽셀의 깊이를 기록하지 않는다.
+							// DepthPrepass는 LightCulling/ShadowProjection 이전이므로 반드시 Unlit 변형을 써야 한다.
+							FShaderProgram* MaskedBase = (Batch.bDepthUsesOwnShader && UnlitFilmSliceBase)
+							    ? UnlitFilmSliceBase
+							    : UnlitBase;
+							FShaderProgram* MaskedShader = FRenderResourceManager::ResolveShader(
+							    MaskedBase, Batch.VertexFactory->GetType());
 							Batch.Pipeline = *DepthPipeline;
 							Batch.Pipeline.RasterizerState = OriginalRasterizer;
 							if (MaskedShader)
