@@ -183,8 +183,11 @@ TUniquePtr<FSceneViewTargets> FSceneRenderer::CaptureMapArrival(FRenderer* Rende
 	}
 
 	const FRotator Rotation(0.0f, Start ? Start->GetActorRotation().Yaw : 0.0f, 0.0f);
+	const FVector EffectiveCameraOffset = LocalCameraOffset.SizeSquared() > SMALL_NUMBER
+		? LocalCameraOffset
+		: FVector(0.0f, 0.0f, 65.0f);
 	const FVector Location = (Start ? Start->GetActorLocation() : FVector::ZeroVector) +
-	    Rotation.Quaternion().RotateVector(LocalCameraOffset);
+	    Rotation.Quaternion().RotateVector(EffectiveCameraOffset);
 	FSceneView ArrivalView = MainView;
 	ArrivalView.ViewIndex = INDEX_NONE;
 	ArrivalView.ViewRect = FRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
