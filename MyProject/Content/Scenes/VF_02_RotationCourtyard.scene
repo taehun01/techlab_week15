@@ -87,6 +87,7 @@
                     "Properties": {
                         "InitialFilmCount": -1,
                         "InitialFilterName": "Default",
+                        "PlayerCaptureMaxDepth": 0.0,
                         "RewindBridgePartPrefix": "",
                         "RewindBridgeTriggerPlank": "",
                         "ScriptPath": "",
@@ -559,8 +560,8 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 42.00000762939453,
-                                        "Roll": 0.0,
-                                        "Yaw": 136.00001525878906
+                                        "Roll": 1.1488659765745979e-06,
+                                        "Yaw": 136.00003051757813
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -1095,6 +1096,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -1243,6 +1245,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -1391,6 +1394,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -1539,6 +1543,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -1687,6 +1692,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -1835,6 +1841,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -1983,6 +1990,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -2131,6 +2139,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -2279,6 +2288,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -2427,6 +2437,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -2575,6 +2586,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -2723,6 +2735,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -2871,6 +2884,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -3019,6 +3033,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -3167,6 +3182,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -3315,6 +3331,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -3463,6 +3480,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -3611,6 +3629,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -3759,6 +3778,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -3907,6 +3927,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -4055,6 +4076,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -4203,6 +4225,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -4351,6 +4374,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -4499,6 +4523,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -4647,6 +4672,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -4795,6 +4821,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -4943,6 +4970,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -5091,6 +5119,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -5239,6 +5268,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -5387,6 +5417,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -5535,6 +5566,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -5683,6 +5715,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -5831,6 +5864,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -5979,6 +6013,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -6127,6 +6162,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -6275,6 +6311,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -6423,6 +6460,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -6571,6 +6609,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -6719,6 +6758,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -6867,6 +6907,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -7015,6 +7056,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -7163,6 +7205,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -7311,6 +7354,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -7459,6 +7503,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -7607,6 +7652,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -7755,6 +7801,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -7938,6 +7985,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -8086,6 +8134,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -8269,6 +8318,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -8417,6 +8467,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -8600,6 +8651,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -8748,6 +8800,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -8863,7 +8916,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000001907348633
+                                        "Yaw": 15.000003814697266
                                     },
                                     "Scale": {
                                         "X": 0.8299999833106995,
@@ -8896,6 +8949,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -9044,6 +9098,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -9192,6 +9247,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -9340,6 +9396,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -9523,6 +9580,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -9671,6 +9729,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -9854,6 +9913,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -9969,7 +10029,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000001907348633
+                                        "Yaw": 15.000003814697266
                                     },
                                     "Scale": {
                                         "X": 0.8299999833106995,
@@ -10002,6 +10062,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -10150,6 +10211,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -10298,6 +10360,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -10446,6 +10509,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -10594,6 +10658,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -10742,6 +10807,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -10854,6 +10920,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -11002,6 +11069,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -11071,7 +11139,7 @@
                                 },
                                 "BoxExtent": {
                                     "X": 22.0,
-                                    "Y": 18.200000762939453,
+                                    "Y": 18.205860137939453,
                                     "Z": 4.0
                                 },
                                 "Mobility": "Static",
@@ -11202,7 +11270,7 @@
                                     },
                                     "Scale": {
                                         "X": 0.41999998688697815,
-                                        "Y": 0.3440000116825104,
+                                        "Y": 0.3441171944141388,
                                         "Z": 0.019999999552965164
                                     }
                                 },
@@ -11249,7 +11317,7 @@
                                             "Z": 1.0
                                         },
                                         "Textures": [
-                                            "",
+                                            "PhotoPuzzle/VF/VF_02/FirstCorridorPhoto.png",
                                             "FlatNormalTexture"
                                         ],
                                         "TwoSided": true,
@@ -11310,13 +11378,13 @@
                                         "Z": 1.149999976158142
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 3.597218528739177e-05,
+                                        "Roll": 180.0000457763672,
+                                        "Yaw": 180.0000457763672
                                     },
                                     "Scale": {
                                         "X": 0.36000001430511475,
-                                        "Y": 0.23999999463558197,
+                                        "Y": 0.24011719226837158,
                                         "Z": 1.0
                                     }
                                 },
@@ -11340,7 +11408,7 @@
                             "Parent": "",
                             "Properties": {
                                 "ActionLabel": "Pick up",
-                                "DisplayName": "Photo",
+                                "DisplayName": "같은 회랑",
                                 "HighlightColor": {
                                     "A": 1.0,
                                     "B": 0.550000011920929,
@@ -11703,6 +11771,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -11851,6 +11920,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -11999,6 +12069,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -12147,6 +12218,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -12295,6 +12367,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -12443,6 +12516,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -12591,6 +12665,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -12739,6 +12814,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -13086,6 +13162,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -13234,6 +13311,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -13382,6 +13460,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -13530,8 +13609,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -13678,6 +13758,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -13826,6 +13907,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -13974,6 +14056,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -14122,6 +14205,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -14270,6 +14354,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -14418,6 +14503,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -14566,6 +14652,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -14679,8 +14766,8 @@
                                         "Z": 234.0
                                     },
                                     "Rotation": {
-                                        "Pitch": -51.8427734375,
-                                        "Roll": 2.763819566098391e-06,
+                                        "Pitch": -51.842777252197266,
+                                        "Roll": 5.527639132196782e-06,
                                         "Yaw": 89.99999237060547
                                     },
                                     "Scale": {
@@ -14714,6 +14801,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -14862,6 +14950,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -14975,9 +15064,9 @@
                                         "Z": 305.5
                                     },
                                     "Rotation": {
-                                        "Pitch": -3.9646546840667725,
+                                        "Pitch": -3.9646549224853516,
                                         "Roll": 2.139554737823346e-07,
-                                        "Yaw": 90.00000762939453
+                                        "Yaw": 90.00001525878906
                                     },
                                     "Scale": {
                                         "X": 1.012422800064087,
@@ -15010,6 +15099,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -15123,7 +15213,7 @@
                                         "Z": 294.5
                                     },
                                     "Rotation": {
-                                        "Pitch": 17.495758056640625,
+                                        "Pitch": 17.495759963989258,
                                         "Roll": -8.951857921601913e-07,
                                         "Yaw": 89.99999237060547
                                     },
@@ -15158,6 +15248,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -15272,7 +15363,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 46.701351165771484,
-                                        "Roll": -2.489857706677867e-06,
+                                        "Roll": 2.489857706677867e-06,
                                         "Yaw": 89.99998474121094
                                     },
                                     "Scale": {
@@ -15306,6 +15397,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -15454,6 +15546,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -15602,6 +15695,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -15750,6 +15844,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -15898,6 +15993,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -16046,6 +16142,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -16194,6 +16291,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -16342,6 +16440,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -16490,6 +16589,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -16638,6 +16738,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -16786,6 +16887,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -16934,6 +17036,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -17082,6 +17185,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -17230,6 +17334,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -17378,6 +17483,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -17526,6 +17632,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -17674,6 +17781,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -17822,6 +17930,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -17970,6 +18079,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -18118,8 +18228,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -18266,6 +18377,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -18414,6 +18526,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -18562,8 +18675,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -18745,8 +18859,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -18895,7 +19010,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 36.999996185302734
+                                        "Yaw": 36.99999237060547
                                     },
                                     "Scale": {
                                         "X": 0.49000000953674316,
@@ -18928,8 +19043,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -19078,7 +19194,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 74.00000762939453
+                                        "Yaw": 74.00001525878906
                                     },
                                     "Scale": {
                                         "X": 0.49000000953674316,
@@ -19111,8 +19227,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -19294,8 +19411,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -19406,8 +19524,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -19554,8 +19673,9 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -20075,6 +20195,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -20223,6 +20344,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -20371,6 +20493,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -20519,6 +20642,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -20661,14 +20785,15 @@
                             "Name": "PhotoCuttable",
                             "Parent": "",
                             "Properties": {
-                                "CutMode": "Auto",
+                                "CutMode": "SurfaceOnly",
                                 "DebugCutHalfExtent": {
                                     "X": 0.0,
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -20815,6 +20940,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -20963,6 +21089,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": true,
                                 "bCanBeCut": true,
@@ -21105,14 +21232,15 @@
                             "Name": "PhotoCuttable",
                             "Parent": "",
                             "Properties": {
-                                "CutMode": "Auto",
+                                "CutMode": "SurfaceOnly",
                                 "DebugCutHalfExtent": {
                                     "X": 0.0,
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": true,
+                                "bCanBeCaptured": false,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -21259,6 +21387,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -21407,6 +21536,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -21555,6 +21685,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -21703,6 +21834,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -21851,6 +21983,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -21999,6 +22132,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -22147,6 +22281,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -22295,6 +22430,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -22443,6 +22579,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -22591,6 +22728,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -22739,6 +22877,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -22887,6 +23026,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -23035,6 +23175,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -23183,6 +23324,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -23366,6 +23508,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -23514,6 +23657,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -23697,6 +23841,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -23845,6 +23990,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -24028,6 +24174,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -24143,7 +24290,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000001907348633
+                                        "Yaw": 15.000003814697266
                                     },
                                     "Scale": {
                                         "X": 0.8299999833106995,
@@ -24176,6 +24323,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -24324,6 +24472,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -24472,6 +24621,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -25270,6 +25420,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -25418,6 +25569,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -25566,6 +25718,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -25714,6 +25867,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -25862,6 +26016,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -26010,6 +26165,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -26158,6 +26314,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -26306,6 +26463,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -26454,6 +26612,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -26602,6 +26761,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -26750,6 +26910,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -26898,6 +27059,7 @@
                                     "Y": 0.0,
                                     "Z": 0.0
                                 },
+                                "TargetMeshName": "None",
                                 "bAutoActivate": true,
                                 "bCanBeCaptured": false,
                                 "bCanBeCut": true,
@@ -27034,7 +27196,7 @@
                     "Properties": {
                         "AspectPreset": "Landscape3x2",
                         "BackdropFilterStyle": "Default",
-                        "CaptureFOV": 73.0,
+                        "CaptureFOV": 60.0,
                         "CaptureMaxDepth": 1050.0,
                         "CaptureWidth": 1024,
                         "CustomAspect": 1.5,
