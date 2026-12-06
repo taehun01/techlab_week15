@@ -96,6 +96,12 @@ public:
 	bool bInverseToneMap = false;
 	// 물감 번짐 복원 진행률 (< 0이면 비활성, 0.0~1.0이면 해당 비율만큼 물감이 번져 나타남)
 	float PaintReveal = -1.0f;
+	// 사진 배치 조각의 1단계 로컬 고정 광원 (true면 SceneLights/ScreenShadowMask 대신 아래 광원으로 셰이딩)
+	bool bUseFrozenPhotoLight = false;
+	FVector FrozenDirectionalDirection = FVector(0.0f, 0.0f, -1.0f);
+	FVector FrozenDirectionalColor = FVector(1.0f, 1.0f, 1.0f);
+	float FrozenDirectionalIntensity = 0.0f;
+	FVector4 FrozenAmbientColorIntensity = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
 	float OpacityMaskClipValue = 0.333f;
 
 	FVector4 BaseColor = FVector4(1, 1, 1, 1);

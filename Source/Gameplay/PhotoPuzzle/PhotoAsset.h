@@ -8,6 +8,7 @@
 #include "Math/Matrix.h"
 #include "Math/Transform.h"
 #include "Math/Vector.h"
+#include "Math/Vector4.h"
 #include "Physics/BodyInstance.h"
 #include "Render/StaticMeshData.h"
 
@@ -37,9 +38,21 @@ struct FPhotoPuzzlePiece
 	FString SourceMeshPath;
 };
 
+struct FFrozenPhotoLightData
+{
+	bool bEnabled = false;
+	// 주 DirectionalLight의 전방 방향 (사진 로컬 좌표계, 정규화).
+	FVector LocalDirectionalDirection = FVector(0.0f, 0.0f, -1.0f);
+	// 선형 RGB
+	FVector DirectionalColor = FVector(1.0f, 1.0f, 1.0f);
+	float DirectionalIntensity = 0.0f;
+	// 선형 RGB + 강도(w)
+	FVector4 AmbientColorIntensity = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+};
+
 struct FPhotoAssetData
 {
-	static constexpr int32 CurrentVersion = 1;
+	static constexpr int32 CurrentVersion = 2;
 
 	int32 Version = CurrentVersion;
 	float Aspect = 1.5f;
@@ -51,6 +64,7 @@ struct FPhotoAssetData
 	FFrustumPlanes VolumeInPhoto{};
 	FMatrix PhotoToClip = FMatrix::Identity;
 	FStaticMeshData BackdropMesh;
+	FFrozenPhotoLightData FrozenLight;
 	TArray<FPhotoPuzzlePiece> Pieces;
 };
 

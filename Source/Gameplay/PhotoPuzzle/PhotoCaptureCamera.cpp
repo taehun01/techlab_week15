@@ -15,6 +15,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Level.h"
+#include "Engine/LightSceneProxy.h"
 #include "Engine/PhotoCapture.h"
 #include "Engine/World.h"
 #include "Launch/LaunchEngineLoop.h"
@@ -474,6 +475,30 @@ bool APhotoCaptureCameraActor::BakePhoto(FString* OutError, const FSceneRenderOp
 		const FVector LocalForward = WorldToAnchor.TransformVector(POV.Rotation.Quaternion().GetForwardVector()).GetSafeNormal();
 		const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), FarClip * 0.5f);
 		Asset.BackdropMesh = PhotoAsset::BuildBackdropMeshData(Asset.PhotoToClip, LocalForward, BackdropDepth);
+	}
+	{
+		FFrozenPhotoLightData FrozenLight;
+		const FScene& Scene = World->GetScene();
+		FrozenLight.AmbientColorIntensity = Scene.GetAmbientLight(true).ColorIntensity;
+		float BestIntensity = -1.0f;
+		for (const FDirectionalLightSceneProxy* Light : Scene.GetDirectionalLights())
+		{
+			if (!Light || !Light->IsEnabled() || !Light->IsShown(true))
+				continue;
+			FLightRenderParameters Params{};
+			Light->GetLightShaderParameters(Params);
+			if (Params.Intensity > BestIntensity)
+			{
+				BestIntensity = Params.Intensity;
+				const FVector LocalDir = WorldToAnchor.TransformVector(Params.Direction).GetSafeNormal();
+				if (LocalDir.SizeSquared() > SMALL_NUMBER)
+					FrozenLight.LocalDirectionalDirection = LocalDir;
+				FrozenLight.DirectionalColor = Params.Color;
+				FrozenLight.DirectionalIntensity = Params.Intensity;
+			}
+		}
+		FrozenLight.bEnabled = true;
+		Asset.FrozenLight = FrozenLight;
 	}
 	Asset.Pieces = std::move(Pieces);
 

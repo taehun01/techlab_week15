@@ -53,6 +53,9 @@ cbuffer MaterialParams : register(b2)
     float4 SurfaceParams; // x: 노멀맵 Y 반전, y: Masked 알파 클립 임계값 (< 0이면 비활성), z: 컬러 텍스처 사용, w: 노멀맵 인코딩
     float4 UVTransform; // xy: 이동량, zw: 배율
     float4 SpecularColorShininess; // rgb: 정반사 색상, w: 광택 지수
+    float4 FrozenLightDirEnabled; // xyz: 월드 공간 광원 전방 방향, w > 0.5: 사진 고정 광원 활성
+    float4 FrozenLightColorIntensity; // xyz: 선형 RGB, w: 강도
+    float4 FrozenAmbientColorIntensity; // xyz: 선형 RGB, w: 강도
 };
 
 Texture2D ColorTexture : register(t0);
@@ -407,6 +410,24 @@ void AddAllLocalLights(inout FLightResult Result, float3 PixelPosition, float3 P
     }
 }
 
+// 사진 배치 조각의 1단계 로컬 고정 광원 (Directional + Ambient). SceneLights와 ScreenShadowMask를 우회한다.
+FLightResult CalculateFrozenPhotoLighting(float3 P, float3 Normal, bool bIncludeSpecular)
+{
+    FLightResult Result;
+    Result.Diffuse = FrozenAmbientColorIntensity.rgb * max(FrozenAmbientColorIntensity.a, 0.0f);
+    Result.Specular = 0.0f;
+    if (FrozenLightColorIntensity.a > 0.0f)
+    {
+        float3 N = normalize(Normal);
+        float3 ToCamera = CameraPosition.xyz - P;
+        float3 V = ToCamera * rsqrt(max(dot(ToCamera, ToCamera), 1.0e-8f));
+        float3 L = normalize(-FrozenLightDirEnabled.xyz);
+        float3 Radiance = FrozenLightColorIntensity.rgb * FrozenLightColorIntensity.a;
+        AddLight(Result, N, V, L, Radiance, bIncludeSpecular);
+    }
+    return Result;
+}
+
 FLightResult CalculateLighting(float3 PixelPosition, float3 P, float ViewDepth, float3 Normal, bool bIncludeSpecular)
 {
     float3 N = normalize(Normal);
@@ -552,7 +573,11 @@ VS_OUT Uber_VS(FVertexFactoryInput Input)
         if (bLandscapeSplatEnabled)
             SurfaceSpecular.rgb = 1.0f;
 #endif
-        FLightResult Lit = CalculateLighting(float3(0.0f, 0.0f, 0.0f), WorldPosition.xyz, ViewPosition.x, N, true);
+        FLightResult Lit;
+        if (FrozenLightDirEnabled.w > 0.5f)
+            Lit = CalculateFrozenPhotoLighting(WorldPosition.xyz, N, true);
+        else
+            Lit = CalculateLighting(float3(0.0f, 0.0f, 0.0f), WorldPosition.xyz, ViewPosition.x, N, true);
         Output.VertexDiffuse = Lit.Diffuse;
         Output.VertexSpecular = Lit.Specular;
     }
@@ -702,10 +727,17 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #endif
 #elif LIGHTING_MODEL_LAMBERT
     // 픽셀 위치와 깊이를 함께 전달한다.
-    Diffuse = CalculateTiledLighting(Input.Position.xyz, Input.WorldPosition, Input.ViewDepth, ShadingNormal, false).Diffuse;
+    if (FrozenLightDirEnabled.w > 0.5f)
+        Diffuse = CalculateFrozenPhotoLighting(Input.WorldPosition, ShadingNormal, false).Diffuse;
+    else
+        Diffuse = CalculateTiledLighting(Input.Position.xyz, Input.WorldPosition, Input.ViewDepth, ShadingNormal, false).Diffuse;
 #elif LIGHTING_MODEL_PHONG
     // 같은 목록 선택 경로에서 기존 Blinn-Phong 조명을 계산한다.
-    FLightResult Lit = CalculateTiledLighting(Input.Position.xyz, Input.WorldPosition, Input.ViewDepth, ShadingNormal, true);
+    FLightResult Lit;
+    if (FrozenLightDirEnabled.w > 0.5f)
+        Lit = CalculateFrozenPhotoLighting(Input.WorldPosition, ShadingNormal, true);
+    else
+        Lit = CalculateTiledLighting(Input.Position.xyz, Input.WorldPosition, Input.ViewDepth, ShadingNormal, true);
     Diffuse = Lit.Diffuse;
     Specular = Lit.Specular;
 #elif LIGHTING_MODEL_UNLIT

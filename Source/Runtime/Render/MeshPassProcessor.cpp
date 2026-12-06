@@ -131,6 +131,15 @@ namespace
 			                                GetNormalEncoding(Normal));
 			const FVector2 UV = Material->UVScrollSpeed * EngineTimer::GetTotalTime();
 			Params.UVTransform = FVector4(UV.X, UV.Y, 1.0f, 1.0f);
+			if (Material->bUseFrozenPhotoLight)
+			{
+				const FVector Dir = Material->FrozenDirectionalDirection.GetSafeNormal();
+				Params.FrozenLightDirEnabled = FVector4(Dir.X, Dir.Y, Dir.Z, 1.0f);
+				Params.FrozenLightColorIntensity = FVector4(
+					Material->FrozenDirectionalColor.X, Material->FrozenDirectionalColor.Y,
+					Material->FrozenDirectionalColor.Z, Material->FrozenDirectionalIntensity);
+				Params.FrozenAmbientColorIntensity = Material->FrozenAmbientColorIntensity;
+			}
 			std::memcpy(Batch.MaterialData.data(), &Params, sizeof(Params));
 			Batch.MaterialDataSize = sizeof(Params);
 		}

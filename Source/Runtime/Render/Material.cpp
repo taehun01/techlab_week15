@@ -121,6 +121,11 @@ void UMaterial::CopyPropertiesFrom(const UMaterial& Source)
 	bTwoSided = Source.bTwoSided;
 	bInverseToneMap = Source.bInverseToneMap;
 	PaintReveal = Source.PaintReveal;
+	bUseFrozenPhotoLight = Source.bUseFrozenPhotoLight;
+	FrozenDirectionalDirection = Source.FrozenDirectionalDirection;
+	FrozenDirectionalColor = Source.FrozenDirectionalColor;
+	FrozenDirectionalIntensity = Source.FrozenDirectionalIntensity;
+	FrozenAmbientColorIntensity = Source.FrozenAmbientColorIntensity;
 	OpacityMaskClipValue = Source.OpacityMaskClipValue;
 
 	BaseColor = Source.BaseColor;

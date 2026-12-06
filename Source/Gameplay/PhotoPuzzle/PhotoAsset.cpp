@@ -632,6 +632,19 @@ bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString*
 			SerializeStaticMeshData(BgMeshSlot.GetValue(), BackdropCopy);
 		}
 
+		if (auto LightSlot = Root.TryEnterField("FrozenLight", Asset.FrozenLight.bEnabled))
+		{
+			FStructuredArchive::FRecord LightRec = LightSlot.GetValue().EnterRecord();
+			FVector Dir = Asset.FrozenLight.LocalDirectionalDirection;
+			FVector Color = Asset.FrozenLight.DirectionalColor;
+			float Intensity = Asset.FrozenLight.DirectionalIntensity;
+			FVector4 Ambient = Asset.FrozenLight.AmbientColorIntensity;
+			LightRec << SA_VALUE("LocalDirectionalDirection", Dir);
+			LightRec << SA_VALUE("DirectionalColor", Color);
+			LightRec << SA_VALUE("DirectionalIntensity", Intensity);
+			LightRec << SA_VALUE("AmbientColorIntensity", Ambient);
+		}
+
 		int32 PieceCount = Asset.Pieces.Num();
 		FStructuredArchive::FArray PiecesArr = Root.EnterArray("Pieces", PieceCount);
 		for (int32 i = 0; i < PieceCount; ++i)
@@ -731,7 +744,7 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 		FPhotoAssetData Loaded;
 		Loaded.Version = 0;
 		Root << SA_VALUE("Version", Loaded.Version);
-		if (Loaded.Version != FPhotoAssetData::CurrentVersion)
+		if (Loaded.Version < 1 || Loaded.Version > FPhotoAssetData::CurrentVersion)
 		{
 			SetError(OutError, "Unsupported .kphoto version");
 			return false;
@@ -803,6 +816,38 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 				!ValidateLoadedStaticMeshData(Loaded.BackdropMesh, OutError))
 			{
 				return false;
+			}
+		}
+
+		if (auto LightSlot = Root.TryEnterField("FrozenLight", false))
+		{
+			FStructuredArchive::FRecord LightRec = LightSlot.GetValue().EnterRecord();
+			FFrozenPhotoLightData LightData;
+			if (auto DirField = LightRec.TryEnterField("LocalDirectionalDirection", false))
+				DirField.GetValue() << LightData.LocalDirectionalDirection;
+			if (auto ColorField = LightRec.TryEnterField("DirectionalColor", false))
+				ColorField.GetValue() << LightData.DirectionalColor;
+			if (auto IntField = LightRec.TryEnterField("DirectionalIntensity", false))
+				IntField.GetValue() << LightData.DirectionalIntensity;
+			if (auto AmbField = LightRec.TryEnterField("AmbientColorIntensity", false))
+				AmbField.GetValue() << LightData.AmbientColorIntensity;
+			const bool bValidDir = std::isfinite(LightData.LocalDirectionalDirection.X) &&
+				std::isfinite(LightData.LocalDirectionalDirection.Y) &&
+				std::isfinite(LightData.LocalDirectionalDirection.Z) &&
+				LightData.LocalDirectionalDirection.SizeSquared() > SMALL_NUMBER;
+			const bool bValidColor = std::isfinite(LightData.DirectionalColor.X) &&
+				std::isfinite(LightData.DirectionalColor.Y) &&
+				std::isfinite(LightData.DirectionalColor.Z) &&
+				std::isfinite(LightData.DirectionalIntensity) &&
+				std::isfinite(LightData.AmbientColorIntensity.X) &&
+				std::isfinite(LightData.AmbientColorIntensity.Y) &&
+				std::isfinite(LightData.AmbientColorIntensity.Z) &&
+				std::isfinite(LightData.AmbientColorIntensity.W);
+			if (bValidDir && bValidColor)
+			{
+				LightData.LocalDirectionalDirection = LightData.LocalDirectionalDirection.GetSafeNormal();
+				LightData.bEnabled = true;
+				Loaded.FrozenLight = LightData;
 			}
 		}
 
@@ -1074,7 +1119,7 @@ bool ReadMetadataFromFile(const FString& AssetPath, FPhotoAssetMetadata& OutMeta
 		FPhotoAssetMetadata Loaded;
 		Loaded.Version = 0;
 		Root << SA_VALUE("Version", Loaded.Version);
-		if (Loaded.Version != FPhotoAssetData::CurrentVersion)
+		if (Loaded.Version < 1 || Loaded.Version > FPhotoAssetData::CurrentVersion)
 		{
 			SetError(OutError, "Unsupported .kphoto version");
 			return false;

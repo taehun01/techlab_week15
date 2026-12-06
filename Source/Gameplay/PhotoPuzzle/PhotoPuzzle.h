@@ -91,6 +91,7 @@ struct FHeldPhotoSlot
 	FFrustumPlanes Volume{};
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
+	FFrozenPhotoLightData FrozenLight;
 	TSharedPtr<UTexture2D> Texture;
 	TSharedPtr<UTexture2D> BackdropTexture;
 	TSharedPtr<const FPreCapturedPhoto> SourceCapture;
@@ -156,6 +157,7 @@ struct FRewindPhotoEvent
 	FFrustumPlanes Volume{};
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
+	FFrozenPhotoLightData FrozenLight;
 	TSharedPtr<UTexture2D> Texture;
 	FString PhotoAssetPath;
 	TSharedPtr<UTexture2D> BackdropTexture;
@@ -392,6 +394,7 @@ private:
 	FFrustumPlanes VolumeInPhoto{};
 	FMatrix PhotoToClip;
 	FStaticMeshData PhotoBackdropMesh;
+	FFrozenPhotoLightData PhotoFrozenLight;
 	FFrustumPlanes PlacementVolume{};
 	FTransform PlacementAnchor;
 	TArray<TUniquePtr<UStaticMesh>> PreviewMeshes;

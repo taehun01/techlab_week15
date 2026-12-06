@@ -24,6 +24,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Level.h"
+#include "Engine/LightSceneProxy.h"
 #include "Engine/PhotoCapture.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/PortalActor.h"
@@ -553,8 +554,100 @@ public:
 		return true;
 	}
 
+	static FFrozenPhotoLightData CaptureFrozenPhotoLight(UWorld& World, const FMatrix& WorldToAnchor, bool bGameView = true)
+	{
+		FFrozenPhotoLightData Out;
+		const FScene& Scene = World.GetScene();
+		Out.AmbientColorIntensity = Scene.GetAmbientLight(bGameView).ColorIntensity;
+
+		float BestIntensity = -1.0f;
+		for (const FDirectionalLightSceneProxy* Light : Scene.GetDirectionalLights())
+		{
+			if (!Light || !Light->IsEnabled() || !Light->IsShown(bGameView))
+				continue;
+			FLightRenderParameters Params{};
+			Light->GetLightShaderParameters(Params);
+			if (Params.Intensity > BestIntensity)
+			{
+				BestIntensity = Params.Intensity;
+				const FVector LocalDir = WorldToAnchor.TransformVector(Params.Direction).GetSafeNormal();
+				if (LocalDir.SizeSquared() > SMALL_NUMBER)
+					Out.LocalDirectionalDirection = LocalDir;
+				Out.DirectionalColor = Params.Color;
+				Out.DirectionalIntensity = Params.Intensity;
+			}
+		}
+		Out.bEnabled = true;
+		return Out;
+	}
+
+	static TArray<UMaterial*> BuildFrozenLightMaterials(const TArray<UMaterial*>& SourceMaterials,
+		const FFrozenPhotoLightData& FrozenLight, const FTransform& PlacementAnchor)
+	{
+		if (!FrozenLight.bEnabled)
+			return SourceMaterials;
+
+		FVector WorldDir = PlacementAnchor.GetLocalMatrix().TransformVector(FrozenLight.LocalDirectionalDirection).GetSafeNormal();
+		if (WorldDir.SizeSquared() <= SMALL_NUMBER)
+			WorldDir = FVector(0.0f, 0.0f, -1.0f);
+
+		TArray<UMaterial*> Result;
+		Result.Reserve(SourceMaterials.Num());
+		for (UMaterial* Src : SourceMaterials)
+		{
+			if (!Src)
+			{
+				Result.Add(nullptr);
+				continue;
+			}
+			UMaterial* Inst = UMaterial::CreateInstance(Src);
+			if (Inst && !Inst->IsUnlit())
+			{
+				Inst->bUseFrozenPhotoLight = true;
+				Inst->FrozenDirectionalDirection = WorldDir;
+				Inst->FrozenDirectionalColor = FrozenLight.DirectionalColor;
+				Inst->FrozenDirectionalIntensity = FrozenLight.DirectionalIntensity;
+				Inst->FrozenAmbientColorIntensity = FrozenLight.AmbientColorIntensity;
+			}
+			Result.Add(Inst ? Inst : Src);
+		}
+		return Result;
+	}
+
+	static void ApplyFrozenLightToActor(AActor& Actor, const FFrozenPhotoLightData& FrozenLight, const FTransform& PlacementAnchor)
+	{
+		if (!FrozenLight.bEnabled)
+			return;
+		FVector WorldDir = PlacementAnchor.GetLocalMatrix().TransformVector(FrozenLight.LocalDirectionalDirection).GetSafeNormal();
+		if (WorldDir.SizeSquared() <= SMALL_NUMBER)
+			WorldDir = FVector(0.0f, 0.0f, -1.0f);
+
+		for (UActorComponent* Comp : Actor.GetComponents())
+		{
+			auto* Mesh = Cast<UStaticMeshComponent>(Comp);
+			if (!Mesh || Mesh->IsEditorIcon())
+				continue;
+			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+			{
+				const UMaterial* Src = Mesh->GetMaterial(Slot);
+				if (!Src || Src->IsUnlit())
+					continue;
+				UMaterial* Inst = UMaterial::CreateInstance(Src);
+				if (!Inst)
+					continue;
+				Inst->bUseFrozenPhotoLight = true;
+				Inst->FrozenDirectionalDirection = WorldDir;
+				Inst->FrozenDirectionalColor = FrozenLight.DirectionalColor;
+				Inst->FrozenDirectionalIntensity = FrozenLight.DirectionalIntensity;
+				Inst->FrozenAmbientColorIntensity = FrozenLight.AmbientColorIntensity;
+				Mesh->SetMaterial(Slot, Inst);
+			}
+		}
+	}
+
 	bool PreparePiece(UWorld& World, const FPhotoPuzzlePiece& Piece, const FTransform& PieceWorldTransform,
-		FSlicingEventRecord* StatsEvent = nullptr)
+		FSlicingEventRecord* StatsEvent = nullptr, const FFrozenPhotoLightData* FrozenLight = nullptr,
+		const FTransform* PlacementAnchor = nullptr)
 	{
 		FPreparedPhotoChange& Change = Changes.Emplace_GetRef();
 		Change.NewActor = World.CreateDeferredActor(AStaticMeshActor::StaticClass(), NAME_None, &PieceWorldTransform);
@@ -578,7 +671,10 @@ public:
 		Change.Solid = Piece.CapturedSolid;
 		Change.RelativeTransform = FTransform::Identity;
 		const uint64 PrepStart = FPlatformTime::GetCycles64();
-		Change.Mesh = PhotoCuttable::CreatePhotoMesh(StaticActor, Piece.CapturedMesh, Piece.Materials, Piece.CutMaterialSlot);
+		const TArray<UMaterial*> PieceMaterials = (FrozenLight && FrozenLight->bEnabled && PlacementAnchor)
+			? BuildFrozenLightMaterials(Piece.Materials, *FrozenLight, *PlacementAnchor)
+			: Piece.Materials;
+		Change.Mesh = PhotoCuttable::CreatePhotoMesh(StaticActor, Piece.CapturedMesh, PieceMaterials, Piece.CutMaterialSlot);
 		const double PrepMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - PrepStart);
 		if (StatsEvent)
 			StatsEvent->SpawnedBufferPrepMs += PrepMs;
@@ -1259,6 +1355,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	const FVector LocalForward = WorldToAnchor.TransformVector(SceneView.ViewForward).GetSafeNormal();
 	const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), SceneView.FarClip * 0.5f);
 	StagedSlot.BackdropMesh = PhotoAsset::BuildBackdropMeshData(StagedSlot.PhotoToClip, LocalForward, BackdropDepth);
+	StagedSlot.FrozenLight = FPhotoWorldChanges::CaptureFrozenPhotoLight(World, WorldToAnchor, true);
 	StagedSlot.Aspect = static_cast<float>(CaptureFrame.Width) / static_cast<float>(CaptureFrame.Height);
 	const float ThumbW = 300.0f * std::min(1.0f, StagedSlot.Aspect);
 	StagedSlot.ThumbnailSize = FVector2(ThumbW, ThumbW / StagedSlot.Aspect);
@@ -1336,6 +1433,7 @@ struct APhotoPuzzlePlayerController::FPendingCapture
 	FFrustumPlanes PhotoVolume;
 	FMatrix PhotoToClip;
 	FStaticMeshData BackdropMesh;
+	FFrozenPhotoLightData FrozenLight;
 	uint32 Width = 0;
 	uint32 Height = 0;
 };
@@ -2069,6 +2167,7 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 		BackdropTexture.reset();
 		CurrentPhotoAssetPath.clear();
 		PhotoBackdropMesh = FStaticMeshData{};
+		PhotoFrozenLight = FFrozenPhotoLightData{};
 		bHasPhoto = false;
 		bPhotoUsed = true;
 		bPhotoPreviewDirty = true;
@@ -2082,6 +2181,7 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 	VolumeInPhoto = Slot.Volume;
 	PhotoToClip = Slot.PhotoToClip;
 	PhotoBackdropMesh = Slot.BackdropMesh;
+	PhotoFrozenLight = Slot.FrozenLight;
 	CapturedTexture = Slot.Texture;
 	BackdropTexture = Slot.BackdropTexture ? Slot.BackdropTexture : Slot.Texture;
 	CurrentPhotoAssetPath = Slot.PhotoAssetPath;
@@ -2427,6 +2527,7 @@ void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& 
 	Slot.Pieces = Asset.Pieces;
 	Slot.Volume = Asset.VolumeInPhoto;
 	Slot.PhotoToClip = Asset.PhotoToClip;
+	Slot.FrozenLight = Asset.FrozenLight;
 	Slot.PhotoAssetPath = PhotoAsset::NormalizeAssetPath(AssetPath);
 
 	UTexture2D* ThumbTex = Asset.ThumbnailPath.empty()
@@ -2908,6 +3009,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	// 배경판을 8000~9000 거리(원경 타워 12000~15000보다 앞, 플레이 공간보다 충분히 뒤)에 배치한다
 	const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), View.FarClip * 0.5f);
 	Capture->BackdropMesh = PhotoAsset::BuildBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
+	Capture->FrozenLight = FPhotoWorldChanges::CaptureFrozenPhotoLight(World, WorldToAnchor, true);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;
 	FSlicingStats::SetPendingCaptureEvent(std::move(StatsEvent));
@@ -2959,6 +3061,7 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	NewSlot.Volume = Capture->PhotoVolume;
 	NewSlot.PhotoToClip = Capture->PhotoToClip;
 	NewSlot.BackdropMesh = std::move(Capture->BackdropMesh);
+	NewSlot.FrozenLight = Capture->FrozenLight;
 	NewSlot.Texture = std::move(PrimaryTexture);
 	NewSlot.BackdropTexture = CleanBackdrop ? std::move(CleanBackdrop) : NewSlot.Texture;
 	NewSlot.Aspect = CapturedAspect;
@@ -3435,7 +3538,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	for (int32 Index = 0; bPrepared && Index < PhotoPieces.Num(); ++Index)
 	{
 		const FTransform PieceWorldTransform = GetComponentWorldTransform(*PlacementPreviews[Index]);
-		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], PieceWorldTransform, &StatsEvent);
+		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], PieceWorldTransform, &StatsEvent,
+			&PhotoFrozenLight, &PlacementAnchor);
 		if (!bPrepared)
 		{
 			FailedAsset = Changes.FailedAsset;
@@ -3489,6 +3593,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			SpawnedPowerTargetNames.Add(Cap.SourcePowerTargetName, Cloned ? Cloned->GetName() : FString{});
 		if (Cloned)
 		{
+			FPhotoWorldChanges::ApplyFrozenLightToActor(*Cloned, PhotoFrozenLight, PlacementAnchor);
 			Spawned.Add(Cloned);
 			++SpawnedActorCount;
 			if (auto* Pad = Cast<APhotoPowerPad>(Cloned))
@@ -3600,6 +3705,7 @@ void APhotoPuzzlePlayerController::PushPhotoEvent(TArray<TWeakObjectPtr<AActor>>
 	Ev.Volume = VolumeInPhoto;
 	Ev.PhotoToClip = PhotoToClip;
 	Ev.BackdropMesh = PhotoBackdropMesh;
+	Ev.FrozenLight = PhotoFrozenLight;
 	Ev.Texture = CapturedTexture;
 	Ev.PhotoAssetPath = CurrentPhotoAssetPath;
 	Ev.BackdropTexture = BackdropTexture;
@@ -3650,6 +3756,7 @@ void APhotoPuzzlePlayerController::ApplyPhotoEvent(const FRewindPhotoEvent& Ev, 
 	VolumeInPhoto = Ev.Volume;
 	PhotoToClip = Ev.PhotoToClip;
 	PhotoBackdropMesh = Ev.BackdropMesh;
+	PhotoFrozenLight = Ev.FrozenLight;
 	PlacementStatus.clear();
 	PhotoPieces = Ev.Pieces;
 	PhotoCapturedActors = Ev.CapturedActors;
