@@ -833,9 +833,9 @@
         {
             "ActorInPhoto": {
                 "Location": {
-                    "X": 808.0,
-                    "Y": -102.640625,
-                    "Z": 223.51141357421875
+                    "X": 778.0,
+                    "Y": -135.0,
+                    "Z": 200.0
                 },
                 "Rotation": {
                     "Pitch": 0.0,
@@ -844,7 +844,7 @@
                 },
                 "Scale": {
                     "X": 0.20000000298023224,
-                    "Y": 4.25,
+                    "Y": 3.3499999046325684,
                     "Z": 1.649999976158142
                 }
             },
@@ -966,7 +966,7 @@
                 },
                 "Scale": {
                     "X": 0.1599999964237213,
-                    "Y": 4.75,
+                    "Y": 3.549999952316284,
                     "Z": 0.1599999964237213
                 }
             },
@@ -1027,7 +1027,7 @@
                 },
                 "Scale": {
                     "X": 0.1599999964237213,
-                    "Y": 4.25,
+                    "Y": 3.549999952316284,
                     "Z": 0.1599999964237213
                 }
             },
@@ -1504,7 +1504,7 @@
         {
             "ActorInPhoto": {
                 "Location": {
-                    "X": 1010.0001220703125,
+                    "X": 960.0001220703125,
                     "Y": 315.09375,
                     "Z": 354.77020263671875
                 },
@@ -2033,7 +2033,7 @@
             "Z": -0.8549167513847351
         },
         "Shadow": {
-            "DepthFile": "Style4_Crayon_Shadow_14093495489135292953.bin",
+            "DepthFile": "Style4_Crayon_Shadow_10305970811531337744.bin",
             "PhotoToShadowClip": [
                 0.0008780450443737209,
                 -0.0003302787081338465,
@@ -8526,7 +8526,7 @@
                             "Z": 0.0
                         },
                         "Textures": [
-                            "PhotoPuzzle/StyleJourney/Textures/Crayon_RoofWaves.png",
+                            "PhotoPuzzle/StyleJourney/Textures/Crayon_Paper.png",
                             "FlatNormalTexture"
                         ],
                         "TwoSided": false,
@@ -9773,7 +9773,7 @@
                             "Z": 0.0
                         },
                         "Textures": [
-                            "PhotoPuzzle/StyleJourney/Textures/Crayon_RoofWaves.png",
+                            "PhotoPuzzle/StyleJourney/Textures/Crayon_Paper.png",
                             "FlatNormalTexture"
                         ],
                         "TwoSided": false,
@@ -10967,13 +10967,13 @@
                 },
                 "Rotation": {
                     "Pitch": 0.0,
-                    "Roll": -90.00007629394531,
+                    "Roll": 0.0,
                     "Yaw": 0.0
                 },
                 "Scale": {
                     "X": 0.23999999463558197,
-                    "Y": 2.75,
-                    "Z": 4.75
+                    "Y": 5.300000190734863,
+                    "Z": 2.9000000953674316
                 }
             },
             "CapturedMeshInPhoto": [
@@ -10982,12 +10982,12 @@
                 0.0,
                 0.0,
                 0.0,
-                -2.6226043701171875e-06,
-                -2.749999761581421,
+                5.300000190734863,
                 0.0,
-                -0.0,
-                4.749999523162842,
-                -4.5299530029296875e-06,
+                0.0,
+                0.0,
+                0.0,
+                2.9000000953674316,
                 0.0,
                 1310.0,
                 0.0,
@@ -11020,7 +11020,7 @@
                             "Z": 0.0
                         },
                         "Textures": [
-                            "PhotoPuzzle/StyleJourney/Textures/Crayon_RoofWaves.png",
+                            "PhotoPuzzle/StyleJourney/Textures/Crayon_Paper.png",
                             "FlatNormalTexture"
                         ],
                         "TwoSided": false,

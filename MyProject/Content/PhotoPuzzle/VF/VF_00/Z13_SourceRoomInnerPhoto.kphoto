@@ -4,13 +4,13 @@
         "AABB": {
             "Max": {
                 "X": 8000.0,
-                "Y": 5542.02001953125,
-                "Z": 3695.040283203125
+                "Y": 5539.85546875,
+                "Z": 3695.0400390625
             },
             "Min": {
                 "X": 8000.0,
-                "Y": -5537.69140625,
-                "Z": -3695.040283203125
+                "Y": -5539.85546875,
+                "Z": -3695.0400390625
             }
         },
         "Indices": [
@@ -56,8 +56,8 @@
                 },
                 "Position": {
                     "X": 8000.0,
-                    "Y": -5537.69140625,
-                    "Z": 3695.040283203125
+                    "Y": -5539.85546875,
+                    "Z": 3695.039794921875
                 },
                 "Tangent": {
                     "W": 1.0,
@@ -84,7 +84,7 @@
                 },
                 "Position": {
                     "X": 8000.0,
-                    "Y": 5542.02001953125,
+                    "Y": 5539.85546875,
                     "Z": 3695.0400390625
                 },
                 "Tangent": {
@@ -112,8 +112,8 @@
                 },
                 "Position": {
                     "X": 8000.0,
-                    "Y": 5542.02001953125,
-                    "Z": -3695.040283203125
+                    "Y": 5539.85546875,
+                    "Z": -3695.039794921875
                 },
                 "Tangent": {
                     "W": 1.0,
@@ -140,7 +140,7 @@
                 },
                 "Position": {
                     "X": 8000.0,
-                    "Y": -5537.69140625,
+                    "Y": -5539.85546875,
                     "Z": -3695.0400390625
                 },
                 "Tangent": {
@@ -163,13 +163,13 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 578.75830078125,
-                    "Y": 46.81925964355469,
-                    "Z": 79.34616088867188
+                    "Y": 46.819297790527344,
+                    "Z": 79.34622192382813
                 },
                 "Rotation": {
-                    "Pitch": -12.621417999267578,
+                    "Pitch": -12.621415138244629,
                     "Roll": -46.43700408935547,
-                    "Yaw": 12.93931770324707
+                    "Yaw": 12.939316749572754
                 },
                 "Scale": {
                     "X": 1.0,
@@ -178,20 +178,21 @@
                 }
             },
             "Kind": "Battery",
-            "bGrayscaleBattery": true,
+            "RenderStyle": "Grayscale",
+            "bGrayscaleBattery": false,
             "bPhotoCaptureTarget": true
         },
         {
             "ActorInPhoto": {
                 "Location": {
                     "X": 488.4737854003906,
-                    "Y": -106.6151351928711,
-                    "Z": 85.71785736083984
+                    "Y": -106.61509704589844,
+                    "Z": 85.71794128417969
                 },
                 "Rotation": {
-                    "Pitch": -23.208314895629883,
-                    "Roll": -42.9700813293457,
-                    "Yaw": 1.748906135559082
+                    "Pitch": -23.20831298828125,
+                    "Roll": -42.970088958740234,
+                    "Yaw": 1.748908519744873
                 },
                 "Scale": {
                     "X": 1.2300000190734863,
@@ -217,7 +218,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -239,6 +240,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/Fab_PlantPot_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -246,13 +248,13 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 479.2032775878906,
-                    "Y": -86.44017791748047,
-                    "Z": 105.892822265625
+                    "Y": -86.44014739990234,
+                    "Z": 105.89289855957031
                 },
                 "Rotation": {
-                    "Pitch": 6.521814346313477,
-                    "Roll": -47.399784088134766,
-                    "Yaw": 30.64166259765625
+                    "Pitch": 6.521817684173584,
+                    "Roll": -47.3997802734375,
+                    "Yaw": 30.64164924621582
                 },
                 "Scale": {
                     "X": 0.699999988079071,
@@ -278,7 +280,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -300,6 +302,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -308,12 +311,12 @@
                 "Location": {
                     "X": 674.8809204101563,
                     "Y": 118.64599609375,
-                    "Z": -53.88807678222656
+                    "Z": -53.888057708740234
                 },
                 "Rotation": {
-                    "Pitch": 5.047933578491211,
+                    "Pitch": 5.047936916351318,
                     "Roll": -47.53676223754883,
-                    "Yaw": 29.28277587890625
+                    "Yaw": 29.28276824951172
                 },
                 "Scale": {
                     "X": 1.3899999856948853,
@@ -339,7 +342,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -361,6 +364,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/Fab_PlantPot_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -369,12 +373,12 @@
                 "Location": {
                     "X": 664.0653076171875,
                     "Y": 142.18344116210938,
-                    "Z": -30.35062599182129
+                    "Z": -30.35061264038086
                 },
                 "Rotation": {
-                    "Pitch": -31.045047760009766,
-                    "Roll": -38.28577423095703,
-                    "Yaw": -8.479055404663086
+                    "Pitch": -31.0450439453125,
+                    "Roll": -38.2857780456543,
+                    "Yaw": -8.479048728942871
                 },
                 "Scale": {
                     "X": 0.9200000166893005,
@@ -400,7 +404,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -422,6 +426,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_TropicalBroadleaf_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -430,12 +435,12 @@
                 "Location": {
                     "X": 766.1823120117188,
                     "Y": 128.30905151367188,
-                    "Z": -21.59761619567871
+                    "Z": -21.59758949279785
                 },
                 "Rotation": {
-                    "Pitch": -12.621417999267578,
+                    "Pitch": -12.621415138244629,
                     "Roll": -46.43700408935547,
-                    "Yaw": 12.93931770324707
+                    "Yaw": 12.939316749572754
                 },
                 "Scale": {
                     "X": 0.9599999785423279,
@@ -461,7 +466,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -496,7 +501,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -531,7 +536,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -553,6 +558,7 @@
                 }
             ],
             "MeshPath": "Models/Stage1Props/Prop_TerraceBench_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -560,13 +566,13 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 826.098876953125,
-                    "Y": -36.11589050292969,
-                    "Z": 170.3592529296875
+                    "Y": -36.1158447265625,
+                    "Z": 170.3593292236328
                 },
                 "Rotation": {
-                    "Pitch": -29.79325294494629,
-                    "Roll": -39.2017707824707,
-                    "Yaw": -6.670160293579102
+                    "Pitch": -29.79324722290039,
+                    "Roll": -39.20176696777344,
+                    "Yaw": -6.670151710510254
                 },
                 "Scale": {
                     "X": 0.5799999833106995,
@@ -592,7 +598,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 14.0,
@@ -614,6 +620,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/Fab_FlowerCluster_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -621,13 +628,13 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 400.0255432128906,
-                    "Y": -119.15817260742188,
-                    "Z": 57.61845397949219
+                    "Y": -119.1581802368164,
+                    "Z": 57.618526458740234
                 },
                 "Rotation": {
-                    "Pitch": 7.257431983947754,
-                    "Roll": -47.31792449951172,
-                    "Yaw": 31.32398223876953
+                    "Pitch": 7.257438659667969,
+                    "Roll": -47.31793975830078,
+                    "Yaw": 31.323984146118164
                 },
                 "Scale": {
                     "X": 0.9200000166893005,
@@ -653,7 +660,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -688,7 +695,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -710,6 +717,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -717,12 +725,12 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 462.7952575683594,
-                    "Y": -113.22193908691406,
-                    "Z": 80.5252685546875
+                    "Y": -113.22193145751953,
+                    "Z": 80.52533721923828
                 },
                 "Rotation": {
-                    "Pitch": 47.1034049987793,
-                    "Roll": -8.891003608703613,
+                    "Pitch": 47.103397369384766,
+                    "Roll": -8.890993118286133,
                     "Yaw": 102.62523651123047
                 },
                 "Scale": {
@@ -749,7 +757,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -771,6 +779,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -778,13 +787,13 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 560.7540893554688,
-                    "Y": -97.78668975830078,
-                    "Z": 110.10265350341797
+                    "Y": -97.78667449951172,
+                    "Z": 110.10271453857422
                 },
                 "Rotation": {
-                    "Pitch": 27.647451400756836,
-                    "Roll": -40.60784149169922,
-                    "Yaw": 53.10321807861328
+                    "Pitch": 27.6474552154541,
+                    "Roll": -40.607845306396484,
+                    "Yaw": 53.103214263916016
                 },
                 "Scale": {
                     "X": 0.949999988079071,
@@ -810,7 +819,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -845,7 +854,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -867,6 +876,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -874,13 +884,13 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 644.4470825195313,
-                    "Y": -71.48694610595703,
-                    "Z": 122.26026916503906
+                    "Y": -71.4869155883789,
+                    "Z": 122.26034545898438
                 },
                 "Rotation": {
-                    "Pitch": 28.295665740966797,
-                    "Roll": -40.20343017578125,
-                    "Yaw": 53.96541976928711
+                    "Pitch": 28.29566764831543,
+                    "Roll": -40.203426361083984,
+                    "Yaw": 53.96541213989258
                 },
                 "Scale": {
                     "X": 0.949999988079071,
@@ -906,7 +916,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -928,6 +938,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -935,13 +946,13 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 720.5315551757813,
-                    "Y": -60.370269775390625,
-                    "Z": 146.1048583984375
+                    "Y": -60.37022399902344,
+                    "Z": 146.10494995117188
                 },
                 "Rotation": {
-                    "Pitch": -28.517444610595703,
-                    "Roll": -40.06114959716797,
-                    "Yaw": -4.906379699707031
+                    "Pitch": -28.51744270324707,
+                    "Roll": -40.061161041259766,
+                    "Yaw": -4.906374931335449
                 },
                 "Scale": {
                     "X": 1.100000023841858,
@@ -967,7 +978,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1002,7 +1013,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -1024,20 +1035,21 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
         {
             "ActorInPhoto": {
                 "Location": {
-                    "X": 769.9865112304688,
-                    "Y": -56.07893371582031,
-                    "Z": 164.53834533691406
+                    "X": 769.986572265625,
+                    "Y": -56.078887939453125,
+                    "Z": 164.5384521484375
                 },
                 "Rotation": {
-                    "Pitch": -7.510314464569092,
+                    "Pitch": -7.510311126708984,
                     "Roll": -47.28769302368164,
-                    "Yaw": 17.798851013183594
+                    "Yaw": 17.798847198486328
                 },
                 "Scale": {
                     "X": 1.0,
@@ -1063,7 +1075,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1085,20 +1097,21 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
         {
             "ActorInPhoto": {
                 "Location": {
-                    "X": 481.8163757324219,
-                    "Y": 91.96656799316406,
+                    "X": 481.81640625,
+                    "Y": 91.96653747558594,
                     "Z": -115.9228515625
                 },
                 "Rotation": {
                     "Pitch": -24.563295364379883,
-                    "Roll": -42.31851577758789,
-                    "Yaw": 0.1399923413991928
+                    "Roll": -42.31852722167969,
+                    "Yaw": 0.13999798893928528
                 },
                 "Scale": {
                     "X": 0.9200000166893005,
@@ -1124,7 +1137,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1159,7 +1172,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -1181,6 +1194,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1188,12 +1202,12 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 536.026611328125,
-                    "Y": 102.30020141601563,
+                    "Y": 102.3001708984375,
                     "Z": -101.34657287597656
                 },
                 "Rotation": {
-                    "Pitch": 42.61079025268555,
-                    "Roll": 23.969959259033203,
+                    "Pitch": 42.61079406738281,
+                    "Roll": 23.969972610473633,
                     "Yaw": 147.9722900390625
                 },
                 "Scale": {
@@ -1220,7 +1234,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1242,6 +1256,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1249,12 +1264,12 @@
             "ActorInPhoto": {
                 "Location": {
                     "X": 602.6005859375,
-                    "Y": 119.00996398925781,
-                    "Z": -87.4652328491211
+                    "Y": 119.00994110107422,
+                    "Z": -87.46524047851563
                 },
                 "Rotation": {
-                    "Pitch": 28.938383102416992,
-                    "Roll": -39.78542709350586,
+                    "Pitch": 28.93839454650879,
+                    "Roll": -39.785430908203125,
                     "Yaw": 54.8381233215332
                 },
                 "Scale": {
@@ -1281,7 +1296,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1316,7 +1331,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -1338,6 +1353,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassA_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         },
@@ -1346,12 +1362,12 @@
                 "Location": {
                     "X": 743.35693359375,
                     "Y": 157.7130889892578,
-                    "Z": -61.49001693725586
+                    "Z": -61.490013122558594
                 },
                 "Rotation": {
-                    "Pitch": -35.208980560302734,
-                    "Roll": -34.60603332519531,
-                    "Yaw": -15.202539443969727
+                    "Pitch": -35.208988189697266,
+                    "Roll": -34.60603713989258,
+                    "Yaw": -15.202528953552246
                 },
                 "Scale": {
                     "X": 1.0099999904632568,
@@ -1377,7 +1393,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 10.0,
@@ -1399,6 +1415,7 @@
                 }
             ],
             "MeshPath": "Models/FabPrologue/VF_PlushGrassB_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         }
@@ -1417,29 +1434,50 @@
         },
         "DirectionalIntensity": 1.7100000381469727,
         "LocalDirectionalDirection": {
-            "X": -0.19051146507263184,
-            "Y": -0.3893856406211853,
-            "Z": -0.9011571407318115
+            "X": -0.19051143527030945,
+            "Y": -0.38938578963279724,
+            "Z": -0.9011570811271667
+        },
+        "Shadow": {
+            "DepthFile": "Z13_SourceRoomInnerPhoto_Shadow_6589878969379901363.bin",
+            "PhotoToShadowClip": [
+                -0.0007643828284926713,
+                -0.00110897037666291,
+                -9.8079608505941e-06,
+                0.0,
+                -0.0009030292858369648,
+                0.000855961930938065,
+                -2.0046461941092275e-05,
+                0.0,
+                0.0005517910467460752,
+                -0.00013541233784053475,
+                -4.6393604861805215e-05,
+                0.0,
+                0.8675752282142639,
+                1.0034828186035156,
+                0.9710034132003784,
+                1.0
+            ]
         }
     },
     "NearClip": 10.0,
     "PhotoToClip": [
         -2.9802322387695313e-08,
-        0.0,
+        2.9802322387695313e-08,
         1.000100016593933,
         1.0,
-        1.4440809488296509,
-        1.1920928955078125e-07,
+        1.4440807104110718,
+        -5.960464477539063e-08,
         -1.4901161193847656e-08,
         -1.4901161193847656e-08,
         0.0,
-        2.1650643348693848,
+        2.1650640964508057,
         1.4901161193847656e-08,
-        1.4901161193847656e-08,
-        -0.0078125,
         0.0,
-        -10.001007080078125,
-        0.0
+        0.0,
+        0.0,
+        -10.001009941101074,
+        -3.0994415283203125e-06
     ],
     "Pieces": [
         {
@@ -1450,14 +1488,14 @@
             },
             "BoxInPhoto": {
                 "Location": {
-                    "X": 523.8038330078125,
-                    "Y": -18.688308715820313,
-                    "Z": -18.68836212158203
+                    "X": 523.8038940429688,
+                    "Y": -18.688323974609375,
+                    "Z": -18.688323974609375
                 },
                 "Rotation": {
-                    "Pitch": -12.621417999267578,
+                    "Pitch": -12.621415138244629,
                     "Roll": -46.43700408935547,
-                    "Yaw": 12.93931770324707
+                    "Yaw": 12.939316749572754
                 },
                 "Scale": {
                     "X": 8.100000381469727,
@@ -1467,20 +1505,20 @@
             },
             "CapturedMeshInPhoto": [
                 7.703558921813965,
-                1.7699146270751953,
+                1.7699151039123535,
                 1.7699147462844849,
                 0.0,
-                5.438923977862942e-08,
-                2.580940008163452,
-                -2.580939769744873,
+                5.4389246884056774e-08,
+                2.580939769744873,
+                -2.5809402465820313,
                 0.0,
-                -0.1359674483537674,
-                0.295899361371994,
+                -0.1359674632549286,
+                0.2958993911743164,
                 0.295899361371994,
                 0.0,
                 523.8037109375,
-                -18.6875,
-                -18.6875,
+                -18.69140625,
+                -18.68359375,
                 1.0
             ],
             "Materials": [
@@ -1597,8 +1635,8 @@
                                         "Z": -1.0
                                     },
                                     "Position": {
-                                        "X": -34.479400634765625,
-                                        "Y": -34.479400634765625,
+                                        "X": -34.47989273071289,
+                                        "Y": -34.47989273071289,
                                         "Z": -50.0
                                     },
                                     "Tangent": {
@@ -1608,8 +1646,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.15520600974559784,
-                                        0.844793975353241
+                                        0.15520107746124268,
+                                        0.8447989225387573
                                     ]
                                 },
                                 {
@@ -1625,8 +1663,8 @@
                                         "Z": -1.0
                                     },
                                     "Position": {
-                                        "X": -43.87997055053711,
-                                        "Y": -8.602683067321777,
+                                        "X": -43.88035202026367,
+                                        "Y": -8.603475570678711,
                                         "Z": -50.0
                                     },
                                     "Tangent": {
@@ -1636,8 +1674,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.06120030954480171,
-                                        0.5860267877578735
+                                        0.06119649112224579,
+                                        0.5860347747802734
                                     ]
                                 },
                                 {
@@ -1653,7 +1691,7 @@
                                         "Z": -1.0
                                     },
                                     "Position": {
-                                        "X": -15.492393493652344,
+                                        "X": -15.492384910583496,
                                         "Y": 50.0,
                                         "Z": -50.0
                                     },
@@ -1664,7 +1702,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.3450760543346405,
+                                        0.34507614374160767,
                                         0.0
                                     ]
                                 },
@@ -1715,7 +1753,7 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -15.492393493652344,
+                                        "X": -15.492384910583496,
                                         "Y": 50.0,
                                         "Z": -50.0
                                     },
@@ -1726,7 +1764,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.3450760543346405,
+                                        0.34507614374160767,
                                         1.0
                                     ]
                                 },
@@ -1743,9 +1781,9 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -16.93880271911621,
+                                        "X": -16.93879508972168,
                                         "Y": 50.0,
-                                        "Z": -16.93880271911621
+                                        "Z": -16.93879508972168
                                     },
                                     "Tangent": {
                                         "W": 1.0,
@@ -1754,8 +1792,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.3306119740009308,
-                                        0.6693880558013916
+                                        0.33061206340789795,
+                                        0.669387936592102
                                     ]
                                 },
                                 {
@@ -1833,7 +1871,7 @@
                                         "Z": -1.0
                                     },
                                     "Position": {
-                                        "X": -28.84103012084961,
+                                        "X": -28.84170150756836,
                                         "Y": -50.0,
                                         "Z": -50.0
                                     },
@@ -1844,7 +1882,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.21158970892429352,
+                                        0.2115829735994339,
                                         1.0
                                     ]
                                 },
@@ -1861,8 +1899,8 @@
                                         "Z": -1.0
                                     },
                                     "Position": {
-                                        "X": -34.479400634765625,
-                                        "Y": -34.479400634765625,
+                                        "X": -34.47989273071289,
+                                        "Y": -34.47989273071289,
                                         "Z": -50.0
                                     },
                                     "Tangent": {
@@ -1872,8 +1910,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.15520600974559784,
-                                        0.844793975353241
+                                        0.15520107746124268,
+                                        0.8447989225387573
                                     ]
                                 },
                                 {
@@ -1951,9 +1989,9 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -31.14529037475586,
+                                        "X": -31.145984649658203,
                                         "Y": -50.0,
-                                        "Z": 31.14529037475586
+                                        "Z": 31.145984649658203
                                     },
                                     "Tangent": {
                                         "W": 1.0,
@@ -1962,8 +2000,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.18854708969593048,
-                                        0.8114529252052307
+                                        0.18854016065597534,
+                                        0.8114598393440247
                                     ]
                                 },
                                 {
@@ -1979,7 +2017,7 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -28.84103012084961,
+                                        "X": -28.84170150756836,
                                         "Y": -50.0,
                                         "Z": -50.0
                                     },
@@ -1990,7 +2028,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.21158970892429352,
+                                        0.2115829735994339,
                                         0.0
                                     ]
                                 },
@@ -2041,9 +2079,9 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -16.93880271911621,
+                                        "X": -16.93879508972168,
                                         "Y": 50.0,
-                                        "Z": -16.93880271911621
+                                        "Z": -16.93879508972168
                                     },
                                     "Tangent": {
                                         "W": 1.0,
@@ -2052,8 +2090,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.3306119740009308,
-                                        0.6693880558013916
+                                        0.33061206340789795,
+                                        0.669387936592102
                                     ]
                                 },
                                 {
@@ -2069,7 +2107,7 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -19.867341995239258,
+                                        "X": -19.86733055114746,
                                         "Y": 50.0,
                                         "Z": 50.0
                                     },
@@ -2080,7 +2118,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.30132657289505005,
+                                        0.3013266921043396,
                                         0.0
                                     ]
                                 },
@@ -2221,8 +2259,8 @@
                                         "Z": 1.0
                                     },
                                     "Position": {
-                                        "X": -47.377593994140625,
-                                        "Y": -6.7915568351745605,
+                                        "X": -47.37797546386719,
+                                        "Y": -6.792351245880127,
                                         "Z": 50.0
                                     },
                                     "Tangent": {
@@ -2232,8 +2270,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.9737759232521057,
-                                        0.5679155588150024
+                                        0.9737797379493713,
+                                        0.5679235458374023
                                     ]
                                 },
                                 {
@@ -2249,7 +2287,7 @@
                                         "Z": 1.0
                                     },
                                     "Position": {
-                                        "X": -31.68070411682129,
+                                        "X": -31.68137550354004,
                                         "Y": -50.0,
                                         "Z": 50.0
                                     },
@@ -2260,7 +2298,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.8168070316314697,
+                                        0.8168137669563293,
                                         1.0
                                     ]
                                 },
@@ -2305,8 +2343,8 @@
                                         "Z": 1.0
                                     },
                                     "Position": {
-                                        "X": -29.70054817199707,
-                                        "Y": 29.70054817199707,
+                                        "X": -29.700542449951172,
+                                        "Y": 29.700542449951172,
                                         "Z": 50.0
                                     },
                                     "Tangent": {
@@ -2316,8 +2354,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.7970054745674133,
-                                        0.20299452543258667
+                                        0.7970054149627686,
+                                        0.20299458503723145
                                     ]
                                 }
                             ]
@@ -2339,7 +2377,7 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -31.68070411682129,
+                                        "X": -31.68137550354004,
                                         "Y": -50.0,
                                         "Z": 50.0
                                     },
@@ -2350,7 +2388,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.18319296836853027,
+                                        0.18318623304367065,
                                         1.0
                                     ]
                                 },
@@ -2367,9 +2405,9 @@
                                         "Z": 0.0
                                     },
                                     "Position": {
-                                        "X": -31.14529037475586,
+                                        "X": -31.145984649658203,
                                         "Y": -50.0,
-                                        "Z": 31.14529037475586
+                                        "Z": 31.145984649658203
                                     },
                                     "Tangent": {
                                         "W": 1.0,
@@ -2378,8 +2416,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.18854708969593048,
-                                        0.8114529252052307
+                                        0.18854016065597534,
+                                        0.8114598393440247
                                     ]
                                 },
                                 {
@@ -2457,8 +2495,8 @@
                                         "Z": 1.0
                                     },
                                     "Position": {
-                                        "X": -29.70054817199707,
-                                        "Y": 29.70054817199707,
+                                        "X": -29.700542449951172,
+                                        "Y": 29.700542449951172,
                                         "Z": 50.0
                                     },
                                     "Tangent": {
@@ -2468,8 +2506,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.7970054745674133,
-                                        0.20299452543258667
+                                        0.7970054149627686,
+                                        0.20299458503723145
                                     ]
                                 },
                                 {
@@ -2541,7 +2579,7 @@
                                         "Z": 1.0
                                     },
                                     "Position": {
-                                        "X": -19.867341995239258,
+                                        "X": -19.86733055114746,
                                         "Y": 50.0,
                                         "Z": 50.0
                                     },
@@ -2552,7 +2590,7 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.69867342710495,
+                                        0.6986733078956604,
                                         0.0
                                     ]
                                 }
@@ -2660,13 +2698,13 @@
                                         "Z": 1.0
                                     },
                                     "Normal": {
-                                        "X": -0.9395654201507568,
-                                        "Y": -0.34132811427116394,
-                                        "Z": -0.026680592447519302
+                                        "X": -0.9395655393600464,
+                                        "Y": -0.34132805466651917,
+                                        "Z": -0.02668059803545475
                                     },
                                     "Position": {
-                                        "X": -47.377593994140625,
-                                        "Y": -6.7915568351745605,
+                                        "X": -47.37797546386719,
+                                        "Y": -6.792351245880127,
                                         "Z": 50.0
                                     },
                                     "Tangent": {
@@ -2676,8 +2714,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        -0.09793679416179657,
-                                        0.5123216509819031
+                                        -0.09793057292699814,
+                                        0.5123218297958374
                                     ]
                                 },
                                 {
@@ -2688,13 +2726,13 @@
                                         "Z": 1.0
                                     },
                                     "Normal": {
-                                        "X": -0.9395654201507568,
-                                        "Y": -0.34132811427116394,
-                                        "Z": -0.026680592447519302
+                                        "X": -0.9395655393600464,
+                                        "Y": -0.34132805466651917,
+                                        "Z": -0.02668059803545475
                                     },
                                     "Position": {
-                                        "X": -43.87997055053711,
-                                        "Y": -8.602683067321777,
+                                        "X": -43.88035202026367,
+                                        "Y": -8.603475570678711,
                                         "Z": -50.0
                                     },
                                     "Tangent": {
@@ -2704,8 +2742,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        -0.06897139549255371,
-                                        -0.4880344569683075
+                                        -0.06896521151065826,
+                                        -0.48803430795669556
                                     ]
                                 },
                                 {
@@ -2716,13 +2754,13 @@
                                         "Z": 1.0
                                     },
                                     "Normal": {
-                                        "X": -0.9395654201507568,
-                                        "Y": -0.34132811427116394,
-                                        "Z": -0.026680592447519302
+                                        "X": -0.9395655393600464,
+                                        "Y": -0.34132805466651917,
+                                        "Z": -0.02668059803545475
                                     },
                                     "Position": {
-                                        "X": -34.479400634765625,
-                                        "Y": -34.479400634765625,
+                                        "X": -34.47989273071289,
+                                        "Y": -34.47989273071289,
                                         "Z": -50.0
                                     },
                                     "Tangent": {
@@ -2732,8 +2770,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.20634210109710693,
-                                        -0.4880344569683075
+                                        0.2063450962305069,
+                                        -0.48803430795669556
                                     ]
                                 },
                                 {
@@ -2744,12 +2782,12 @@
                                         "Z": 1.0
                                     },
                                     "Normal": {
-                                        "X": -0.9395654201507568,
-                                        "Y": -0.34132811427116394,
-                                        "Z": -0.026680592447519302
+                                        "X": -0.9395655393600464,
+                                        "Y": -0.34132805466651917,
+                                        "Z": -0.02668059803545475
                                     },
                                     "Position": {
-                                        "X": -28.84103012084961,
+                                        "X": -28.84170150756836,
                                         "Y": -50.0,
                                         "Z": -50.0
                                     },
@@ -2760,8 +2798,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.37147247791290283,
-                                        -0.4880344569683075
+                                        0.371470183134079,
+                                        -0.48803433775901794
                                     ]
                                 },
                                 {
@@ -2772,14 +2810,14 @@
                                         "Z": 1.0
                                     },
                                     "Normal": {
-                                        "X": -0.9395654201507568,
-                                        "Y": -0.34132811427116394,
-                                        "Z": -0.026680592447519302
+                                        "X": -0.9395655393600464,
+                                        "Y": -0.34132805466651917,
+                                        "Z": -0.02668059803545475
                                     },
                                     "Position": {
-                                        "X": -31.14529037475586,
+                                        "X": -31.145984649658203,
                                         "Y": -50.0,
-                                        "Z": 31.14529037475586
+                                        "Z": 31.145984649658203
                                     },
                                     "Tangent": {
                                         "W": 1.0,
@@ -2788,8 +2826,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.3636045753955841,
-                                        0.3237074315547943
+                                        0.3636022210121155,
+                                        0.3237145245075226
                                     ]
                                 },
                                 {
@@ -2800,12 +2838,12 @@
                                         "Z": 1.0
                                     },
                                     "Normal": {
-                                        "X": -0.9395654201507568,
-                                        "Y": -0.34132811427116394,
-                                        "Z": -0.026680592447519302
+                                        "X": -0.9395655393600464,
+                                        "Y": -0.34132805466651917,
+                                        "Z": -0.02668059803545475
                                     },
                                     "Position": {
-                                        "X": -31.68070411682129,
+                                        "X": -31.68137550354004,
                                         "Y": -50.0,
                                         "Z": 50.0
                                     },
@@ -2816,8 +2854,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.3617763817310333,
-                                        0.5123216509819031
+                                        0.36177411675453186,
+                                        0.5123218297958374
                                     ]
                                 }
                             ]
@@ -2835,12 +2873,12 @@
                                     },
                                     "Normal": {
                                         "X": -0.8992730975151062,
-                                        "Y": 0.43561458587646484,
-                                        "Z": -0.0393427275121212
+                                        "Y": 0.435614675283432,
+                                        "Z": -0.039342716336250305
                                     },
                                     "Position": {
-                                        "X": -47.377593994140625,
-                                        "Y": -6.7915568351745605,
+                                        "X": -47.37797546386719,
+                                        "Y": -6.792351245880127,
                                         "Z": 50.0
                                     },
                                     "Tangent": {
@@ -2850,8 +2888,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.2676655948162079,
-                                        0.5152231454849243
+                                        0.26767444610595703,
+                                        0.5152232050895691
                                     ]
                                 },
                                 {
@@ -2863,12 +2901,12 @@
                                     },
                                     "Normal": {
                                         "X": -0.8992730975151062,
-                                        "Y": 0.43561458587646484,
-                                        "Z": -0.0393427275121212
+                                        "Y": 0.435614675283432,
+                                        "Z": -0.039342716336250305
                                     },
                                     "Position": {
-                                        "X": -29.70054817199707,
-                                        "Y": 29.70054817199707,
+                                        "X": -29.700542449951172,
+                                        "Y": 29.700542449951172,
                                         "Z": 50.0
                                     },
                                     "Tangent": {
@@ -2878,8 +2916,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        -0.13781583309173584,
-                                        0.5152231454849243
+                                        -0.13781577348709106,
+                                        0.5152232050895691
                                     ]
                                 },
                                 {
@@ -2891,11 +2929,11 @@
                                     },
                                     "Normal": {
                                         "X": -0.8992730975151062,
-                                        "Y": 0.43561458587646484,
-                                        "Z": -0.0393427275121212
+                                        "Y": 0.435614675283432,
+                                        "Z": -0.039342716336250305
                                     },
                                     "Position": {
-                                        "X": -19.867341995239258,
+                                        "X": -19.86733055114746,
                                         "Y": 50.0,
                                         "Z": 50.0
                                     },
@@ -2907,7 +2945,7 @@
                                     },
                                     "UV": [
                                         -0.3633728623390198,
-                                        0.5152231454849243
+                                        0.5152232050895691
                                     ]
                                 },
                                 {
@@ -2919,13 +2957,13 @@
                                     },
                                     "Normal": {
                                         "X": -0.8992730975151062,
-                                        "Y": 0.43561458587646484,
-                                        "Z": -0.0393427275121212
+                                        "Y": 0.435614675283432,
+                                        "Z": -0.039342716336250305
                                     },
                                     "Position": {
-                                        "X": -16.93880271911621,
+                                        "X": -16.93879508972168,
                                         "Y": 50.0,
-                                        "Z": -16.93880271911621
+                                        "Z": -16.93879508972168
                                     },
                                     "Tangent": {
                                         "W": 1.0,
@@ -2935,7 +2973,7 @@
                                     },
                                     "UV": [
                                         -0.37613990902900696,
-                                        -0.15468354523181915
+                                        -0.15468350052833557
                                     ]
                                 },
                                 {
@@ -2947,11 +2985,11 @@
                                     },
                                     "Normal": {
                                         "X": -0.8992730975151062,
-                                        "Y": 0.43561458587646484,
-                                        "Z": -0.0393427275121212
+                                        "Y": 0.435614675283432,
+                                        "Z": -0.039342716336250305
                                     },
                                     "Position": {
-                                        "X": -15.492393493652344,
+                                        "X": -15.492384910583496,
                                         "Y": 50.0,
                                         "Z": -50.0
                                     },
@@ -2963,7 +3001,7 @@
                                     },
                                     "UV": [
                                         -0.3824455440044403,
-                                        -0.48555171489715576
+                                        -0.48555177450180054
                                     ]
                                 },
                                 {
@@ -2975,12 +3013,12 @@
                                     },
                                     "Normal": {
                                         "X": -0.8992730975151062,
-                                        "Y": 0.43561458587646484,
-                                        "Z": -0.0393427275121212
+                                        "Y": 0.435614675283432,
+                                        "Z": -0.039342716336250305
                                     },
                                     "Position": {
-                                        "X": -43.87997055053711,
-                                        "Y": -8.602683067321777,
+                                        "X": -43.88035202026367,
+                                        "Y": -8.603475570678711,
                                         "Z": -50.0
                                     },
                                     "Tangent": {
@@ -2990,8 +3028,8 @@
                                         "Z": 0.0
                                     },
                                     "UV": [
-                                        0.2687172293663025,
-                                        -0.48555171489715576
+                                        0.26872605085372925,
+                                        -0.48555177450180054
                                     ]
                                 }
                             ]
@@ -3034,13 +3072,13 @@
             "BoxInPhoto": {
                 "Location": {
                     "X": 622.2188110351563,
-                    "Y": -78.14876556396484,
-                    "Z": 170.75279235839844
+                    "Y": -78.14871978759766,
+                    "Z": 170.75286865234375
                 },
                 "Rotation": {
-                    "Pitch": -12.621417999267578,
+                    "Pitch": -12.621415138244629,
                     "Roll": -46.43700408935547,
-                    "Yaw": 12.93931770324707
+                    "Yaw": 12.939316749572754
                 },
                 "Scale": {
                     "X": 5.690000057220459,
@@ -3050,20 +3088,20 @@
             },
             "CapturedMeshInPhoto": [
                 5.4115118980407715,
-                1.2433104515075684,
+                1.2433106899261475,
                 1.2433104515075684,
                 0.0,
-                3.725290298461914e-09,
-                0.1767767071723938,
-                -0.1767766922712326,
+                3.725290742551124e-09,
+                0.1767766922712326,
+                -0.176776722073555,
                 0.0,
-                -0.22249220311641693,
+                -0.22249223291873932,
+                0.48419904708862305,
                 0.4841989576816559,
-                0.48419898748397827,
                 0.0,
                 622.2186279296875,
-                -78.14453125,
-                170.75390625,
+                -78.1484375,
+                170.7578125,
                 1.0
             ],
             "Materials": [
@@ -4281,13 +4319,13 @@
             "BoxInPhoto": {
                 "Location": {
                     "X": 641.2399291992188,
-                    "Y": 175.12301635742188,
-                    "Z": -73.77857208251953
+                    "Y": 175.1230010986328,
+                    "Z": -73.77857971191406
                 },
                 "Rotation": {
-                    "Pitch": -12.621417999267578,
+                    "Pitch": -12.621415138244629,
                     "Roll": -46.43700408935547,
-                    "Yaw": 12.93931770324707
+                    "Yaw": 12.939316749572754
                 },
                 "Scale": {
                     "X": 5.269999980926514,
@@ -4297,20 +4335,20 @@
             },
             "CapturedMeshInPhoto": [
                 5.012068271636963,
-                1.1515370607376099,
+                1.151537299156189,
                 1.1515370607376099,
                 0.0,
-                3.725290298461914e-09,
-                0.1767767071723938,
-                -0.1767766922712326,
+                3.725290742551124e-09,
+                0.1767766922712326,
+                -0.176776722073555,
                 0.0,
-                -0.22249220311641693,
+                -0.22249223291873932,
+                0.48419904708862305,
                 0.4841989576816559,
-                0.48419898748397827,
                 0.0,
                 641.23974609375,
-                175.12890625,
-                -73.77734375,
+                175.125,
+                -73.7734375,
                 1.0
             ],
             "Materials": [
@@ -5528,13 +5566,13 @@
             "BoxInPhoto": {
                 "Location": {
                     "X": 880.59716796875,
-                    "Y": 106.40869903564453,
-                    "Z": 106.40868377685547
+                    "Y": 106.40874481201172,
+                    "Z": 106.40872955322266
                 },
                 "Rotation": {
-                    "Pitch": -12.621417999267578,
+                    "Pitch": -12.621415138244629,
                     "Roll": -46.43700408935547,
-                    "Yaw": 12.93931770324707
+                    "Yaw": 12.939316749572754
                 },
                 "Scale": {
                     "X": 0.27000001072883606,
@@ -5544,20 +5582,20 @@
             },
             "CapturedMeshInPhoto": [
                 0.2567853033542633,
-                0.058997154235839844,
+                0.05899716913700104,
                 0.05899715796113014,
                 0.0,
-                5.3048132997446373e-08,
-                2.5173003673553467,
-                -2.5173001289367676,
+                5.304814010287373e-08,
+                2.5173001289367676,
+                -2.5173003673553467,
                 0.0,
-                -0.22249220311641693,
+                -0.22249223291873932,
+                0.48419904708862305,
                 0.4841989576816559,
-                0.48419898748397827,
                 0.0,
-                880.596923828125,
-                106.41015625,
-                106.41015625,
+                880.5969848632813,
+                106.40625,
+                106.4140625,
                 1.0
             ],
             "Materials": [
@@ -6774,14 +6812,14 @@
             },
             "BoxInPhoto": {
                 "Location": {
-                    "X": 593.9000854492188,
-                    "Y": 13.866840362548828,
-                    "Z": 46.39372253417969
+                    "X": 593.900146484375,
+                    "Y": 13.866867065429688,
+                    "Z": 46.39379119873047
                 },
                 "Rotation": {
-                    "Pitch": -12.621417999267578,
+                    "Pitch": -12.621415138244629,
                     "Roll": -46.43700408935547,
-                    "Yaw": 12.93931770324707
+                    "Yaw": 12.939316749572754
                 },
                 "Scale": {
                     "X": 0.8399999737739563,
@@ -6791,20 +6829,20 @@
             },
             "CapturedMeshInPhoto": [
                 0.7988874912261963,
-                0.18354669213294983,
+                0.1835467368364334,
                 0.18354670703411102,
                 0.0,
-                1.2516975012033527e-08,
-                0.5939697027206421,
-                -0.5939696431159973,
+                1.2516976788390366e-08,
+                0.5939696431159973,
+                -0.5939697623252869,
                 0.0,
-                -0.1359674483537674,
-                0.295899361371994,
+                -0.1359674632549286,
+                0.2958993911743164,
                 0.295899361371994,
                 0.0,
                 593.89990234375,
                 13.8671875,
-                46.390625,
+                46.39453125,
                 1.0
             ],
             "Materials": [
@@ -8014,40 +8052,40 @@
             "bPhotoCaptureTarget": true
         }
     ],
-    "RequiredPlacementRoll": -45.000003814697266,
+    "RequiredPlacementRoll": -45.0000114440918,
     "ThumbnailPath": "Content/PhotoPuzzle/VF/VF_00/Z13_SourceRoomInnerPhoto.png",
-    "Version": 3,
+    "Version": 4,
     "VolumeInPhoto": [
         {
-            "Distance": -0.00390625,
+            "Distance": 0.0,
             "Normal": {
                 "X": 0.5693068504333496,
-                "Y": 0.8221251964569092,
-                "Z": 2.9802322387695313e-08
-            }
-        },
-        {
-            "Distance": 0.00390625,
-            "Normal": {
-                "X": 0.5693068504333496,
-                "Y": -0.8221250772476196,
-                "Z": -2.9802322387695313e-08
+                "Y": 0.8221250772476196,
+                "Z": 0.0
             }
         },
         {
             "Distance": 0.0,
             "Normal": {
-                "X": 0.41931381821632385,
-                "Y": 2.9802322387695313e-08,
+                "X": 0.5693068504333496,
+                "Y": -0.8221250772476196,
+                "Z": 0.0
+            }
+        },
+        {
+            "Distance": 0.0,
+            "Normal": {
+                "X": 0.419313907623291,
+                "Y": -2.9802322387695313e-08,
                 "Z": 0.9078413844108582
             }
         },
         {
             "Distance": 0.0,
             "Normal": {
-                "X": 0.41931384801864624,
-                "Y": -5.960464477539063e-08,
-                "Z": -0.9078413844108582
+                "X": 0.41931387782096863,
+                "Y": 0.0,
+                "Z": -0.9078414440155029
             }
         },
         {
@@ -8055,7 +8093,7 @@
             "Normal": {
                 "X": 1.0,
                 "Y": -1.4901161193847656e-08,
-                "Z": 1.4901161193847656e-08
+                "Z": 0.0
             }
         },
         {
@@ -8063,7 +8101,7 @@
             "Normal": {
                 "X": -1.0,
                 "Y": 1.4901161193847656e-08,
-                "Z": -1.4901161193847656e-08
+                "Z": 0.0
             }
         }
     ],

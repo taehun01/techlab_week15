@@ -217,6 +217,7 @@
                 }
             ],
             "MeshPath": "Models/ArchWall/ArchWall_Static.fbx.bin",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": true
         },
@@ -240,6 +241,7 @@
             },
             "DestinationCameraName": "PrologueBatteryIslandCam",
             "Kind": "Portal",
+            "RenderStyle": "Grayscale",
             "RequiredPowerSources": 1,
             "SourcePowerTargetName": "St0_ArchPortal",
             "bGrayscaleFrame": true,
@@ -283,7 +285,7 @@
                         "MaterialDomain": "Surface",
                         "OpacityMaskClipValue": 0.3330000042915344,
                         "Properties": {},
-                        "RenderStyle": "Grayscale",
+                        "RenderStyle": "Default",
                         "SamplerState": "LinearWrap",
                         "ShadingModel": "DefaultLit",
                         "Shininess": 12.0,
@@ -305,6 +307,7 @@
                 }
             ],
             "MeshPath": "Cube",
+            "RenderStyle": "Grayscale",
             "bPhotoCaptureTarget": true,
             "bUseTriangleMeshCollision": false
         }
@@ -326,6 +329,27 @@
             "X": -0.4631810784339905,
             "Y": 0.36187705397605896,
             "Z": -0.8090169429779053
+        },
+        "Shadow": {
+            "DepthFile": "Photo0_ArchTeleporter_Shadow_1748102435405547070.bin",
+            "PhotoToShadowClip": [
+                -0.0007063760422170162,
+                -0.0006773070199415088,
+                -1.1617207746894564e-05,
+                0.0,
+                -0.0009041191660799086,
+                0.0005291707930155098,
+                9.076366040972061e-06,
+                0.0,
+                0.0,
+                0.0006244747200980783,
+                -2.029123788815923e-05,
+                0.0,
+                0.999747633934021,
+                0.9992480874061584,
+                0.9939147233963013,
+                1.0
+            ]
         }
     },
     "NearClip": 10.0,
@@ -13716,7 +13740,7 @@
         }
     ],
     "ThumbnailPath": "Content/PhotoPuzzle/VF/VF_00/Photo0_ArchTeleporter.png",
-    "Version": 3,
+    "Version": 4,
     "VolumeInPhoto": [
         {
             "Distance": 0.0,

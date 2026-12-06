@@ -87,6 +87,7 @@
                     "Properties": {
                         "InitialFilmCount": -1,
                         "InitialFilterName": "Default",
+                        "PlayerCaptureMaxDepth": 0.0,
                         "RewindBridgePartPrefix": "Bridge_South_",
                         "RewindBridgeTriggerPlank": "Bridge_South_P6",
                         "ScriptPath": "",
@@ -4174,7 +4175,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -9.999995231628418
+                                        "Yaw": -9.999993324279785
                                     },
                                     "Scale": {
                                         "X": 0.5199999809265137,
@@ -14076,7 +14077,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 9.999995231628418
+                                        "Yaw": 9.999993324279785
                                     },
                                     "Scale": {
                                         "X": 0.1599999964237213,
@@ -14651,7 +14652,8 @@
                         },
                         "ScriptPath": "",
                         "SpeakerName": "메모",
-                        "bActorEnableCollision": true
+                        "bActorEnableCollision": true,
+                        "bPlayRadioStatic": false
                     },
                     "RootComponentName": "InspectBox"
                 },
@@ -16615,7 +16617,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 9.999995231628418
+                                        "Yaw": 9.999993324279785
                                     },
                                     "Scale": {
                                         "X": 0.949999988079071,
@@ -39409,7 +39411,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -9.999995231628418
+                                        "Yaw": -9.999993324279785
                                     },
                                     "Scale": {
                                         "X": 1.7000000476837158,
@@ -42370,9 +42372,9 @@
                                         "Z": 1.149999976158142
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 3.597218528739177e-05,
+                                        "Roll": -180.00003051757813,
+                                        "Yaw": -180.00003051757813
                                     },
                                     "Scale": {
                                         "X": 0.36000001430511475,
@@ -42548,7 +42550,7 @@
                                         "Z": -1.5289256572723389
                                     },
                                     "Rotation": {
-                                        "Pitch": -6.1818156242370605,
+                                        "Pitch": -6.181814670562744,
                                         "Roll": 0.0,
                                         "Yaw": 0.0
                                     },
@@ -43140,7 +43142,7 @@
                                         "Z": 14.33884334564209
                                     },
                                     "Rotation": {
-                                        "Pitch": -1.2363630533218384,
+                                        "Pitch": -1.2363629341125488,
                                         "Roll": 0.0,
                                         "Yaw": 0.0
                                     },
@@ -43437,7 +43439,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": -5.999999523162842,
-                                        "Roll": -3.0000009536743164,
+                                        "Roll": -3.0000014305114746,
                                         "Yaw": 4.0
                                     },
                                     "Scale": {
@@ -43585,7 +43587,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 3.500000238418579,
-                                        "Roll": -6.68257271740913e-08,
+                                        "Roll": -9.355601804372782e-08,
                                         "Yaw": -5.0
                                     },
                                     "Scale": {
@@ -44176,7 +44178,7 @@
                                         "Z": -1.5289256572723389
                                     },
                                     "Rotation": {
-                                        "Pitch": 6.1818156242370605,
+                                        "Pitch": 6.181814670562744,
                                         "Roll": 0.0,
                                         "Yaw": 0.0
                                     },
@@ -44621,7 +44623,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": 6.1818156242370605,
+                                        "Roll": 6.181814670562744,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -45213,7 +45215,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": 1.2363630533218384,
+                                        "Roll": 1.2363629341125488,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -45509,7 +45511,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -1.2363630533218384,
+                                        "Roll": -1.2363629341125488,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -46101,7 +46103,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -6.1818156242370605,
+                                        "Roll": -6.181814670562744,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -46545,7 +46547,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": 6.1818156242370605,
+                                        "Roll": 6.181814670562744,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -47137,7 +47139,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": 1.2363630533218384,
+                                        "Roll": 1.2363629341125488,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -47433,7 +47435,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -1.2363630533218384,
+                                        "Roll": -1.2363629341125488,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -48025,7 +48027,7 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 0.0,
-                                        "Roll": -6.1818156242370605,
+                                        "Roll": -6.181814670562744,
                                         "Yaw": 0.0
                                     },
                                     "Scale": {
@@ -50343,7 +50345,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -9.999995231628418
+                                        "Yaw": -9.999993324279785
                                     },
                                     "Scale": {
                                         "X": 0.8199999928474426,
@@ -54983,7 +54985,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 6.099997520446777
+                                        "Yaw": 6.099996566772461
                                     },
                                     "Scale": {
                                         "X": 1.3700000047683716,
@@ -67736,7 +67738,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -12.600075721740723
+                                        "Yaw": -12.60007381439209
                                     },
                                     "Scale": {
                                         "X": 1.3899999856948853,
@@ -69321,7 +69323,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 6.599997520446777
+                                        "Yaw": 6.599996566772461
                                     },
                                     "Scale": {
                                         "X": 0.8999999761581421,
@@ -82803,7 +82805,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -15.000064849853516
+                                        "Yaw": -15.000061988830566
                                     },
                                     "Scale": {
                                         "X": 0.8600000143051147,
@@ -96869,7 +96871,218 @@
                             "Class": "UStaticMeshComponent",
                             "DefaultSubobjectName": "Frame",
                             "Name": "Frame",
-                            "OverrideMaterials": [],
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.6700000166893005,
+                                            "Y": 0.08399999886751175,
+                                            "Z": 0.04699999839067459
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.2199999988079071,
+                                            "Y": 0.3799999952316284,
+                                            "Z": 0.4099999964237213
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.02500000037252903,
+                                            "Y": 0.03700000047683716,
+                                            "Z": 0.04600000008940697
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.03200000151991844,
+                                            "Y": 0.2800000011920929,
+                                            "Z": 0.33000001311302185
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.0949999988079071,
+                                            "Y": 0.49000000953674316,
+                                            "Z": 0.4699999988079071
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "DefaultMaterial",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 1.600000023841858,
+                                            "Y": 0.6000000238418579,
+                                            "Z": 0.07500000298023224
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "Unlit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "WhiteTexture",
+                                            "FlatNormalTexture"
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                }
+                            ],
                             "Parent": "PortalRoot",
                             "Properties": {
                                 "BodyInstance": {
@@ -96947,7 +97160,218 @@
                             "Class": "UStaticMeshComponent",
                             "DefaultSubobjectName": "TeleporterMesh",
                             "Name": "TeleporterMesh",
-                            "OverrideMaterials": [],
+                            "OverrideMaterials": [
+                                {
+                                    "Base": "Models/Teleporter/Materials/Teleporter_K_Red.mat",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.550000011920929,
+                                            "Y": 0.07999999821186066,
+                                            "Z": 0.029999999329447746
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "",
+                                            ""
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "Models/Teleporter/Materials/Teleporter_K_Metal.mat",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.6000000238418579,
+                                            "Y": 0.6000000238418579,
+                                            "Z": 0.6200000047683716
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "",
+                                            ""
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "Models/Teleporter/Materials/Teleporter_K_Black.mat",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.012000000104308128,
+                                            "Y": 0.012000000104308128,
+                                            "Z": 0.014000000432133675
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "",
+                                            ""
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "Models/Teleporter/Materials/Teleporter_K_Glass.mat",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.019999999552965164,
+                                            "Y": 0.019999999552965164,
+                                            "Z": 0.02500000037252903
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "",
+                                            ""
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "Models/Teleporter/Materials/Teleporter_K_DarkPanel.mat",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.05999999865889549,
+                                            "Y": 0.04500000178813934,
+                                            "Z": 0.04500000178813934
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "",
+                                            ""
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                },
+                                {
+                                    "Base": "Models/Teleporter/Materials/Teleporter_K_Static.mat",
+                                    "Instance": {
+                                        "BaseColor": {
+                                            "W": 1.0,
+                                            "X": 0.699999988079071,
+                                            "Y": 0.699999988079071,
+                                            "Z": 0.699999988079071
+                                        },
+                                        "BlendMode": "Opaque",
+                                        "DrawOutline": false,
+                                        "FlipNormalY": false,
+                                        "MaterialDomain": "Surface",
+                                        "OpacityMaskClipValue": 0.3330000042915344,
+                                        "Properties": {},
+                                        "RenderStyle": "Grayscale",
+                                        "SamplerState": "LinearWrap",
+                                        "ShadingModel": "DefaultLit",
+                                        "Shininess": 32.0,
+                                        "SpecularColor": {
+                                            "X": 1.0,
+                                            "Y": 1.0,
+                                            "Z": 1.0
+                                        },
+                                        "Textures": [
+                                            "",
+                                            ""
+                                        ],
+                                        "TwoSided": false,
+                                        "UVScrollSpeed": [
+                                            0.0,
+                                            0.0
+                                        ]
+                                    }
+                                }
+                            ],
                             "Parent": "PortalRoot",
                             "Properties": {
                                 "BodyInstance": {
@@ -97019,6 +97443,81 @@
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
                                 "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "PortalDamagedFX",
+                            "Name": "PortalDamagedFX",
+                            "Parent": "PortalRoot",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 2.200000047683716,
+                                        "Y": 2.200000047683716,
+                                        "Z": 2.200000047683716
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
                             }
                         }
                     ],
@@ -98886,7 +99385,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000006675720215
+                                        "Yaw": 15.000008583068848
                                     },
                                     "Scale": {
                                         "X": 1.2200000286102295,
@@ -101179,7 +101678,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000006675720215
+                                        "Yaw": 15.000008583068848
                                     },
                                     "Scale": {
                                         "X": 0.8999999761581421,
@@ -102047,7 +102546,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -102195,7 +102694,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -102307,7 +102806,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -102442,7 +102941,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000006675720215
+                                        "Yaw": 15.000008583068848
                                     },
                                     "Scale": {
                                         "X": 1.399999976158142,
@@ -102490,7 +102989,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -102638,7 +103137,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -102821,7 +103320,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -102969,7 +103468,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -103069,7 +103568,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 9.999996185302734
+                                        "Yaw": 9.999994277954102
                                     },
                                     "Scale": {
                                         "X": 0.47999998927116394,
@@ -103117,7 +103616,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -103410,9 +103909,9 @@
                                         "Z": 1.149999976158142
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 3.597218528739177e-05,
+                                        "Roll": 180.0000457763672,
+                                        "Yaw": 180.0000457763672
                                     },
                                     "Scale": {
                                         "X": 0.36000001430511475,
@@ -104163,6 +104662,101 @@
                                 "bHiddenInGame": false,
                                 "bInteractable": true,
                                 "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UPhotoCuttableComponent",
+                            "DefaultSubobjectName": "PhotoCuttable",
+                            "Name": "PhotoCuttable",
+                            "Parent": "",
+                            "Properties": {
+                                "CutMode": "SurfaceOnly",
+                                "DebugCutHalfExtent": {
+                                    "X": 0.0,
+                                    "Y": 0.0,
+                                    "Z": 0.0
+                                },
+                                "bAutoActivate": true,
+                                "bCanBeCaptured": false,
+                                "bCanBeCut": true,
+                                "bDebugShowCavity": false,
+                                "bHiddenInGame": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "BatteryDamagedFX",
+                            "Name": "BatteryDamagedFX",
+                            "Parent": "BatteryBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 12.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
                             }
                         }
                     ],
@@ -105870,7 +106464,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -106066,6 +106660,101 @@
                                 "bHiddenInGame": false,
                                 "bInteractable": true,
                                 "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UPhotoCuttableComponent",
+                            "DefaultSubobjectName": "PhotoCuttable",
+                            "Name": "PhotoCuttable",
+                            "Parent": "",
+                            "Properties": {
+                                "CutMode": "SurfaceOnly",
+                                "DebugCutHalfExtent": {
+                                    "X": 0.0,
+                                    "Y": 0.0,
+                                    "Z": 0.0
+                                },
+                                "bAutoActivate": true,
+                                "bCanBeCaptured": false,
+                                "bCanBeCut": true,
+                                "bDebugShowCavity": false,
+                                "bHiddenInGame": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "BatteryDamagedFX",
+                            "Name": "BatteryDamagedFX",
+                            "Parent": "BatteryBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 12.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
                             }
                         }
                     ],
@@ -106731,6 +107420,26 @@
                                 "bUseTriangleMeshCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UPhotoCuttableComponent",
+                            "DefaultSubobjectName": "",
+                            "Name": "UPhotoCuttableComponent_129",
+                            "Parent": "",
+                            "Properties": {
+                                "CutMode": "SurfaceOnly",
+                                "DebugCutHalfExtent": {
+                                    "X": 0.0,
+                                    "Y": 0.0,
+                                    "Z": 0.0
+                                },
+                                "bAutoActivate": true,
+                                "bCanBeCaptured": false,
+                                "bCanBeCut": true,
+                                "bDebugShowCavity": false,
+                                "bHiddenInGame": false,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Z11_WorkshopPottedTree",
@@ -107261,7 +107970,7 @@
                                     "Z": 0.0
                                 },
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -107409,7 +108118,7 @@
                                     "Z": 0.0
                                 },
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -107557,7 +108266,7 @@
                                     "Z": 0.0
                                 },
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -107705,7 +108414,7 @@
                                     "Z": 0.0
                                 },
                                 "bAutoActivate": true,
-                                "bCanBeCaptured": false,
+                                "bCanBeCaptured": true,
                                 "bCanBeCut": true,
                                 "bDebugShowCavity": false,
                                 "bHiddenInGame": false,
@@ -108008,6 +108717,81 @@
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
                                 "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "PortalDamagedFX",
+                            "Name": "PortalDamagedFX",
+                            "Parent": "PortalRoot",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 2.200000047683716,
+                                        "Y": 2.200000047683716,
+                                        "Z": 2.200000047683716
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
                             }
                         }
                     ],
@@ -113337,7 +114121,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bPhotoCaptureTarget": false
+                        "bPhotoCaptureTarget": true
                     },
                     "RootComponentName": "UStaticMeshComponent"
                 },
@@ -115631,9 +116415,9 @@
                                         "Z": 703.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 82.0000228881836,
-                                        "Roll": 180.0000457763672,
-                                        "Yaw": -138.0001220703125
+                                        "Pitch": 82.00003051757813,
+                                        "Roll": -180.00003051757813,
+                                        "Yaw": -138.0001678466797
                                     },
                                     "Scale": {
                                         "X": 0.16500000655651093,
@@ -115779,9 +116563,9 @@
                                         "Z": 712.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 82.0000228881836,
-                                        "Roll": 180.0000457763672,
-                                        "Yaw": -138.0001220703125
+                                        "Pitch": 82.00003051757813,
+                                        "Roll": -180.00003051757813,
+                                        "Yaw": -138.0001678466797
                                     },
                                     "Scale": {
                                         "X": 0.052000001072883606,
@@ -115928,8 +116712,8 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 83.00000762939453,
-                                        "Roll": -4.20337964897044e-05,
-                                        "Yaw": 42.00004577636719
+                                        "Roll": -4.2033814679598436e-05,
+                                        "Yaw": 42.00003433227539
                                     },
                                     "Scale": {
                                         "X": 0.16500000655651093,
@@ -116076,8 +116860,8 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 83.00000762939453,
-                                        "Roll": -4.20337964897044e-05,
-                                        "Yaw": 42.00004577636719
+                                        "Roll": -4.2033814679598436e-05,
+                                        "Yaw": 42.00003433227539
                                     },
                                     "Scale": {
                                         "X": 0.052000001072883606,
@@ -116781,7 +117565,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000006675720215
+                                        "Yaw": 15.000008583068848
                                     },
                                     "Scale": {
                                         "X": 1.149999976158142,
@@ -116799,6 +117583,26 @@
                                 "bReceivesDecals": true,
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UPhotoCuttableComponent",
+                            "DefaultSubobjectName": "",
+                            "Name": "UPhotoCuttableComponent_130",
+                            "Parent": "",
+                            "Properties": {
+                                "CutMode": "Auto",
+                                "DebugCutHalfExtent": {
+                                    "X": 0.0,
+                                    "Y": 0.0,
+                                    "Z": 0.0
+                                },
+                                "bAutoActivate": true,
+                                "bCanBeCaptured": true,
+                                "bCanBeCut": true,
+                                "bDebugShowCavity": false,
+                                "bHiddenInGame": false,
                                 "bVisible": true
                             }
                         }
@@ -116927,6 +117731,26 @@
                                 "bReceivesDecals": true,
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UPhotoCuttableComponent",
+                            "DefaultSubobjectName": "",
+                            "Name": "UPhotoCuttableComponent_131",
+                            "Parent": "",
+                            "Properties": {
+                                "CutMode": "SurfaceOnly",
+                                "DebugCutHalfExtent": {
+                                    "X": 0.0,
+                                    "Y": 0.0,
+                                    "Z": 0.0
+                                },
+                                "bAutoActivate": true,
+                                "bCanBeCaptured": false,
+                                "bCanBeCut": true,
+                                "bDebugShowCavity": false,
+                                "bHiddenInGame": false,
                                 "bVisible": true
                             }
                         }
@@ -118656,6 +119480,26 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseDefaultCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UPhotoCuttableComponent",
+                            "DefaultSubobjectName": "",
+                            "Name": "UPhotoCuttableComponent_128",
+                            "Parent": "",
+                            "Properties": {
+                                "CutMode": "Auto",
+                                "DebugCutHalfExtent": {
+                                    "X": 0.0,
+                                    "Y": 0.0,
+                                    "Z": 0.0
+                                },
+                                "bAutoActivate": true,
+                                "bCanBeCaptured": true,
+                                "bCanBeCut": true,
+                                "bDebugShowCavity": false,
+                                "bHiddenInGame": false,
                                 "bVisible": true
                             }
                         }
@@ -121773,7 +122617,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 8.99999713897705
+                                        "Yaw": 8.999996185302734
                                     },
                                     "Scale": {
                                         "X": 1.100000023841858,
@@ -124769,9 +125613,9 @@
                                         "Z": 1.149999976158142
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 3.597218528739177e-05,
+                                        "Roll": -180.00003051757813,
+                                        "Yaw": -180.00003051757813
                                     },
                                     "Scale": {
                                         "X": 0.36000001430511475,
@@ -125039,6 +125883,81 @@
                                 "bUseDefaultCollision": false,
                                 "bUseTriangleMeshCollision": false,
                                 "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "PortalDamagedFX",
+                            "Name": "PortalDamagedFX",
+                            "Parent": "PortalRoot",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 2.200000047683716,
+                                        "Y": 2.200000047683716,
+                                        "Z": 2.200000047683716
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
                             }
                         }
                     ],
@@ -127309,7 +128228,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000005722045898
+                                        "Yaw": 15.000008583068848
                                     },
                                     "Scale": {
                                         "X": 1.0199999809265137,
@@ -127713,7 +128632,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -13.00000286102295
+                                        "Yaw": -13.000003814697266
                                     },
                                     "Scale": {
                                         "X": 0.7599999904632568,
@@ -128842,7 +129761,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -8.99999713897705
+                                        "Yaw": -8.999996185302734
                                     },
                                     "Scale": {
                                         "X": 1.4900000095367432,
@@ -129383,9 +130302,9 @@
                                         "Z": 1.149999976158142
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 3.597218528739177e-05,
+                                        "Roll": -180.00003051757813,
+                                        "Yaw": -180.00003051757813
                                     },
                                     "Scale": {
                                         "X": 0.36000001430511475,
@@ -131631,7 +132550,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -13.00000286102295
+                                        "Yaw": -13.000003814697266
                                     },
                                     "Scale": {
                                         "X": 0.6899999976158142,
@@ -133193,7 +134112,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -15.000005722045898
+                                        "Yaw": -15.000008583068848
                                     },
                                     "Scale": {
                                         "X": 0.33000001311302185,
@@ -134414,6 +135333,101 @@
                                 "bInteractable": true,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UPhotoCuttableComponent",
+                            "DefaultSubobjectName": "PhotoCuttable",
+                            "Name": "PhotoCuttable",
+                            "Parent": "",
+                            "Properties": {
+                                "CutMode": "SurfaceOnly",
+                                "DebugCutHalfExtent": {
+                                    "X": 0.0,
+                                    "Y": 0.0,
+                                    "Z": 0.0
+                                },
+                                "bAutoActivate": true,
+                                "bCanBeCaptured": false,
+                                "bCanBeCut": true,
+                                "bDebugShowCavity": false,
+                                "bHiddenInGame": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UParticleSystemComponent",
+                            "DefaultSubobjectName": "BatteryDamagedFX",
+                            "Name": "BatteryDamagedFX",
+                            "Parent": "BatteryBox",
+                            "Properties": {
+                                "BodyInstance": {
+                                    "AngularDamping": 0.0,
+                                    "COMNudge": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionProfileName": "Custom",
+                                    "CollisionResponses": {
+                                        "Camera": "ECR_Block",
+                                        "Destructible": "ECR_Block",
+                                        "GameTraceChannel1": "ECR_Block",
+                                        "GameTraceChannel2": "ECR_Block",
+                                        "GameTraceChannel3": "ECR_Block",
+                                        "GameTraceChannel4": "ECR_Block",
+                                        "Pawn": "ECR_Block",
+                                        "PhysicsBody": "ECR_Block",
+                                        "Vehicle": "ECR_Block",
+                                        "Visibility": "ECR_Block",
+                                        "WorldDynamic": "ECR_Block",
+                                        "WorldStatic": "ECR_Block"
+                                    },
+                                    "InertiaTensorScale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 1.0,
+                                    "ObjectType": "ECC_WorldDynamic",
+                                    "PhysMaterialOverride": {},
+                                    "PositionSolverIterationCount": 8,
+                                    "VelocitySolverIterationCount": 1,
+                                    "bEnableGravity": true,
+                                    "bNotifyRigidBodyCollision": false,
+                                    "bOverrideMass": true,
+                                    "bSimulatePhysics": true
+                                },
+                                "Mobility": "Movable",
+                                "Template": null,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 12.0
+                                    },
+                                    "Rotation": {
+                                        "Pitch": 0.0,
+                                        "Roll": 0.0,
+                                        "Yaw": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": false,
+                                "bBlockComponent": false,
+                                "bCastShadow": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bUseDefaultCollision": false,
+                                "bVisible": false
+                            }
                         }
                     ],
                     "Name": "Z13_SourceGardenBattery",
@@ -134522,7 +135536,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -15.000005722045898
+                                        "Yaw": -15.000008583068848
                                     },
                                     "Scale": {
                                         "X": 1.2300000190734863,
@@ -139013,6 +140027,7 @@
                     "ParentComponent": "",
                     "Properties": {
                         "AspectPreset": "Landscape3x2",
+                        "BackdropFilterStyle": "Default",
                         "CaptureFOV": 60.0,
                         "CaptureMaxDepth": 1500.0,
                         "CaptureWidth": 1024,
@@ -139045,7 +140060,7 @@
                                         "Z": 773.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 8.000001907348633,
+                                        "Pitch": 8.00000286102295,
                                         "Roll": 0.0,
                                         "Yaw": 0.0
                                     },
@@ -139144,8 +140159,9 @@
                     "ParentComponent": "",
                     "Properties": {
                         "AspectPreset": "Landscape3x2",
+                        "BackdropFilterStyle": "Default",
                         "CaptureFOV": 60.0,
-                        "CaptureMaxDepth": 690.0,
+                        "CaptureMaxDepth": 1515.0,
                         "CaptureWidth": 1024,
                         "CustomAspect": 1.5,
                         "NearClip": 10.0,
@@ -139275,6 +140291,7 @@
                     "ParentComponent": "",
                     "Properties": {
                         "AspectPreset": "Landscape3x2",
+                        "BackdropFilterStyle": "Default",
                         "CaptureFOV": 60.0,
                         "CaptureMaxDepth": 1135.0,
                         "CaptureWidth": 1024,
@@ -139308,8 +140325,8 @@
                                     },
                                     "Rotation": {
                                         "Pitch": 18.0,
-                                        "Roll": 45.00000762939453,
-                                        "Yaw": 0.0
+                                        "Roll": 45.00001525878906,
+                                        "Yaw": 4.488554452564131e-07
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -139406,6 +140423,7 @@
                     "ParentComponent": "",
                     "Properties": {
                         "AspectPreset": "Landscape3x2",
+                        "BackdropFilterStyle": "Default",
                         "CaptureFOV": 60.0,
                         "CaptureMaxDepth": 1135.0,
                         "CaptureWidth": 1024,
