@@ -192895,7 +192895,7 @@
                     "Properties": {
                         "AgentHeight": 55.0,
                         "AgentRadius": 20.0,
-                        "FollowSpeed": 120.0,
+                        "FollowSpeed": 65.0,
                         "GroundOffsetZ": 0.0,
                         "RepathInterval": 0.3499999940395355,
                         "RotationSpeed": 5.0,

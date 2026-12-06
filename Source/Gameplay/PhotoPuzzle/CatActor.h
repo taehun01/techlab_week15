@@ -76,7 +76,15 @@ public:
 	bool bFollowPlayer = true;
 
 	UPROPERTY(EditAnywhere)
-	float FollowSpeed = 120.0f;
+	float FollowSpeed = 65.0f;
+
+	// Walk 클립이 PlayRate 1.0일 때 발이 미끄러지지 않는 기준 이동 속도(cm/s)
+	UPROPERTY(EditAnywhere)
+	float WalkCycleBaseSpeed = 26.0f;
+
+	// 걷기 애니메이션 재생 속도 미세 조정 배율
+	UPROPERTY(EditAnywhere)
+	float WalkPlayRateScale = 1.0f;
 
 	UPROPERTY(EditAnywhere)
 	float StartFollowDistance = 250.0f;
@@ -140,6 +148,7 @@ private:
 	void BuildFollowAnimGraph();
 	void LoadWarpRuleScript();
 	void ResetFollowState();
+	float ComputeWalkPlayRate(float CurrentSpeed) const;
 	bool TryWarpToTarget(const FVector& WarpTarget, const FVector& PlayerLocation, AActor* PlayerPawn);
 	float ResolveGroundZ(const FVector& Location, float FallbackZ, AActor* PlayerPawn) const;
 
@@ -147,6 +156,8 @@ private:
 	UPathFollowingComponent* PathFollower = nullptr;
 	UAnimGraphInstance* AnimGraph = nullptr;
 	int32 StateMachineNode = INDEX_NONE;
+	int32 WalkPlayerNode = INDEX_NONE;
+	bool bHasWalkAnimation = false;
 	TUniquePtr<FLuaScriptInstance> WarpRuleScript;
 
 	bool bIsFollowingPlayer = false;

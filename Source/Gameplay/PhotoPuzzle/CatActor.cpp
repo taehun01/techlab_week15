@@ -201,8 +201,12 @@ void ACatActor::BuildFollowAnimGraph()
 	UAnimSequence* SitIdleSeq = LoadSeqOrFallback(SitIdleAnimationPath, IdleSeq);
 	UAnimSequence* StandUpSeq = LoadSeqOrFallback(StandUpAnimationPath, IdleSeq);
 
+	bHasWalkAnimation = (WalkSeq != nullptr && WalkSeq != IdleSeq);
+	const float InitialWalkPlayRate = ComputeWalkPlayRate(FollowSpeed);
+
 	const int32 IdleNode = AnimGraph->AddSequencePlayer(IdleSeq, true);
-	const int32 WalkNode = AnimGraph->AddSequencePlayer(WalkSeq, true);
+	WalkPlayerNode = AnimGraph->AddSequencePlayer(WalkSeq, true, InitialWalkPlayRate);
+	const int32 WalkNode = WalkPlayerNode;
 	const int32 SitDownNode = AnimGraph->AddSequencePlayer(SitDownSeq, false);
 	const int32 SitIdleNode = AnimGraph->AddSequencePlayer(SitIdleSeq, true);
 	const int32 StandUpNode = AnimGraph->AddSequencePlayer(StandUpSeq, false);
@@ -289,6 +293,15 @@ void ACatActor::ResetFollowState()
 		AnimGraph->SetBool("WantsMove", false);
 		AnimGraph->SetBool("WantsSit", false);
 	}
+}
+
+float ACatActor::ComputeWalkPlayRate(float CurrentSpeed) const
+{
+	if (!bHasWalkAnimation || WalkCycleBaseSpeed <= KINDA_SMALL_NUMBER)
+		return 1.0f;
+
+	const float Scale = FMath::Max(WalkPlayRateScale, 0.1f);
+	return FMath::Clamp((CurrentSpeed / WalkCycleBaseSpeed) * Scale, 0.5f, 4.0f);
 }
 
 float ACatActor::ResolveGroundZ(const FVector& Location, float FallbackZ, AActor* PlayerPawn) const
@@ -458,6 +471,8 @@ void ACatActor::Tick(float DeltaTime)
 		}
 	}
 
+	float AppliedWalkSpeed = FollowSpeed;
+
 	if (bIsFollowingPlayer && PathFollower->IsFollowing() && bInWalkState)
 	{
 		FVector Waypoint = CatLocation;
@@ -470,8 +485,12 @@ void ACatActor::Tick(float DeltaTime)
 			FVector NewLocation = CatLocation;
 			if (MoveDir.SizeSquared() > KINDA_SMALL_NUMBER)
 			{
-				NewLocation.X += MoveDir.X * FollowSpeed * SafeDeltaTime;
-				NewLocation.Y += MoveDir.Y * FollowSpeed * SafeDeltaTime;
+				const float DeltaX = MoveDir.X * FollowSpeed * SafeDeltaTime;
+				const float DeltaY = MoveDir.Y * FollowSpeed * SafeDeltaTime;
+				NewLocation.X += DeltaX;
+				NewLocation.Y += DeltaY;
+				if (SafeDeltaTime > KINDA_SMALL_NUMBER)
+					AppliedWalkSpeed = std::sqrt(DeltaX * DeltaX + DeltaY * DeltaY) / SafeDeltaTime;
 			}
 
 			const float FallbackZ = bHasWaypoint ? Waypoint.Z : CatLocation.Z;
@@ -517,6 +536,11 @@ void ACatActor::Tick(float DeltaTime)
 
 	if (AnimGraph)
 	{
+		if (bHasWalkAnimation && WalkPlayerNode != INDEX_NONE)
+		{
+			if (auto* WalkPlayer = AnimGraph->GetNode<FAnimNode_SequencePlayer>(WalkPlayerNode))
+				WalkPlayer->PlayRate = ComputeWalkPlayRate(AppliedWalkSpeed);
+		}
 		AnimGraph->SetBool("WantsMove", bShouldMove);
 		AnimGraph->SetBool("WantsSit", !bShouldMove && IdleSitTimer >= SitDelay);
 	}
