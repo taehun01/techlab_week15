@@ -7267,7 +7267,7 @@
           "ParentActor": "",
           "ParentComponent": "",
           "Properties": {
-            "PhotoAssetPath": "",
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_02/FirstCorridorPhoto.kphoto",
             "PhotoTitle": "같은 회랑",
             "ScriptPath": "",
             "bActorEnableCollision": true,
@@ -7283,7 +7283,7 @@
               "Yaw": 0,
               "Roll": 0
             },
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": true
           },
           "RootComponentName": "PhotoPickupBox"
@@ -16555,6 +16555,53 @@
                   }
                 }
               ]
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_FirstCorridorPhoto",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_02/FirstCorridorPhoto.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1050,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 73,
+            "bCaptureGrayscale": true,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -14000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
             }
           ]
         }

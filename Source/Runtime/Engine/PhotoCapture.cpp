@@ -308,14 +308,14 @@ bool FPhotoCapture::SaveRgbaPixelsToPng(const std::filesystem::path& Path, uint3
 	return WritePNG(Path, Width, Height, BgraPixels);
 }
 
-bool FPhotoCapture::SaveTextureToPng(FTexture2D* Texture, const std::filesystem::path& Path, const FPhotoFrame* CropFrame)
+bool FPhotoCapture::SaveTextureToPng(FTexture2D* Texture, const std::filesystem::path& Path, const FPhotoFrame* CropFrame, bool bGrayscale)
 {
 	if (!Texture || Path.empty())
 		return false;
 
 	const FPhotoFrame Region = CropFrame ? *CropFrame : FPhotoFrame{ 0, 0, Texture->GetWidth(), Texture->GetHeight() };
 	std::vector<uint8> BgraPixels;
-	if (!ReadbackTextureRegion(Texture, Region, BgraPixels, true, true))
+	if (!ReadbackTextureRegion(Texture, Region, BgraPixels, true, true, bGrayscale))
 		return false;
 	return WritePNG(Path, Region.Width, Region.Height, BgraPixels);
 }

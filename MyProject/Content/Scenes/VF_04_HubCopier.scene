@@ -3933,7 +3933,7 @@
           "Name": "V4_Photo_Aqueduct",
           "Properties": {
             "PhotoTitle": "청록 수로",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -3946,7 +3946,8 @@
               "Roll": 0
             },
             "CaptureFOV": 67,
-            "CaptureMaxDepth": 1020
+            "CaptureMaxDepth": 1020,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_04/V4_Photo_Aqueduct.kphoto"
           },
           "Components": [
             {
@@ -3981,7 +3982,7 @@
           "Name": "V4_Photo_Signal",
           "Properties": {
             "PhotoTitle": "기울어진 신호교",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -3995,7 +3996,8 @@
             },
             "CaptureFOV": 73,
             "CaptureMaxDepth": 1030,
-            "bRequireUprightPlacement": true
+            "bRequireUprightPlacement": true,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_04/V4_Photo_Signal.kphoto"
           },
           "Components": [
             {
@@ -10077,6 +10079,100 @@
                     "Pitch": 0,
                     "Yaw": 0,
                     "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V4_Photo_Aqueduct",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_04/V4_Photo_Aqueduct.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1020,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 67,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -12000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V4_Photo_Signal",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_04/V4_Photo_Signal.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1030,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 73,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": true,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -15000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 90
                   },
                   "Scale": {
                     "X": 1,

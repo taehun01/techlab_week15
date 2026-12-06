@@ -990,7 +990,7 @@
           "Name": "V3_Photo_SketchSun",
           "Properties": {
             "PhotoTitle": "잉크 회랑",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -1003,7 +1003,8 @@
               "Roll": 0
             },
             "CaptureFOV": 68,
-            "CaptureMaxDepth": 1220
+            "CaptureMaxDepth": 1220,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_Photo_SketchSun.kphoto"
           },
           "Components": [
             {
@@ -25149,7 +25150,7 @@
           "Name": "V3_Photo_Battery",
           "Properties": {
             "PhotoTitle": "배터리 원본",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": true,
             "CaptureLocation": {
               "X": 0,
@@ -25162,7 +25163,8 @@
               "Roll": 0
             },
             "CaptureFOV": 59,
-            "CaptureMaxDepth": 339
+            "CaptureMaxDepth": 339,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_Photo_Battery.kphoto"
           },
           "Components": [
             {
@@ -30848,7 +30850,7 @@
           "Name": "V3_ComparisonPhotoDefault",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 기본",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -30861,7 +30863,8 @@
               "Roll": 0
             },
             "CaptureFOV": 54,
-            "CaptureMaxDepth": 520
+            "CaptureMaxDepth": 520,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoDefault.kphoto"
           },
           "Components": [
             {
@@ -31435,7 +31438,7 @@
           "Name": "V3_ComparisonPhotoPainterly",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 회화풍",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -31448,7 +31451,8 @@
               "Roll": 0
             },
             "CaptureFOV": 54,
-            "CaptureMaxDepth": 520
+            "CaptureMaxDepth": 520,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoPainterly.kphoto"
           },
           "Components": [
             {
@@ -32022,7 +32026,7 @@
           "Name": "V3_ComparisonPhotoSketch",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 스케치",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -32035,7 +32039,8 @@
               "Roll": 0
             },
             "CaptureFOV": 54,
-            "CaptureMaxDepth": 520
+            "CaptureMaxDepth": 520,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoSketch.kphoto"
           },
           "Components": [
             {
@@ -32609,7 +32614,7 @@
           "Name": "V3_ComparisonPhotoPixelArt",
           "Properties": {
             "PhotoTitle": "온실 조형물 · 픽셀아트",
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "bCaptureGrayscale": false,
             "CaptureLocation": {
               "X": 0,
@@ -32622,7 +32627,8 @@
               "Roll": 0
             },
             "CaptureFOV": 54,
-            "CaptureMaxDepth": 520
+            "CaptureMaxDepth": 520,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoPixelArt.kphoto"
           },
           "Components": [
             {
@@ -33187,6 +33193,288 @@
                 "bCanBeCut": true,
                 "bCanBeCaptured": true,
                 "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V3_Photo_SketchSun",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_Photo_SketchSun.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 1220,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 68,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -12000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V3_Photo_Battery",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_Photo_Battery.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 339,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 59,
+            "bCaptureGrayscale": true,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -15500,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V3_ComparisonPhotoDefault",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoDefault.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 520,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 54,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -18000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V3_ComparisonPhotoPainterly",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoPainterly.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 520,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 54,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -20500,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V3_ComparisonPhotoSketch",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoSketch.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 520,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 54,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -23000,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V3_ComparisonPhotoPixelArt",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_03/V3_ComparisonPhotoPixelArt.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 520,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 54,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -25500,
+                    "Z": 165
+                  },
+                  "Rotation": {
+                    "Pitch": 18,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
               }
             }
           ]

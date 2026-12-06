@@ -2,6 +2,7 @@
 
 #include "Math/Frustum.h"
 #include "Render/MeshRenderData.h"
+#include "Render/RenderEnums.h"
 #include "Render/RenderPacket.h"
 
 class FScene;
@@ -45,6 +46,7 @@ public:
 	bool IsVisible() const { return bVisible; }
 	bool IsShown(bool bGameView) const { return bVisible && !(bGameView && bHiddenInGame); }
 	const FMeshRenderState* GetRenderState() const { return RenderState.get(); }
+	EMaterialRenderStyle GetPhotoRenderStyle() const;
 	const FCachedMeshSection& GetSection(uint32 Index) const { return RenderState->Sections[Index]; }
 	FScene* GetScene() const { return Scene; }
 

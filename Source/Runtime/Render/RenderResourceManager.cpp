@@ -64,6 +64,7 @@ constexpr FPipelineTableEntry PipelineTable[] =
         {EPSOType::MaterialOutline, "EngineResources/Shaders/MaterialOutline.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::AlphaBlend, EDepthStencilState::Disabled},
         {EPSOType::PortalWindow, "EngineResources/Shaders/PortalWindow.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::Opaque, EDepthStencilState::Default},
         {EPSOType::RewindVhs, "EngineResources/Shaders/RewindVhs.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::Opaque, EDepthStencilState::Disabled},
+        {EPSOType::PhotoFilter, "EngineResources/Shaders/PhotoFilter.hlsl", EPrimitiveTopology::TriangleList, ERasterizerState::SolidNone, EBlendState::Opaque, EDepthStencilState::Disabled},
 };
 
 static_assert(sizeof(PipelineTable) / sizeof(PipelineTable[0]) == static_cast<size_t>(EPSOType::Count));
@@ -78,7 +79,8 @@ void FRenderResourceManager::InitPipelineStates()
 		FPipelineState* State = PipelineStateMap[Type].get();
 		// World Normal은 전용 매크로 변형이 성공했을 때만 연결한다.
 		// 셰이더가 없는 항목은 번호만 남긴 예약 자리다.
-		if (Type == EPSOType::MaterialOutline || Type == EPSOType::PortalWindow || Type == EPSOType::RewindVhs)
+		if (Type == EPSOType::MaterialOutline || Type == EPSOType::PortalWindow ||
+			Type == EPSOType::RewindVhs || Type == EPSOType::PhotoFilter)
 			State->Shader = FindShaderProgram(Entry.ShaderPath);
 		else if (Type != EPSOType::StaticMesh_WorldNormal && Entry.ShaderPath)
 			State->Shader = GetShaderProgram(Entry.ShaderPath);

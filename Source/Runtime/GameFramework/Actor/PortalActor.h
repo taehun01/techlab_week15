@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameFramework/Actor.h"
+#include "Math/Frustum.h"
 #include "Math/Transform.h"
 #include "PortalActor.generated.h"
 
@@ -31,7 +32,7 @@ public:
 
 	const UStaticMeshComponent* GetPhotoCutSource() const;
 	UStaticMeshComponent* StagePhotoCut(UStaticMesh& Mesh);
-	void CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh);
+	void CommitPhotoCut(UStaticMeshComponent* Replacement, TUniquePtr<UStaticMesh> Mesh, const FFrustumPlanes& WindowCut);
 	void UndoPhotoCut();
 	void DiscardOldestPhotoCut();
 	bool IsPowered() const;
@@ -41,6 +42,7 @@ public:
 	bool IsOperational() const { return !bPhotoCut && IsPowered(); }
 	const UStaticMeshComponent* GetVisualFrame() const;
 	bool IsVisualShown(bool bGameView) const;
+	FMatrix GetWindowWorldMatrix() const;
 	float GetWindowRadius() const;
 
 	UPROPERTY(EditAnywhere)
@@ -76,16 +78,19 @@ private:
 	friend class FSceneRenderer;
 	friend class APlayerController;
 
+	bool UsesGrayscaleWindow(const UStaticMeshComponent& VisualFrame) const;
 	const UCameraComponent* FindDestinationCamera() const;
 	FMatrix GetEntryToExitTransform(const FVector& ViewLocation, const UCameraComponent& Exit) const;
 	bool BeginTeleport(APlayerController& Controller, const FMinimalViewInfo& PlayerView, const UCameraComponent& Exit);
 	bool UpdateTeleport(APlayerController& Controller, float DeltaTime);
+	float GetApproachAlpha() const;
 	float GetWindowExpansion() const;
 	FTransform GetPawnPose(const FTransform& ViewPose) const;
 	FTransform GetExitView(const UCameraComponent& Exit) const;
 
 	struct FPhotoCutState;
 	TArray<TUniquePtr<FPhotoCutState>> PhotoCutHistory;
+	TArray<FFrustumPlanes> PhotoWindowCuts;
 	TUniquePtr<UStaticMesh> CutFrameMesh;
 	UStaticMeshComponent* CutFrame = nullptr;
 	bool bPhotoCut = false;

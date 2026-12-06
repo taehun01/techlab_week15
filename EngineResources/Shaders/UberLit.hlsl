@@ -3,6 +3,7 @@
 #include "LightData.hlsli"
 #include "LightEvaluation.hlsli"
 #include "LightGridCommon.hlsli"
+#include "PhotoStyle.hlsli"
 #include "VertexFactory.hlsli"
 
 // 셰이더 스캐너는 매크로 정의 없이 이 파일을 컴파일하므로 기본 변형에는 Lambert를 쓴다.
@@ -53,13 +54,15 @@ cbuffer MaterialParams : register(b2)
     float4 SurfaceParams; // x: 노멀맵 Y 반전, y: Masked 알파 클립 임계값 (< 0이면 비활성), z: 컬러 텍스처 사용, w: 노멀맵 인코딩
     float4 UVTransform; // xy: 이동량, zw: 배율
     float4 SpecularColorShininess; // rgb: 정반사 색상, w: 광택 지수
-    float4 FrozenLightDirEnabled; // xyz: 월드 공간 광원 전방 방향, w > 0.5: 사진 고정 광원 활성
+    float4 FrozenLightDirEnabled; // xyz: 월드 공간 광원 전방 방향, w: 1 고정 광원, 2 섀도 맵 포함
     float4 FrozenLightColorIntensity; // xyz: 선형 RGB, w: 강도
     float4 FrozenAmbientColorIntensity; // xyz: 선형 RGB, w: 강도
+    float4x4 FrozenPhotoWorldToShadowClip;
 };
 
 Texture2D ColorTexture : register(t0);
 Texture2D NormalTexture : register(t1);
+Texture2D<float> FrozenPhotoShadowMap : register(t2);
 
 SamplerState ColorSampler : register(s0);
 
@@ -96,7 +99,7 @@ struct FUberOutput
 };
 
 #if defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
-static const float PixelArtCellSize = 16.0f;
+static const float PixelArtCellSize = PhotoPixelCellSize;
 
 // 원근 보간된 표면 속성을 사각 픽셀 중심에서 다시 계산한다.
 float4 SamplePixelArtAttribute(float4 Value, float2 Offset, float InvW, float CellInvW)
@@ -410,8 +413,33 @@ void AddAllLocalLights(inout FLightResult Result, float3 PixelPosition, float3 P
     }
 }
 
-// 사진 배치 조각의 1단계 로컬 고정 광원 (Directional + Ambient). SceneLights와 ScreenShadowMask를 우회한다.
-FLightResult CalculateFrozenPhotoLighting(float3 P, float3 Normal, bool bIncludeSpecular)
+// 광원 공간에서 네 번 깊이를 비교하고 보간해 촬영 시점의 그림자 경계를 샘플링한다.
+float SampleFrozenPhotoShadow(float3 WorldPosition)
+{
+    if (FrozenLightDirEnabled.w < 1.5f || ShadowFlags.x < 0.5f)
+        return 1.0f;
+
+    float3 Clip = mul(float4(WorldPosition, 1.0f), FrozenPhotoWorldToShadowClip).xyz;
+    float2 UV = Clip.xy * float2(0.5f, -0.5f) + 0.5f;
+    if (any(UV < 0.0f) || any(UV > 1.0f) || Clip.z < 0.0f || Clip.z > 1.0f)
+        return 1.0f;
+
+    uint Width, Height;
+    FrozenPhotoShadowMap.GetDimensions(Width, Height);
+    int2 Limit = int2(Width, Height) - 1;
+    float2 Texel = UV * float2(Width, Height) - 0.5f;
+    int2 Base = int2(floor(Texel));
+    float2 Weight = frac(Texel);
+    float Depth = Clip.z - 1.0f / 65535.0f;
+    float A = Depth <= FrozenPhotoShadowMap.Load(int3(clamp(Base, 0, Limit), 0)) ? 1.0f : 0.0f;
+    float B = Depth <= FrozenPhotoShadowMap.Load(int3(clamp(Base + int2(1, 0), 0, Limit), 0)) ? 1.0f : 0.0f;
+    float C = Depth <= FrozenPhotoShadowMap.Load(int3(clamp(Base + int2(0, 1), 0, Limit), 0)) ? 1.0f : 0.0f;
+    float D = Depth <= FrozenPhotoShadowMap.Load(int3(clamp(Base + int2(1, 1), 0, Limit), 0)) ? 1.0f : 0.0f;
+    return lerp(lerp(A, B, Weight.x), lerp(C, D, Weight.x), Weight.y);
+}
+
+// 사진 배치 조각의 로컬 고정 광원 (Directional + Ambient).
+FLightResult CalculateFrozenPhotoLighting(float3 P, float3 Normal, bool bIncludeSpecular, float Shadow)
 {
     FLightResult Result;
     Result.Diffuse = FrozenAmbientColorIntensity.rgb * max(FrozenAmbientColorIntensity.a, 0.0f);
@@ -422,7 +450,7 @@ FLightResult CalculateFrozenPhotoLighting(float3 P, float3 Normal, bool bInclude
         float3 ToCamera = CameraPosition.xyz - P;
         float3 V = ToCamera * rsqrt(max(dot(ToCamera, ToCamera), 1.0e-8f));
         float3 L = normalize(-FrozenLightDirEnabled.xyz);
-        float3 Radiance = FrozenLightColorIntensity.rgb * FrozenLightColorIntensity.a;
+        float3 Radiance = FrozenLightColorIntensity.rgb * (FrozenLightColorIntensity.a * Shadow);
         AddLight(Result, N, V, L, Radiance, bIncludeSpecular);
     }
     return Result;
@@ -575,7 +603,7 @@ VS_OUT Uber_VS(FVertexFactoryInput Input)
 #endif
         FLightResult Lit;
         if (FrozenLightDirEnabled.w > 0.5f)
-            Lit = CalculateFrozenPhotoLighting(WorldPosition.xyz, N, true);
+            Lit = CalculateFrozenPhotoLighting(WorldPosition.xyz, N, true, 1.0f);
         else
             Lit = CalculateLighting(float3(0.0f, 0.0f, 0.0f), WorldPosition.xyz, ViewPosition.x, N, true);
         Output.VertexDiffuse = Lit.Diffuse;
@@ -721,6 +749,13 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #if LIGHTING_MODEL_GOURAUD
     Diffuse = Input.VertexDiffuse;
     Specular = Input.VertexSpecular;
+    if (FrozenLightDirEnabled.w > 1.5f)
+    {
+        float Shadow = SampleFrozenPhotoShadow(Input.WorldPosition);
+        float3 Ambient = FrozenAmbientColorIntensity.rgb * max(FrozenAmbientColorIntensity.a, 0.0f);
+        Diffuse = lerp(Ambient, Diffuse, Shadow);
+        Specular *= Shadow;
+    }
 #if VF_LANDSCAPE
     if (bLandscapeSplatEnabled)
         Specular *= SurfaceSpecular.rgb;
@@ -728,14 +763,16 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 #elif LIGHTING_MODEL_LAMBERT
     // 픽셀 위치와 깊이를 함께 전달한다.
     if (FrozenLightDirEnabled.w > 0.5f)
-        Diffuse = CalculateFrozenPhotoLighting(Input.WorldPosition, ShadingNormal, false).Diffuse;
+        Diffuse = CalculateFrozenPhotoLighting(Input.WorldPosition, ShadingNormal, false,
+                                              SampleFrozenPhotoShadow(Input.WorldPosition)).Diffuse;
     else
         Diffuse = CalculateTiledLighting(Input.Position.xyz, Input.WorldPosition, Input.ViewDepth, ShadingNormal, false).Diffuse;
 #elif LIGHTING_MODEL_PHONG
     // 같은 목록 선택 경로에서 기존 Blinn-Phong 조명을 계산한다.
     FLightResult Lit;
     if (FrozenLightDirEnabled.w > 0.5f)
-        Lit = CalculateFrozenPhotoLighting(Input.WorldPosition, ShadingNormal, true);
+        Lit = CalculateFrozenPhotoLighting(Input.WorldPosition, ShadingNormal, true,
+                                          SampleFrozenPhotoShadow(Input.WorldPosition));
     else
         Lit = CalculateTiledLighting(Input.Position.xyz, Input.WorldPosition, Input.ViewDepth, ShadingNormal, true);
     Diffuse = Lit.Diffuse;
@@ -762,24 +799,22 @@ FUberOutput Uber_PS(VS_OUT Input, bool bIsFrontFace : SV_IsFrontFace)
 
     float3 LitColor = Albedo * Diffuse + Specular + Emissive.rgb;
 #if defined(MATERIAL_RENDER_STYLE_GRAYSCALE)
-    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
+    const float Luminance = dot(LitColor, PhotoStyleLumaWeights);
     LitColor = float3(Luminance, Luminance, Luminance);
 #elif defined(MATERIAL_RENDER_STYLE_PAINTERLY)
-    const float Luminance = dot(LitColor, float3(0.2126f, 0.7152f, 0.0722f));
-    LitColor = max(lerp(float3(Luminance, Luminance, Luminance), LitColor, 1.2f), 0.0f);
+    const float Luminance = dot(LitColor, PhotoStyleLumaWeights);
+    LitColor = max(lerp(float3(Luminance, Luminance, Luminance), LitColor, PhotoPainterlySaturation), 0.0f);
 #elif defined(MATERIAL_RENDER_STYLE_SKETCH)
     // 밝은 면, 한 방향 빗금, 교차 빗금의 세 단계 사이에서 선을 부드럽게 드러낸다.
-    const float Brightness = saturate(dot(Diffuse, float3(0.2126f, 0.7152f, 0.0722f)));
+    const float Brightness = saturate(dot(Diffuse, PhotoStyleLumaWeights));
     const float Strokes = Hatch * 0.90f * (1.0f - smoothstep(0.66f, 0.74f, Brightness));
     const float CrossStrokes = CrossHatch * 0.85f * (1.0f - smoothstep(0.34f, 0.42f, Brightness));
     const float HatchCoverage = 1.0f - (1.0f - Strokes) * (1.0f - CrossStrokes);
     const float Graphite = max(Contour, HatchCoverage);
-    const float3 Paper = float3(0.96f, 0.95f, 0.92f);
-    LitColor = lerp(Paper, float3(0.035f, 0.032f, 0.03f), Graphite);
+    LitColor = lerp(PhotoSketchPaper, PhotoSketchGraphite, Graphite);
 #elif defined(MATERIAL_RENDER_STYLE_PIXEL_ART)
     // 어두운 색의 단계를 더 촘촘히 두고 HDR 밝기를 유지한다.
-    const float ColorSteps = 12.0f;
-    const float3 BandedColor = floor(sqrt(max(LitColor, 0.0f)) * ColorSteps + 0.5f) / ColorSteps;
+    const float3 BandedColor = floor(sqrt(max(LitColor, 0.0f)) * PhotoPixelColorSteps + 0.5f) / PhotoPixelColorSteps;
     LitColor = BandedColor * BandedColor;
 #endif
     Output.LitColor = float4(LitColor, SurfaceColor.a * BaseColor.a);

@@ -31,6 +31,8 @@ struct FSceneView
 	bool bIsPerspective = true;
 	bool bIsWireframe = false;
 	bool bGameView = false;
+	EMaterialRenderStyle PhotoFilterStyle = EMaterialRenderStyle::Default;
+	FRect PhotoFilterRect{};
 
 	FLinearColor OverlayColor{0.0f, 0.0f, 0.0f, 0.0f}; // rgb = 페이드 색, a = FadeAmount
 	float LetterboxAmount = 0.0f;                      // 0~1 진행도

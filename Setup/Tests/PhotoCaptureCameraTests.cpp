@@ -117,6 +117,12 @@ int main()
 		const float ActualFov = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(60.0f, 0.8f);
 		bPassed &= Check(NearEqual(ActualFov, ExpectedFov, 1e-3f),
 			"ComputeCroppedVerticalFovDeg(60, 0.8) must match 2*atan(0.8*tan(30 deg))");
+
+		// Custom VF scene FOVs (e.g. 73 deg, 54 deg)
+		const float Expected73 = 2.0f * std::atan(0.8f * std::tan(73.0f * 0.5f * (3.14159265358979323846f / 180.0f))) * (180.0f / 3.14159265358979323846f);
+		const float Actual73 = PhotoCaptureCameraMath::ComputeCroppedVerticalFovDeg(73.0f, 0.8f);
+		bPassed &= Check(NearEqual(Actual73, Expected73, 1e-3f),
+			"ComputeCroppedVerticalFovDeg(73, 0.8) must scale proportionally for custom CaptureFOV");
 	}
 
 	// 2. Aspect presets, custom clamping, and capture resolution
@@ -1956,7 +1962,7 @@ int main()
 				if (Cut)
 				{
 					TUniquePtr<UStaticMesh> OwnedEdgeMesh(EdgeMesh);
-					PortalEdgeMesh->CommitPhotoCut(Cut, std::move(OwnedEdgeMesh));
+					PortalEdgeMesh->CommitPhotoCut(Cut, std::move(OwnedEdgeMesh), CaptureVol);
 				}
 				else
 				{

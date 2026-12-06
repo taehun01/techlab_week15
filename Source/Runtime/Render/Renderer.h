@@ -24,7 +24,7 @@ class FSkyboxRenderer;
 enum class EPortalWindowStyle : uint32
 {
 	Destination,
-	Locked,
+	NoSignal,
 	Unlocked,
 };
 
@@ -41,9 +41,12 @@ public:
 	void UploadViewMatrix(const FMatrix& ViewProjection);
 	void DrawMeshes(std::span<const FMeshDrawBatch> Batches, FRenderStats* MainViewStats = nullptr);
 	void DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion, float WindowRadius,
-	                      EPortalWindowStyle Style, bool bHasDestination);
+	                      EPortalWindowStyle Style, bool bHasDestination, bool bGrayscaleDestination,
+	                      std::span<const FFrustumPlanes> WindowCuts);
 	void DrawRewindVhs(const FPipelineState& Pipeline, const FTexture2D& SceneColor, float Strength, float TimeSeconds, float BandPhase);
 	bool HasRewindVhsConstants() const;
+	void DrawPhotoFilter(const FPipelineState& Pipeline, const FSceneView& View);
+	bool HasPhotoFilterConstants() const;
 
 	uint8* BeginObjectConstants(uint32 MaxSlots);
 	void EndObjectConstants();
@@ -75,7 +78,9 @@ private:
 	TUniquePtr<FConstantBuffer> ToneMapConstants;
 	TUniquePtr<FConstantBuffer> DecalConstants;
 	TUniquePtr<FConstantBuffer> PortalWindowConstants;
+	TUniquePtr<FStructuredBuffer> PortalWindowCutPlanes;
 	TUniquePtr<FConstantBuffer> RewindVhsConstants;
+	TUniquePtr<FConstantBuffer> PhotoFilterConstants;
 	uint32 PerObjectSlotCapacity = 0;
 	bool bUsePerObjectSlots = false;
 

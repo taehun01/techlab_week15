@@ -17,6 +17,15 @@ enum class ELightingModel
 	Unlit // 조명과 그림자 없이 Base Color만 출력한다
 };
 
+enum class EMaterialRenderStyle : uint8_t
+{
+	Default = 0,
+	Grayscale = 1,
+	Painterly = 2,
+	Sketch = 3,
+	PixelArt = 4
+};
+
 enum class ELightCullingMode
 {
 	Off = 0,

@@ -8,6 +8,7 @@
 #include "Render/SceneRenderOptions.h"
 #include "Render/RenderGraph/RenderGraph.h"
 #include "Components/DecalComponent.h"
+#include <span>
 
 class UWorld;
 class FScene;
@@ -164,6 +165,8 @@ private:
 		float Expansion;
 		float Radius;
 		EPortalWindowStyle Style;
+		bool bGrayscaleDestination;
+		std::span<const FFrustumPlanes> WindowCuts{};
 	};
 	TArray<FPortalWindowDraw> PortalWindows;
 };

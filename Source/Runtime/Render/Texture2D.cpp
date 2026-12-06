@@ -103,6 +103,12 @@ void FTexture2D::CreateViews(ID3D11Device* Device, const D3D11_TEXTURE2D_DESC& I
 UTexture2D::UTexture2D()
 {
 }
+
+// 런타임에서 생성한 텍스처 리소스의 소유권을 받는다.
+UTexture2D::UTexture2D(TUniquePtr<FTexture2D> InResource)
+	: Texture(std::move(InResource))
+{
+}
 UTexture2D::~UTexture2D()
 {
 }

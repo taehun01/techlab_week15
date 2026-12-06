@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Gameplay/PhotoPuzzle/PhotoAsset.h"
+#include "Gameplay/PhotoPuzzle/PhotoAudio.h"
 #include "Gameplay/PhotoPuzzle/PhotoGameplayState.h"
 #include "Gameplay/PhotoPuzzle/PhotoPlacementSafety.h"
 #include "Math/Frustum.h"
@@ -40,44 +41,6 @@ struct FPhotoFrame;
 struct FPreCapturedPhoto;
 struct FSceneView;
 struct FMeshCutSolid;
-
-enum class ECapturedActorKind : uint8
-{
-	StaticMesh,
-	Battery,
-	PowerPad,
-	TV,
-	Portal,
-	PhotoPickup
-};
-
-struct FPhotoCapturedActor
-{
-	ECapturedActorKind Kind = ECapturedActorKind::StaticMesh;
-	FTransform ActorInPhoto;
-	FString MeshPath;
-	TArray<UMaterial*> Materials;
-	bool bUseTriangleMeshCollision = false;
-	FName CollisionProfile = FName("BlockAll");
-	bool bPhotoCaptureTarget = true;
-	bool bUseModernTV = false;
-	bool bRequiresPower = true;
-	FString SourcePowerTargetName;
-	TArray<FString> PoweredTargetNames;
-	int32 RequiredBatteryCount = 1;
-	float BatteryDetectionRadius = 72.0f;
-	float BatteryDetectionHeight = 85.0f;
-	bool bGrayscaleBattery = false;
-	FName DestinationCameraName;
-	FString NextMapPath;
-	int32 RequiredPowerSources = 1;
-	bool bGrayscaleFrame = false;
-	bool bShowLockScreen = false;
-	FString PickupPhotoTitle;
-	FString PickupPhotoAssetPath;
-	TSharedPtr<const FPreCapturedPhoto> PickupPhoto;
-	bool bRepeatContainingPhoto = false;
-};
 
 struct FHeldPhotoSlot
 {
@@ -313,12 +276,16 @@ public:
 	APhotoPuzzleCharacter();
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
+	void Jump() override;
+	void Landed(const FHitResult& Hit) override;
 	void AddControllerPitchInput(float Value) override {}
 	UCameraComponent* GetEyeCamera() const { return EyeCamera; }
 
 private:
 	UCameraComponent* EyeCamera = nullptr;
 	FVector StartLocation;
+	FVector LastFootstepLocation = FVector::ZeroVector;
+	float FootstepTravel = 0.0f;
 };
 
 UCLASS()
@@ -340,10 +307,15 @@ public:
 	EPhotoRewindMode GetRewindMode() const { return RewindMode; }
 	float GetRewindVisualStrength() const;
 	void GetRewindVisualParams(float& OutStrength, float& OutTimeSeconds, float& OutBandPhase) override;
+	EMaterialRenderStyle GetPhotoViewFilter(float& OutFilmAspect) const override;
 	bool StartAutoRewind();
 	void SetRewindEnabled(bool bInEnabled);
 	EHeldObjectState GetHeldState() const { return HeldState; }
 	AActor* GetHeldActor() const { return HeldActor.Get(); }
+
+protected:
+	void OnPortalEntered() override;
+	void OnPortalExpansionStarted() override;
 
 private:
 	// ESC 일시 정지 메뉴를 열고 닫는다. 여는 동안 월드를 멈추고 커서를 보인다.
@@ -439,6 +411,8 @@ private:
 	int32 ActivePhotoIndex = -1;
 	TArray<UStaticMeshComponent*> PlacementPreviews;
 	TArray<FRewindSample> RewindSamples;
+	PhotoAudio::FLoop BackgroundMusic;
+	PhotoAudio::FLoop RewindSound;
 	TArray<FRewindPhotoEvent> RewindEvents;
 	USceneComponent* HeldPhotoRoot = nullptr;
 	UStaticMeshComponent* HeldPhotoFrameMesh = nullptr;
@@ -637,3 +611,13 @@ private:
 	FVector TransitionGoalLoc;
 	FRotator TransitionGoalRot;
 };
+
+namespace PhotoCaptureShared
+{
+	UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle);
+	void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
+		EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
+		TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr, bool bBakingAsset = false);
+	bool SpawnBakedActorsForPreview(UWorld& World, const FPhotoAssetData& Asset, const FString& AssetPath,
+		TArray<AActor*>& OutActors);
+}

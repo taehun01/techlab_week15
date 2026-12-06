@@ -65,6 +65,7 @@ bool UGameInstance::InitializeStandalone(const FString& MapPath)
 		KRS_LOG(Error, "Failed to load startup map: {}", MapPath);
 		return false;
 	}
+	World->URL.Map = MapPath;
 	Init();
 	return true;
 }

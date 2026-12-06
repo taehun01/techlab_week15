@@ -15,6 +15,16 @@ struct FFrustumPlanes;
 struct FPhotoFrame;
 struct FSceneRenderOptions;
 struct FSceneView;
+struct FFrozenPhotoLightData;
+struct FFrustumPlanes;
+struct FMatrix;
+
+namespace PhotoLightingCapture
+{
+	FFrozenPhotoLightData Capture(UWorld& World, const FMatrix& PhotoToWorld,
+		const FFrustumPlanes& WorldVolume, bool bBakeForAsset = false);
+	void UploadBakedShadow(FFrozenPhotoLightData& Light);
+}
 
 namespace PhotoBackdropCapture
 {
@@ -64,6 +74,5 @@ namespace PhotoBackdropCapture
 		const FPhotoFrame& CropFrame,
 		const TArray<TWeakObjectPtr<AActor>>& RawForegroundActors,
 		const TSharedPtr<UTexture2D>& PrimaryTexture,
-		const FSceneRenderOptions* BaseRenderOptions = nullptr,
-		bool bGrayscale = false);
+		const FSceneRenderOptions* BaseRenderOptions = nullptr);
 }

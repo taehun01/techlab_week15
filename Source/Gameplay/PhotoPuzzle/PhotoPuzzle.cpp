@@ -1,6 +1,7 @@
 #include "EnginePCH.h"
 #include "Gameplay/PhotoPuzzle/PhotoPuzzle.h"
 #include "Gameplay/PhotoPuzzle/PerspectivePhoto.h"
+#include "Gameplay/PhotoPuzzle/PhotoAudio.h"
 #include "Gameplay/PhotoPuzzle/PhotoBackdropCapture.h"
 #include "Gameplay/PhotoPuzzle/PhotoCaptureCameraMath.h"
 #include "Gameplay/PhotoPuzzle/PhotoCuttableComponent.h"
@@ -25,7 +26,6 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Level.h"
-#include "Engine/LightSceneProxy.h"
 #include "Engine/PhotoCapture.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/PortalActor.h"
@@ -412,8 +412,11 @@ struct FPreparedPhotoChange
 	APortalActor* Portal = nullptr;
 	TUniquePtr<AActor> NewActor;
 	TUniquePtr<UStaticMesh> Mesh;
+	TSharedPtr<UTexture2D> FrozenShadowMap;
+	EMaterialRenderStyle PhotoRenderStyle = EMaterialRenderStyle::Default;
 	UStaticMeshComponent* Replacement = nullptr;
 	FTransform RelativeTransform;
+	FFrustumPlanes PortalWindowCut{};
 	std::shared_ptr<const FMeshCutSolid> Solid;
 	std::shared_ptr<const FBodyInstance> PhysicsSettings;
 	bool bUseMovablePhysics = false;
@@ -500,6 +503,8 @@ public:
 			return SetFailure(Target.GetAssetLabel(), "Missing target static mesh component");
 		FPreparedPhotoChange& Cut = Changes.Emplace_GetRef();
 		Cut.Target = &Target;
+		Cut.FrozenShadowMap = Source->FrozenPhotoShadowMap;
+		Cut.PhotoRenderStyle = Source->PhotoRenderStyle;
 		Cut.Solid = std::move(Solid);
 		Cut.RelativeTransform = Source->GetTransform();
 		Cut.bSurfaceCut = bSurfaceCut;
@@ -522,7 +527,7 @@ public:
 		return SetFailure(Target.GetAssetLabel(), "Failed to prepare render buffers");
 	}
 
-	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result)
+	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result, const FFrustumPlanes& Volume)
 	{
 		TUniquePtr<UStaticMesh> Mesh;
 		if (!Result.Indices.IsEmpty())
@@ -538,45 +543,31 @@ public:
 		FPreparedPhotoChange& Cut = Changes.Emplace_GetRef();
 		Cut.Portal = &Portal;
 		Cut.Mesh = std::move(Mesh);
+		Cut.PortalWindowCut = PhotoAsset::ToLocalVolume(Volume, Portal.GetWindowWorldMatrix());
 		return true;
 	}
 
-	static FFrozenPhotoLightData CaptureFrozenPhotoLight(UWorld& World, const FMatrix& WorldToAnchor, bool bGameView = true)
+	// 사진에 저장된 조명과 그림자 투영을 현재 배치 좌표계에 적용한다.
+	static void ApplyFrozenLightToMaterial(UMaterial& Material, const FFrozenPhotoLightData& FrozenLight,
+		const FMatrix& Placement, bool bUseShadow)
 	{
-		FFrozenPhotoLightData Out;
-		const FScene& Scene = World.GetScene();
-		Out.AmbientColorIntensity = Scene.GetAmbientLight(bGameView).ColorIntensity;
-
-		float BestIntensity = -1.0f;
-		for (const FDirectionalLightSceneProxy* Light : Scene.GetDirectionalLights())
-		{
-			if (!Light || !Light->IsEnabled() || !Light->IsShown(bGameView))
-				continue;
-			FLightRenderParameters Params{};
-			Light->GetLightShaderParameters(Params);
-			if (Params.Intensity > BestIntensity)
-			{
-				BestIntensity = Params.Intensity;
-				const FVector LocalDir = WorldToAnchor.TransformVector(Params.Direction).GetSafeNormal();
-				if (LocalDir.SizeSquared() > SMALL_NUMBER)
-					Out.LocalDirectionalDirection = LocalDir;
-				Out.DirectionalColor = Params.Color;
-				Out.DirectionalIntensity = Params.Intensity;
-			}
-		}
-		Out.bEnabled = true;
-		return Out;
+		Material.bUseFrozenPhotoLight = true;
+		Material.FrozenDirectionalDirection = Placement.TransformVector(FrozenLight.LocalDirectionalDirection).GetSafeNormal();
+		Material.FrozenDirectionalColor = FrozenLight.DirectionalColor;
+		Material.FrozenDirectionalIntensity = FrozenLight.DirectionalIntensity;
+		Material.FrozenAmbientColorIntensity = FrozenLight.AmbientColorIntensity;
+		Material.FrozenPhotoShadowMap = bUseShadow ? FrozenLight.ShadowMap : nullptr;
+		if (bUseShadow && FrozenLight.ShadowMap)
+			Material.FrozenPhotoWorldToShadowClip = Placement.Inverse() * FrozenLight.PhotoToShadowClip;
 	}
 
 	static TArray<UMaterial*> BuildFrozenLightMaterials(const TArray<UMaterial*>& SourceMaterials,
-		const FFrozenPhotoLightData& FrozenLight, const FTransform& PlacementAnchor)
+		const FFrozenPhotoLightData& FrozenLight, const FTransform& PlacementAnchor, bool bUseShadow)
 	{
 		if (!FrozenLight.bEnabled)
 			return SourceMaterials;
 
-		FVector WorldDir = PlacementAnchor.GetLocalMatrix().TransformVector(FrozenLight.LocalDirectionalDirection).GetSafeNormal();
-		if (WorldDir.SizeSquared() <= SMALL_NUMBER)
-			WorldDir = FVector(0.0f, 0.0f, -1.0f);
+		const FMatrix Placement = PlacementAnchor.GetLocalMatrix();
 
 		TArray<UMaterial*> Result;
 		Result.Reserve(SourceMaterials.Num());
@@ -589,13 +580,7 @@ public:
 			}
 			UMaterial* Inst = UMaterial::CreateInstance(Src);
 			if (Inst && !Inst->IsUnlit())
-			{
-				Inst->bUseFrozenPhotoLight = true;
-				Inst->FrozenDirectionalDirection = WorldDir;
-				Inst->FrozenDirectionalColor = FrozenLight.DirectionalColor;
-				Inst->FrozenDirectionalIntensity = FrozenLight.DirectionalIntensity;
-				Inst->FrozenAmbientColorIntensity = FrozenLight.AmbientColorIntensity;
-			}
+				ApplyFrozenLightToMaterial(*Inst, FrozenLight, Placement, bUseShadow);
 			Result.Add(Inst ? Inst : Src);
 		}
 		return Result;
@@ -605,15 +590,16 @@ public:
 	{
 		if (!FrozenLight.bEnabled)
 			return;
-		FVector WorldDir = PlacementAnchor.GetLocalMatrix().TransformVector(FrozenLight.LocalDirectionalDirection).GetSafeNormal();
-		if (WorldDir.SizeSquared() <= SMALL_NUMBER)
-			WorldDir = FVector(0.0f, 0.0f, -1.0f);
+		const FMatrix Placement = PlacementAnchor.GetLocalMatrix();
 
 		for (UActorComponent* Comp : Actor.GetComponents())
 		{
 			auto* Mesh = Cast<UStaticMeshComponent>(Comp);
 			if (!Mesh || Mesh->IsEditorIcon())
 				continue;
+			const bool bUseShadow = Mesh->GetMobility() == EComponentMobility::Static;
+			if (bUseShadow)
+				Mesh->FrozenPhotoShadowMap = FrozenLight.ShadowMap;
 			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
 			{
 				const UMaterial* Src = Mesh->GetMaterial(Slot);
@@ -622,11 +608,7 @@ public:
 				UMaterial* Inst = UMaterial::CreateInstance(Src);
 				if (!Inst)
 					continue;
-				Inst->bUseFrozenPhotoLight = true;
-				Inst->FrozenDirectionalDirection = WorldDir;
-				Inst->FrozenDirectionalColor = FrozenLight.DirectionalColor;
-				Inst->FrozenDirectionalIntensity = FrozenLight.DirectionalIntensity;
-				Inst->FrozenAmbientColorIntensity = FrozenLight.AmbientColorIntensity;
+				ApplyFrozenLightToMaterial(*Inst, FrozenLight, Placement, bUseShadow);
 				Mesh->SetMaterial(Slot, Inst);
 			}
 		}
@@ -658,8 +640,11 @@ public:
 		Change.Solid = Piece.CapturedSolid;
 		Change.RelativeTransform = FTransform::Identity;
 		const uint64 PrepStart = FPlatformTime::GetCycles64();
+		const bool bUseShadow = !Change.bUseMovablePhysics && FrozenLight && FrozenLight->bEnabled && PlacementAnchor;
+		if (bUseShadow)
+			Change.FrozenShadowMap = FrozenLight->ShadowMap;
 		const TArray<UMaterial*> PieceMaterials = (FrozenLight && FrozenLight->bEnabled && PlacementAnchor)
-			? BuildFrozenLightMaterials(Piece.Materials, *FrozenLight, *PlacementAnchor)
+			? BuildFrozenLightMaterials(Piece.Materials, *FrozenLight, *PlacementAnchor, bUseShadow)
 			: Piece.Materials;
 		Change.Mesh = PhotoCuttable::CreatePhotoMesh(StaticActor, Piece.CapturedMesh, PieceMaterials, Piece.CutMaterialSlot);
 		const double PrepMs = FPlatformTime::ToMilliseconds64(FPlatformTime::GetCycles64() - PrepStart);
@@ -767,10 +752,15 @@ public:
 		{
 			if (Change.Portal)
 			{
-				Change.Portal->CommitPhotoCut(Change.Replacement, std::move(Change.Mesh));
+				Change.Portal->CommitPhotoCut(Change.Replacement, std::move(Change.Mesh), Change.PortalWindowCut);
 				Change.Replacement = nullptr;
 				CutPortals.Add(Change.Portal);
 				continue;
+			}
+			if (Change.Replacement)
+			{
+				Change.Replacement->FrozenPhotoShadowMap = std::move(Change.FrozenShadowMap);
+				Change.Replacement->PhotoRenderStyle = Change.PhotoRenderStyle;
 			}
 			Change.Target->CommitPhotoMesh(Change.Replacement, std::move(Change.Mesh), std::move(Change.Solid),
 				!Change.NewActor, Change.bSurfaceCut);
@@ -793,17 +783,14 @@ private:
 	bool bStaged = false;
 };
 
-UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle)
+// 복제된 기믹이 재질을 바꿔도 촬영 스타일을 계속 사용하도록 설정한다.
+void ApplyFilterStyleToActor(AActor& Actor, EMaterialRenderStyle Style)
 {
-	if (!Src || FilterStyle == EMaterialRenderStyle::Default)
-		return Src;
-	UMaterial* Clone = UMaterial::CreateInstance(Src);
-	Clone->RenderStyle = FilterStyle;
-	Clone->bDrawOutline = (FilterStyle == EMaterialRenderStyle::Sketch ||
-		FilterStyle == EMaterialRenderStyle::Painterly ||
-		FilterStyle == EMaterialRenderStyle::PixelArt);
-	Clone->SyncLegacyStates();
-	return Clone;
+	if (Style == EMaterialRenderStyle::Default)
+		return;
+	for (UActorComponent* Component : Actor.GetComponents())
+		if (auto* Mesh = Cast<UStaticMeshComponent>(Component); Mesh && !Mesh->IsEditorIcon())
+			Mesh->PhotoRenderStyle = Style;
 }
 
 FTransform GetComponentWorldTransform(const USceneComponent& Comp)
@@ -853,149 +840,6 @@ int32 AddCapturedActorSafetyCollider(
 		return Colliders.AddBoxCollider(PhysScene, WorldPose, APhotoTVActor::GetCollisionHalfExtent(), FName("BlockAll"));
 	return INDEX_NONE;
 }
-
-void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
-	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
-	TArray<TWeakObjectPtr<AActor>>* OutSourceActors = nullptr)
-{
-	OutActors.Reset();
-	for (ULevel* Level : World.GetLevels())
-	{
-		for (AActor* Actor : Level->GetActors())
-		{
-			if (!Actor || World.IsPendingDestroy(Actor) || !PhotoProtection::CanCapture(Actor))
-				continue;
-
-			if (auto* StaticActor = Cast<AStaticMeshActor>(Actor))
-			{
-				if (!PhotoCuttable::CanCloneActor(StaticActor))
-					continue;
-				UStaticMeshComponent* MeshComp = StaticActor->GetStaticMeshComponent();
-				if (!MeshComp || !MeshComp->GetStaticMesh() || !MeshComp->IsShown(true))
-					continue;
-				const FBox WorldBox = MeshComp->CalcLocalBounds().GetWorldAABB(MeshComp->GetWorldMatrix());
-				uint32 Mask = FrustumAllPlanesMask;
-				if (ClassifyBoxInFrustum(WorldBox, Volume, Mask) == EFrustumTest::Outside)
-					continue;
-				const FVector Center = (WorldBox.Min + WorldBox.Max) * 0.5f;
-				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Center, 65.0f))
-					continue;
-
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::StaticMesh;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*MeshComp).GetRelativeTransform(Anchor);
-				Cap.MeshPath = MeshComp->GetStaticMesh()->GetPath();
-				Cap.bUseTriangleMeshCollision = MeshComp->UsesTriangleMeshCollision();
-				Cap.CollisionProfile = MeshComp->GetCollisionEnabled() == ECollisionEnabled::NoCollision
-					? FName("NoCollision") : FName("BlockAll");
-				Cap.bPhotoCaptureTarget = true;
-				for (int32 Slot = 0; Slot < MeshComp->GetNumMaterials(); ++Slot)
-					Cap.Materials.Add(ApplyFilterStyleToMaterial(MeshComp->GetMaterial(Slot), FilterStyle));
-				OutActors.Add(std::move(Cap));
-				if (OutSourceActors)
-					OutSourceActors->Add(Actor);
-			}
-			else if (auto* Battery = Cast<APhotoPuzzleBattery>(Actor))
-			{
-				if (!Battery->bPhotoCaptureTarget)
-					continue;
-				if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
-					continue;
-				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Battery->GetActorLocation(), 20.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::Battery;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Battery->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.bPhotoCaptureTarget = true;
-				Cap.bGrayscaleBattery = Battery->IsGrayscale() || FilterStyle == EMaterialRenderStyle::Grayscale;
-				OutActors.Add(std::move(Cap));
-				if (OutSourceActors)
-					OutSourceActors->Add(Actor);
-			}
-			else if (auto* Pickup = Cast<APhotoPickupActor>(Actor))
-			{
-				if (!Pickup->bPhotoCaptureTarget || Pickup->IsPickedUp() ||
-					!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
-					continue;
-				if (!Pickup->bRepeatContainingPhoto && Pickup->PhotoAssetPath.empty() &&
-					!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())
-					continue;
-
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::PhotoPickup;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Pickup->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.PickupPhotoTitle = Pickup->PhotoTitle;
-				Cap.bRepeatContainingPhoto = Pickup->bRepeatContainingPhoto;
-				if (!Cap.bRepeatContainingPhoto)
-				{
-					Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
-					Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
-				}
-				OutActors.Add(std::move(Cap));
-				if (OutSourceActors)
-					OutSourceActors->Add(Actor);
-			}
-			else if (auto* Pad = Cast<APhotoPowerPad>(Actor))
-			{
-				if (!Pad->bPhotoCaptureTarget)
-					continue;
-				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Pad->GetActorLocation(), 30.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::PowerPad;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Pad->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.PoweredTargetNames = Pad->PoweredTargetNames;
-				Cap.RequiredBatteryCount = Pad->RequiredBatteryCount;
-				Cap.BatteryDetectionRadius = Pad->DetectionRadius;
-				Cap.BatteryDetectionHeight = Pad->DetectionHeight;
-				Cap.bPhotoCaptureTarget = true;
-				OutActors.Add(std::move(Cap));
-				if (OutSourceActors)
-					OutSourceActors->Add(Actor);
-			}
-			else if (auto* TV = Cast<APhotoTVActor>(Actor))
-			{
-				if (!TV->bPhotoCaptureTarget)
-					continue;
-				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, TV->GetActorLocation(), 30.0f))
-					continue;
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::TV;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*TV->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.bUseModernTV = TV->bUseModernTV;
-				Cap.bRequiresPower = TV->bRequiresPower;
-				Cap.SourcePowerTargetName = TV->GetName();
-				Cap.bPhotoCaptureTarget = true;
-				OutActors.Add(std::move(Cap));
-				if (OutSourceActors)
-					OutSourceActors->Add(Actor);
-			}
-			else if (auto* Portal = Cast<APortalActor>(Actor))
-			{
-				if (OutSourceActors && PhotoBackdropCapture::ShouldHidePortalInBackdrop(*Portal, Volume))
-					OutSourceActors->Add(Actor);
-				if (!Portal->bPhotoCaptureTarget)
-					continue;
-				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
-					continue;
-
-				FPhotoCapturedActor Cap;
-				Cap.Kind = ECapturedActorKind::Portal;
-				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
-				Cap.DestinationCameraName = Portal->DestinationCameraName;
-				Cap.NextMapPath = Portal->NextMapPath;
-				Cap.bRequiresPower = Portal->bRequiresPower;
-				Cap.RequiredPowerSources = Portal->RequiredPowerSources;
-				Cap.SourcePowerTargetName = Portal->GetName();
-				Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
-				Cap.bShowLockScreen = Portal->bShowLockScreen;
-				Cap.bPhotoCaptureTarget = true;
-				OutActors.Add(std::move(Cap));
-			}
-		}
-	}
-}
-
 AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Cap, const FTransform& Anchor,
 	const TSharedPtr<const FPreCapturedPhoto>& ContainingPhoto)
 {
@@ -1025,11 +869,10 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 	}
 	if (Cap.Kind == ECapturedActorKind::Battery)
 	{
-		auto* NewBat = World.SpawnActor<APhotoPuzzleBattery>();
-		if (NewBat && NewBat->GetRootComponent())
+		auto* NewBat = World.SpawnActor<APhotoPuzzleBattery>(NAME_None, &WorldPose);
+		if (NewBat)
 		{
 			NewBat->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
-			NewBat->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
 			if (Cap.bGrayscaleBattery)
 				NewBat->SetGrayscale();
 		}
@@ -1055,33 +898,34 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 	}
 	if (Cap.Kind == ECapturedActorKind::PowerPad)
 	{
-		auto* NewPad = World.SpawnActor<APhotoPowerPad>(NAME_None, &WorldPose);
-		if (NewPad && NewPad->GetRootComponent())
-		{
-			NewPad->PoweredTargetNames = Cap.PoweredTargetNames;
-			NewPad->RequiredBatteryCount = Cap.RequiredBatteryCount;
-			NewPad->DetectionRadius = Cap.BatteryDetectionRadius;
-			NewPad->DetectionHeight = Cap.BatteryDetectionHeight;
-			NewPad->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
-		}
+		auto Deferred = World.CreateDeferredActor(APhotoPowerPad::StaticClass(), NAME_None, &WorldPose);
+		auto* NewPad = Cast<APhotoPowerPad>(Deferred.get());
+		if (!NewPad)
+			return nullptr;
+		NewPad->PoweredTargetNames = Cap.PoweredTargetNames;
+		NewPad->RequiredBatteryCount = Cap.RequiredBatteryCount;
+		NewPad->DetectionRadius = Cap.BatteryDetectionRadius;
+		NewPad->DetectionHeight = Cap.BatteryDetectionHeight;
+		NewPad->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
+		World.FinishSpawningActor(std::move(Deferred));
 		return NewPad;
 	}
 	if (Cap.Kind == ECapturedActorKind::TV)
 	{
-		auto* NewTV = World.SpawnActor<APhotoTVActor>();
-		if (NewTV && NewTV->GetRootComponent())
-		{
-			NewTV->bUseModernTV = Cap.bUseModernTV;
-			NewTV->bRequiresPower = Cap.bRequiresPower;
-			NewTV->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
-			NewTV->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
-		}
+		auto Deferred = World.CreateDeferredActor(APhotoTVActor::StaticClass(), NAME_None, &WorldPose);
+		auto* NewTV = Cast<APhotoTVActor>(Deferred.get());
+		if (!NewTV)
+			return nullptr;
+		NewTV->bUseModernTV = Cap.bUseModernTV;
+		NewTV->bRequiresPower = Cap.bRequiresPower;
+		NewTV->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
+		World.FinishSpawningActor(std::move(Deferred));
 		return NewTV;
 	}
 	if (Cap.Kind == ECapturedActorKind::Portal)
 	{
-		auto* NewPortal = World.SpawnActor<APortalActor>();
-		if (NewPortal && NewPortal->GetRootComponent())
+		auto* NewPortal = World.SpawnActor<APortalActor>(NAME_None, &WorldPose);
+		if (NewPortal)
 		{
 			NewPortal->DestinationCameraName = Cap.DestinationCameraName;
 			NewPortal->NextMapPath = Cap.NextMapPath;
@@ -1090,7 +934,6 @@ AActor* SpawnCapturedActorFromPhoto(UWorld& World, const FPhotoCapturedActor& Ca
 			NewPortal->bGrayscaleFrame = Cap.bGrayscaleFrame;
 			NewPortal->bShowLockScreen = Cap.bShowLockScreen;
 			NewPortal->bPhotoCaptureTarget = Cap.bPhotoCaptureTarget;
-			NewPortal->GetRootComponent()->SetWorldLocationAndRotation(WorldPose.Location, WorldPose.Rotation.ToFRotator(), false);
 			NewPortal->ApplyFrameStyle();
 		}
 		return NewPortal;
@@ -1260,8 +1103,9 @@ FNonDestructivePlatformExtractionResult ExtractCapturedCuttablePiecesInVolume(
 			Candidate.Body = &Body;
 			Candidate.bBodyValid = Body.IsValidBodyInstance();
 			Candidate.bSimulatePhysics = Body.GetBodyType() == EPhysicsBodyType::Simulated;
+			const EMaterialRenderStyle PieceStyle = FilterStyle == EMaterialRenderStyle::Default ? Mesh->PhotoRenderStyle : FilterStyle;
 			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
-				Candidate.Materials.Add(ApplyFilterStyleToMaterial(Mesh->GetMaterial(Slot), FilterStyle));
+				Candidate.Materials.Add(PhotoCaptureShared::ApplyFilterStyleToMaterial(Mesh->GetMaterial(Slot), PieceStyle));
 			Candidate.bPhotoCaptureTarget = Cuttable->bCanBeCaptured;
 			Candidate.bEnforceCaptureTargetFlag = false;
 			Candidate.bCanCapture = true;
@@ -1375,7 +1219,7 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	}
 
 	// Prepare nested pickup images before rendering the photograph that contains them.
-	CollectCapturedActorsInVolume(World, Volume, Anchor, FilterStyle, StagedSlot.CapturedActors, &ForegroundActors);
+	PhotoCaptureShared::CollectCapturedActorsInVolume(World, Volume, Anchor, FilterStyle, StagedSlot.CapturedActors, &ForegroundActors);
 	World.GetScene().UpdateAllTransforms();
 
 	FSceneRenderOptions Options{};
@@ -1394,7 +1238,8 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 	Options.ShowFlags.Bounds = false;
 	Options.ShowFlags.PhysicsBodies = false;
 
-	const bool bGrayscale = FilterStyle == EMaterialRenderStyle::Grayscale;
+	SceneView.PhotoFilterStyle = FilterStyle;
+	SceneView.PhotoFilterRect = CaptureFrame.ToRect();
 	{
 		FSceneViewTargets TempTargets;
 		FSceneRenderData TempRenderData;
@@ -1405,20 +1250,20 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 		SceneRenderer.InitViews(Renderer, Options);
 		if (!SceneRenderer.Render(Renderer, TempTargets, Options))
 			return false;
-		UTexture2D* Texture = FPhotoCapture::CreateCroppedTexture(TempTargets.GetFrontSceneColor(), CaptureFrame, bGrayscale);
+		UTexture2D* Texture = FPhotoCapture::CreateCroppedTexture(TempTargets.GetFrontSceneColor(), CaptureFrame);
 		if (!Texture)
 			return false;
 		StagedSlot.Texture.reset(Texture);
 	}
 
 	StagedSlot.BackdropTexture = PhotoBackdropCapture::CaptureOffscreenBackdrop(
-		World, SceneView, CaptureFrame, ForegroundActors, StagedSlot.Texture, &Options, bGrayscale);
+		World, SceneView, CaptureFrame, ForegroundActors, StagedSlot.Texture, &Options);
 	StagedSlot.Volume = PhotoAsset::ToLocalVolume(Volume, AnchorMatrix);
 	StagedSlot.PhotoToClip = AnchorMatrix * CroppedViewProjection;
 	const FVector LocalForward = WorldToAnchor.TransformVector(SceneView.ViewForward).GetSafeNormal();
 	const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), SceneView.FarClip * 0.5f);
 	StagedSlot.BackdropMesh = PhotoAsset::BuildBackdropMeshData(StagedSlot.PhotoToClip, LocalForward, BackdropDepth);
-	StagedSlot.FrozenLight = FPhotoWorldChanges::CaptureFrozenPhotoLight(World, WorldToAnchor, true);
+	StagedSlot.FrozenLight = PhotoLightingCapture::Capture(World, AnchorMatrix, Volume);
 	StagedSlot.Aspect = static_cast<float>(CaptureFrame.Width) / static_cast<float>(CaptureFrame.Height);
 	const float ThumbW = 300.0f * std::min(1.0f, StagedSlot.Aspect);
 	StagedSlot.ThumbnailSize = FVector2(ThumbW, ThumbW / StagedSlot.Aspect);
@@ -1427,10 +1272,210 @@ bool CaptureOffscreenPhotoSlot(UWorld& World, const FVector& CamLoc, const FRota
 }
 }
 
+namespace PhotoCaptureShared
+{
+UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle)
+{
+	if (!Src || Src->bInverseToneMap || FilterStyle == EMaterialRenderStyle::Default)
+		return Src;
+	UMaterial* Clone = UMaterial::CreateInstance(Src);
+	Clone->RenderStyle = FilterStyle;
+	Clone->bDrawOutline = (FilterStyle == EMaterialRenderStyle::Sketch ||
+		FilterStyle == EMaterialRenderStyle::Painterly ||
+		FilterStyle == EMaterialRenderStyle::PixelArt);
+	Clone->SyncLegacyStates();
+	return Clone;
+}
+
+void CollectCapturedActorsInVolume(UWorld& World, const FFrustumPlanes& Volume, const FTransform& Anchor,
+	EMaterialRenderStyle FilterStyle, TArray<FPhotoCapturedActor>& OutActors,
+	TArray<TWeakObjectPtr<AActor>>* OutSourceActors, bool bBakingAsset)
+{
+	OutActors.Reset();
+	for (ULevel* Level : World.GetLevels())
+	{
+		for (AActor* Actor : Level->GetActors())
+		{
+			if (!Actor || World.IsPendingDestroy(Actor) || !PhotoProtection::CanCapture(Actor))
+				continue;
+			if (bBakingAsset && OutSourceActors && OutSourceActors->Contains(TWeakObjectPtr<AActor>(Actor)))
+				continue;
+
+			// 촬영 필터와 배경판에서 숨길 원본 액터를 함께 기록한다.
+			auto AddCapturedActor = [&](FPhotoCapturedActor&& Cap)
+			{
+				Cap.RenderStyle = FilterStyle;
+				if (FilterStyle == EMaterialRenderStyle::Default)
+				{
+					for (UActorComponent* Component : Actor->GetComponents())
+						if (const auto* Mesh = Cast<UStaticMeshComponent>(Component); Mesh && Mesh->PhotoRenderStyle != EMaterialRenderStyle::Default)
+						{
+							Cap.RenderStyle = Mesh->PhotoRenderStyle;
+							break;
+						}
+				}
+				OutActors.Add(std::move(Cap));
+				if (OutSourceActors)
+					OutSourceActors->Add(Actor);
+			};
+
+			if (auto* StaticActor = Cast<AStaticMeshActor>(Actor))
+			{
+				if (!PhotoCuttable::CanCloneActor(StaticActor))
+					continue;
+				UStaticMeshComponent* MeshComp = StaticActor->GetStaticMeshComponent();
+				if (!MeshComp || !MeshComp->GetStaticMesh() || !MeshComp->IsShown(true))
+					continue;
+				const FBox WorldBox = MeshComp->CalcLocalBounds().GetWorldAABB(MeshComp->GetWorldMatrix());
+				uint32 Mask = FrustumAllPlanesMask;
+				if (ClassifyBoxInFrustum(WorldBox, Volume, Mask) == EFrustumTest::Outside)
+					continue;
+				const FVector Center = (WorldBox.Min + WorldBox.Max) * 0.5f;
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Center, 65.0f))
+					continue;
+
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::StaticMesh;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*MeshComp).GetRelativeTransform(Anchor);
+				Cap.MeshPath = MeshComp->GetStaticMesh()->GetPath();
+				if (bBakingAsset && Cap.MeshPath.empty())
+					continue;
+				Cap.bUseTriangleMeshCollision = MeshComp->UsesTriangleMeshCollision();
+				const FName Profile = MeshComp->GetCollisionProfileName();
+				if (MeshComp->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+					Cap.CollisionProfile = FName("NoCollision");
+				else if (bBakingAsset && !Profile.IsNone() && Profile != FName("Custom"))
+					Cap.CollisionProfile = Profile;
+				Cap.bPhotoCaptureTarget = true;
+				for (int32 Slot = 0; Slot < MeshComp->GetNumMaterials(); ++Slot)
+					Cap.Materials.Add(MeshComp->GetMaterial(Slot));
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Battery = Cast<APhotoPuzzleBattery>(Actor))
+			{
+				if (!Battery->bPhotoCaptureTarget)
+					continue;
+				if (const UInteractableComponent* Inter = Battery->GetInteractable(); Inter && Inter->IsHeld())
+					continue;
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Battery->GetActorLocation(), 20.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::Battery;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Battery->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.bPhotoCaptureTarget = true;
+				Cap.bGrayscaleBattery = Battery->IsGrayscale();
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Pickup = Cast<APhotoPickupActor>(Actor))
+			{
+				if (!Pickup->bPhotoCaptureTarget || Pickup->IsPickedUp() ||
+					!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Pickup->GetActorLocation(), 20.0f))
+					continue;
+				if (!Pickup->bRepeatContainingPhoto && Pickup->PhotoAssetPath.empty() &&
+					(bBakingAsset || (!Pickup->HasCapturedPhotoData() && !Pickup->CaptureFromWorld())))
+					continue;
+
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::PhotoPickup;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Pickup->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.bPhotoCaptureTarget = true;
+				Cap.PickupPhotoTitle = Pickup->PhotoTitle;
+				Cap.bRepeatContainingPhoto = Pickup->bRepeatContainingPhoto;
+				if (!Cap.bRepeatContainingPhoto)
+				{
+					Cap.PickupPhotoAssetPath = Pickup->PhotoAssetPath;
+					if (!bBakingAsset)
+						Cap.PickupPhoto = Pickup->GetPreCapturedPhoto();
+				}
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Pad = Cast<APhotoPowerPad>(Actor))
+			{
+				if (!Pad->bPhotoCaptureTarget)
+					continue;
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Pad->GetActorLocation(), 30.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::PowerPad;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Pad->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.PoweredTargetNames = Pad->PoweredTargetNames;
+				Cap.RequiredBatteryCount = Pad->RequiredBatteryCount;
+				Cap.BatteryDetectionRadius = Pad->DetectionRadius;
+				Cap.BatteryDetectionHeight = Pad->DetectionHeight;
+				Cap.bPhotoCaptureTarget = true;
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* TV = Cast<APhotoTVActor>(Actor))
+			{
+				if (!TV->bPhotoCaptureTarget)
+					continue;
+				if (!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, TV->GetActorLocation(), 30.0f))
+					continue;
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::TV;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*TV->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.bUseModernTV = TV->bUseModernTV;
+				Cap.bRequiresPower = TV->bRequiresPower;
+				Cap.SourcePowerTargetName = TV->GetName();
+				Cap.bPhotoCaptureTarget = true;
+				AddCapturedActor(std::move(Cap));
+			}
+			else if (auto* Portal = Cast<APortalActor>(Actor))
+			{
+				const bool bShouldHide = OutSourceActors && PhotoBackdropCapture::ShouldHidePortalInBackdrop(*Portal, Volume);
+				if (!Portal->bPhotoCaptureTarget || !Portal->GetRootComponent() ||
+					!PhotoCaptureCameraMath::IsPointInsideVolume(Volume, Portal->GetActorLocation(), 40.0f))
+				{
+					if (bShouldHide)
+						OutSourceActors->Add(Actor);
+					continue;
+				}
+				FPhotoCapturedActor Cap;
+				Cap.Kind = ECapturedActorKind::Portal;
+				Cap.ActorInPhoto = GetComponentWorldTransform(*Portal->GetRootComponent()).GetRelativeTransform(Anchor);
+				Cap.DestinationCameraName = Portal->DestinationCameraName;
+				Cap.NextMapPath = Portal->NextMapPath;
+				Cap.bRequiresPower = Portal->bRequiresPower;
+				Cap.RequiredPowerSources = Portal->RequiredPowerSources;
+				Cap.SourcePowerTargetName = Portal->GetName();
+				Cap.bGrayscaleFrame = Portal->bGrayscaleFrame || (FilterStyle == EMaterialRenderStyle::Grayscale);
+				Cap.bShowLockScreen = Portal->bShowLockScreen;
+				Cap.bPhotoCaptureTarget = true;
+				AddCapturedActor(std::move(Cap));
+			}
+		}
+	}
+}
+}
+
 struct FPreCapturedPhoto
 {
 	FHeldPhotoSlot Slot;
 };
+
+// 격리된 베이크 프리뷰에 복제 액터 외형을 사진 로컬 좌표로 생성한다.
+bool PhotoCaptureShared::SpawnBakedActorsForPreview(UWorld& World, const FPhotoAssetData& Asset, const FString& AssetPath,
+	TArray<AActor*>& OutActors)
+{
+	for (const FPhotoCapturedActor& Source : Asset.CapturedActors)
+	{
+		FPhotoCapturedActor ActorData = Source;
+		if (ActorData.Kind == ECapturedActorKind::PhotoPickup && ActorData.bRepeatContainingPhoto)
+		{
+			ActorData.bRepeatContainingPhoto = false;
+			ActorData.PickupPhotoAssetPath = AssetPath;
+		}
+		AActor* Actor = SpawnCapturedActorFromPhoto(World, ActorData, FTransform::Identity, nullptr);
+		if (!Actor)
+			return false;
+		Actor->SetActorEnableCollision(false);
+		if (ActorData.Kind == ECapturedActorKind::PowerPad || ActorData.Kind == ECapturedActorKind::TV)
+			Actor->BeginPlay(); // 프리뷰 월드는 게임 틱을 돌리지 않으므로 표시 메시를 여기서 준비한다.
+		ApplyFilterStyleToActor(*Actor, ActorData.RenderStyle);
+		OutActors.Add(Actor);
+	}
+	return true;
+}
 
 APhotoPickupActor::~APhotoPickupActor() = default;
 
@@ -1943,21 +1988,74 @@ void APhotoPuzzleCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	StartLocation = GetActorLocation();
+	LastFootstepLocation = StartLocation;
 }
 
 void APhotoPuzzleCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	const FVector Location = GetActorLocation();
+	FVector FootstepDelta = Location - LastFootstepLocation;
+	FootstepDelta.Z = 0.0f;
+	LastFootstepLocation = Location;
 	auto* PC = Cast<APhotoPuzzlePlayerController>(GetWorld()->GetPlayerController());
 	if (PC && PC->IsRewinding())
-		return;
-	if (GetActorLocation().Z < StartLocation.Z - 1000.0f)
 	{
+		FootstepTravel = 0.0f;
+		return;
+	}
+	if (Location.Z < StartLocation.Z - 1000.0f)
+	{
+		FootstepTravel = 0.0f;
 		if (PC && PC->StartAutoRewind())
 			return;
 		CharacterMovementComponent->StopMovementImmediately();
 		CapsuleComponent->SetWorldLocation(StartLocation, false);
+		LastFootstepLocation = StartLocation;
+		return;
 	}
+
+	constexpr float FootstepStride = 125.0f;
+	constexpr float MinFootstepSpeed = 15.0f;
+	constexpr float FootstepTravelTolerance = 10.0f;
+	const float Distance = FootstepDelta.Size();
+	const float MaxWalkTravel = CharacterMovementComponent->MaxWalkSpeed * DeltaTime + FootstepTravelTolerance;
+	if (!PC || PC->GetPawn() != this || PC->IsMoveInputIgnored() || PC->IsPortalTransitionActive() || GetWorld()->IsPaused() ||
+		!CharacterMovementComponent->IsMovingOnGround() || DeltaTime <= 0.0f ||
+		Distance <= MinFootstepSpeed * DeltaTime || Distance > MaxWalkTravel)
+	{
+		FootstepTravel = 0.0f;
+		return;
+	}
+	FootstepTravel += Distance;
+	if (FootstepTravel >= FootstepStride)
+	{
+		FootstepTravel = std::fmod(FootstepTravel, FootstepStride);
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::Footstep);
+	}
+}
+
+// 실제로 지면을 떠난 점프에만 발구름 소리를 재생한다.
+void APhotoPuzzleCharacter::Jump()
+{
+	const bool bWasFalling = IsFalling();
+	Super::Jump();
+	if (!bWasFalling && IsFalling())
+	{
+		FootstepTravel = 0.0f;
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::Jump);
+	}
+}
+
+// 이동 컴포넌트가 착지를 확인하면 발소리 거리를 초기화하고 착지음을 재생한다.
+void APhotoPuzzleCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	FootstepTravel = 0.0f;
+	LastFootstepLocation = GetActorLocation();
+	const auto* PC = Cast<APhotoPuzzlePlayerController>(GetController());
+	if (PC && !PC->IsRewinding() && !PC->IsPortalTransitionActive())
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::Land);
 }
 
 APhotoPuzzlePlayerController::APhotoPuzzlePlayerController()
@@ -1979,6 +2077,7 @@ void APhotoPuzzlePlayerController::BeginPlay()
 	CreateHeldPhotoCard();
 
 	ApplyStageSettings();
+	BackgroundMusic.Start(*this, PhotoAudio::GetStageMusic(*GetWorld()));
 	// 텔레포터로 넘어온 게 아니면 새 게임이라 도움말을 처음부터 다시 보여 준다
 	const bool bArrivedByTeleport = GArrivedByTeleporter || APortalActor::ConsumeArrivedByPortal();
 	if (!bArrivedByTeleport)
@@ -2051,6 +2150,8 @@ void APhotoPuzzlePlayerController::EndPlay()
 	ClearInteractionFocus();
 	if (IsRewinding())
 		StopRewind();
+	RewindSound.Stop();
+	BackgroundMusic.Stop();
 	RewindFadeStrength = 0.0f;
 	RewindBandPhase = 0.0f;
 	LastRewindVisualTime = -1.0;
@@ -2183,6 +2284,7 @@ void APhotoPuzzlePlayerController::TickRewindBridge(const APhotoPuzzleCharacter&
 			Offset.Z < -10.0f || Offset.Z > Extent.Z + 12.0f)
 			return;
 		RewindBridgeCollapseTime = RecordTime;
+		PhotoAudio::PlayOneShotAtLocation(GetWorld(), Center, PhotoAudio::EEvent::BridgeCollapse);
 	}
 
 	ApplyRewindBridgePose(RecordTime);
@@ -2350,6 +2452,7 @@ void APhotoPuzzlePlayerController::CycleHeldPhoto()
 		ActivePhotoIndex = (ActivePhotoIndex + 1) % PhotoInventory.Num();
 		PhotoRollAngle = 0.0f;
 		SyncActivePhotoFromInventory();
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoCycle);
 		CaptureStatus = "Photo " + std::to_string(ActivePhotoIndex + 1) + "/" + std::to_string(PhotoInventory.Num()) +
 			(PhotoInventory[ActivePhotoIndex].Title.empty() ? "" : (" - " + PhotoInventory[ActivePhotoIndex].Title));
 	}
@@ -2641,9 +2744,12 @@ void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& 
 	// .kphoto 에셋을 인벤토리 사진 한 장으로 만든다
 	FHeldPhotoSlot Slot;
 	Slot.Pieces = Asset.Pieces;
+	Slot.CapturedActors = Asset.CapturedActors;
 	Slot.Volume = Asset.VolumeInPhoto;
 	Slot.PhotoToClip = Asset.PhotoToClip;
 	Slot.FrozenLight = Asset.FrozenLight;
+	Slot.RequiredPlacementRoll = Asset.RequiredPlacementRoll;
+	PhotoLightingCapture::UploadBakedShadow(Slot.FrozenLight);
 	Slot.PhotoAssetPath = PhotoAsset::NormalizeAssetPath(AssetPath);
 
 	UTexture2D* ThumbTex = Asset.ThumbnailPath.empty()
@@ -2668,9 +2774,12 @@ void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& 
 
 void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
 {
+	const bool bPickingUpPhoto = bInHeld && !IsPhotoHeld();
 	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
 	const bool bShouldRebuild = PhotoGameplayState::ApplySetPhotoHeld(State, bInHeld);
 	ApplyGameplayStateSnapshot(State);
+	if (bPickingUpPhoto && IsPhotoHeld())
+		PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoLift);
 	if (bShouldRebuild)
 		RebuildPreviews();
 }
@@ -2758,6 +2867,8 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		HeldActor = &Target;
 		HeldState = EHeldObjectState::Item;
 		bSnapHeldItem = false;
+		if (Cast<APhotoPuzzleBattery>(&Target))
+			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::BatteryPickUp);
 		KRS_LOG(Info, "[PhotoPuzzle] Picked up item: {}", Interactable.DisplayName);
 		return;
 	}
@@ -2788,6 +2899,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			FHeldPhotoSlot Copy = PhotoInventory[ActivePhotoIndex];
 			Copy.Title = Copy.Title.empty() ? "Copied Photo" : (Copy.Title + " (Copy)");
 			AddPhotoToInventory(std::move(Copy), true);
+			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::Copier);
 			CaptureStatus = "Copied photo (" + std::to_string(Copier->GetRemainingCopies()) + " left)";
 			KRS_LOG(Info, "[PhotoPuzzle] Copied photo via {} (remaining {})", Copier->GetName(), Copier->GetRemainingCopies());
 			return;
@@ -2819,6 +2931,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 				EPhotoRewindAction::Capture, {}, Stand, PrevShots);
 			Stand->ConsumeShot();
 			AddPhotoToInventory(std::move(Shot), true);
+			PhotoAudio::PlayOneShotAtLocation(CurrentWorld, LensLoc, PhotoAudio::EEvent::Shutter);
 			if (PhotoFrame)
 				PhotoFrame->TriggerShutter();
 			for (const TWeakObjectPtr<AActor>& BlockedPtr : BlockedActors)
@@ -2847,6 +2960,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			const int32 NextIdx = (static_cast<int32>(ActiveCameraFilter) + 1) % 5;
 			ActiveCameraFilter = static_cast<EMaterialRenderStyle>(NextIdx);
 			FilterMachine->SetDisplayedFilter(ActiveCameraFilter);
+			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::FilterSwitch);
 			const char* Names[5] = {"Default", "Grayscale", "Painterly", "Sketch", "PixelArt"};
 			CaptureStatus = FString("Camera filter: ") + Names[NextIdx];
 			KRS_LOG(Info, "[PhotoPuzzle] Switched camera filter to {}", Names[NextIdx]);
@@ -2855,11 +2969,14 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		if (auto* Gramo = Cast<AGramophoneActor>(&Target))
 		{
 			StartSubtitleSequence(Gramo->SpeakerName, Gramo->DialogueLines);
+			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::Gramophone);
 			CaptureStatus = "Playing gramophone...";
 			return;
 		}
 		if (auto* InspectProp = Cast<AInspectablePropActor>(&Target))
 		{
+			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(),
+				InspectProp->bPlayRadioStatic ? PhotoAudio::EEvent::RadioStatic : PhotoAudio::EEvent::PropInteract);
 			if (!InspectProp->DialogueLines.IsEmpty())
 				StartSubtitleSequence(InspectProp->SpeakerName, InspectProp->DialogueLines);
 			return;
@@ -2879,6 +2996,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 				Character.CapsuleComponent->SetWorldLocationAndRotation(
 					Chair->GetSeatedPawnLocation(), FRotator(0.0f, SeatRot.Yaw, 0.0f), false);
 				ControlRotation = SeatRot;
+				PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::PropInteract);
 				if (!Chair->bSitDialoguePlayed && !Chair->SitDialogueLines.IsEmpty())
 				{
 					Chair->bSitDialoguePlayed = true;
@@ -2900,7 +3018,19 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		{
 			FPhotoAssetData LoadedAsset;
 			FString LoadError;
-			if (!PhotoAsset::LoadFromFile(Pickup->PhotoAssetPath, LoadedAsset, &LoadError))
+			if (PhotoAsset::LoadFromFile(Pickup->PhotoAssetPath, LoadedAsset, &LoadError))
+			{
+				for (const FPhotoCapturedActor& Actor : LoadedAsset.CapturedActors)
+				{
+					if (Actor.Kind != ECapturedActorKind::StaticMesh || UAssetManager::GetAssetByPath<UStaticMesh>(Actor.MeshPath))
+						continue;
+					LoadError = "Failed to resolve captured actor MeshPath: " + Actor.MeshPath;
+					break;
+				}
+			}
+			else if (LoadError.empty())
+				LoadError = "Could not load .kphoto";
+			if (!LoadError.empty())
 			{
 				CaptureStatus = "Failed to load photo";
 				KRS_LOG(Warning, "[PhotoPuzzle] Failed to load photo asset '{}': {}",
@@ -3033,6 +3163,8 @@ void APhotoPuzzlePlayerController::DropHeldItem(APhotoPuzzleCharacter& Character
 	}
 
 	Interactable->EndHold(FTransform(DropQuat, DropPos, Item->GetActorScale3D()));
+	if (Cast<APhotoPuzzleBattery>(Item))
+		PhotoAudio::PlayOneShotAtLocation(GetWorld(), DropPos, PhotoAudio::EEvent::BatteryDrop);
 	KRS_LOG(Info, "[PhotoPuzzle] Dropped item: {}", Interactable->DisplayName);
 	HeldActor.Reset();
 	AligningPerspective.Reset();
@@ -3086,7 +3218,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	Volume.Planes[5] = {-View.ViewForward, EyeDepth + FarDepth};
 
 	const FNonDestructivePlatformExtractionResult ExtractResult = ExtractCapturedCuttablePiecesInVolume(
-		World, Volume, Anchor, WorldToAnchor, ActiveCameraFilter,
+		World, Volume, Anchor, WorldToAnchor, View.PhotoFilterStyle,
 		Capture->Pieces, Capture->ForegroundActors, &Capture->BlockedActors, &StatsEvent.Targets);
 	if (!ExtractResult.bSucceeded)
 	{
@@ -3094,7 +3226,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 		return;
 	}
 
-	CollectCapturedActorsInVolume(World, Volume, Anchor, ActiveCameraFilter, Capture->CapturedActors, &Capture->ForegroundActors);
+	PhotoCaptureShared::CollectCapturedActorsInVolume(World, Volume, Anchor, View.PhotoFilterStyle, Capture->CapturedActors, &Capture->ForegroundActors);
 
 	// The render callback snapshots the intact scene. Finalize capture on the next world tick.
 	Capture->Texture = std::move(NewTexture);
@@ -3106,7 +3238,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	// 배경판을 8000~9000 거리(원경 타워 12000~15000보다 앞, 플레이 공간보다 충분히 뒤)에 배치한다
 	const float BackdropDepth = std::min(std::max(FarDepth * 4.5f, 8000.0f), View.FarClip * 0.5f);
 	Capture->BackdropMesh = PhotoAsset::BuildBackdropMeshData(Capture->PhotoToClip, LocalForward, BackdropDepth);
-	Capture->FrozenLight = FPhotoWorldChanges::CaptureFrozenPhotoLight(World, WorldToAnchor, true);
+	Capture->FrozenLight = PhotoLightingCapture::Capture(World, AnchorMatrix, Volume);
 	Capture->Width = Frame.Width;
 	Capture->Height = Frame.Height;
 	FSlicingStats::SetPendingCaptureEvent(std::move(StatsEvent));
@@ -3172,6 +3304,7 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 
 	// 셔터 연출: 촬영 영역에 셔터 커튼을 내렸다가 올린다.
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
+	PhotoAudio::PlayOneShot(&World, PhotoAudio::EEvent::Shutter);
 	if (PhotoFrame)
 		PhotoFrame->TriggerShutter();
 
@@ -3764,7 +3897,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			if (Status == EMeshSubtractResult::Unchanged)
 				continue;
 			if ((Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed) ||
-				!Changes.PreparePortalCut(*Portal, std::move(Remaining)))
+				!Changes.PreparePortalCut(*Portal, std::move(Remaining), PlacementVolume))
 			{
 				FailedAsset = Changes.FailedAsset.empty() ? Portal->GetName() : Changes.FailedAsset;
 				FailureReason = Changes.FailureReason.empty() ? FString("Portal surface cut failed") : Changes.FailureReason;
@@ -3893,6 +4026,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			SpawnedPowerTargetNames.Add(Cap.SourcePowerTargetName, Cloned ? Cloned->GetName() : FString{});
 		if (Cloned)
 		{
+			ApplyFilterStyleToActor(*Cloned, Cap.RenderStyle);
 			FPhotoWorldChanges::ApplyFrozenLightToActor(*Cloned, PhotoFrozenLight, PlacementAnchor);
 			Spawned.Add(Cloned);
 			++SpawnedActorCount;
@@ -3958,6 +4092,8 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	PhotoGameplayState::ApplyPlacementCommitted(PostPlaceState, NextSummary ? &*NextSummary : nullptr);
 	ApplyGameplayStateSnapshot(PostPlaceState);
 	SyncActivePhotoFromInventory();
+	SetPhotoHeld(false);
+	PhotoAudio::PlayOneShot(&World, PhotoAudio::EEvent::PlacementCommit);
 	MarkKeyHintLearned(KeyHint_PlacePhoto);
 	FireSubtitleEvent("PhotoPlaced");
 	KRS_LOG(Info, "[PhotoPuzzle] Placed {} pieces + {} actors and cut {} targets (remaining photos={})",
@@ -4307,6 +4443,7 @@ bool APhotoPuzzlePlayerController::StartRewind(EPhotoRewindMode Mode, float Targ
 	SetIgnoreLookInput(true);
 	Character->CharacterMovementComponent->StopMovementImmediately();
 	Character->CharacterMovementComponent->SetComponentTickEnabled(false);
+	RewindSound.Start(*this, PhotoAudio::ELoop::Rewind);
 	return true;
 }
 
@@ -4490,6 +4627,15 @@ float APhotoPuzzlePlayerController::GetRewindVisualStrength() const
 	return RewindFadeStrength * Remaining * Remaining * (3.0f - 2.0f * Remaining);
 }
 
+// 실제로 표시되는 촬영 프레임과 같은 필름 비율과 필터를 렌더러에 전달한다.
+EMaterialRenderStyle APhotoPuzzlePlayerController::GetPhotoViewFilter(float& OutFilmAspect) const
+{
+	if (!bInstantCameraUnlocked || HeldState != EHeldObjectState::None || IsRewinding() || IsPortalTransitionActive())
+		return EMaterialRenderStyle::Default;
+	OutFilmAspect = PhotoFrame ? PhotoFrame->FilmAspect : FPhotoCameraState::FilmAspect;
+	return ActiveCameraFilter;
+}
+
 void APhotoPuzzlePlayerController::GetRewindVisualParams(float& OutStrength, float& OutTimeSeconds, float& OutBandPhase)
 {
 	OutStrength = GetRewindVisualStrength();
@@ -4563,6 +4709,10 @@ void APhotoPuzzlePlayerController::StopRewind(const FRewindSample* ExactSample)
 	RewindFadeStrength = GetRewindVisualStrength();
 	RewindFadeStartedAt = FPlatformTime::Seconds();
 	RewindMode = EPhotoRewindMode::None;
+	if (GetWorld()->IsPaused())
+		RewindSound.Stop();
+	else
+		RewindSound.FadeOut(static_cast<float>(RewindVisualFadeSeconds), RewindFadeStartedAt);
 	QuickRewindTargetSequence = 0;
 	SetIgnoreMoveInput(false);
 	SetIgnoreLookInput(false);
@@ -4622,6 +4772,7 @@ void APhotoPuzzlePlayerController::ResetFrameInput()
 void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	RewindSound.Tick(FPlatformTime::Seconds());
 	UpdateRewindInput();
 	if (PendingCapture)
 		FinishPhotoCapture();
@@ -4817,9 +4968,24 @@ void APhotoPuzzlePlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 	if (Axis == EGameInputAxis::MouseWheel && Delta != 0.0f && IsPhotoAiming() && !IsRewinding() && !GetWorld()->IsPaused())
 	{
 		constexpr float WheelNotch = 120.0f;
+		const float PreviousRollAngle = PhotoRollAngle;
 		PhotoRollAngle += (Delta / WheelNotch) * PhotoRotateStepDeg;
+		if (PhotoRollAngle != PreviousRollAngle)
+			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PhotoRotate);
 		MarkKeyHintLearned(KeyHint_RotatePhoto);
 	}
+}
+
+// 승인된 순간이동의 접근 시작에 진입음을 재생한다.
+void APhotoPuzzlePlayerController::OnPortalEntered()
+{
+	PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PortalEnter);
+}
+
+// 접근이 끝나고 원형 화면이 확대되기 시작할 때 확장음을 재생한다.
+void APhotoPuzzlePlayerController::OnPortalExpansionStarted()
+{
+	PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::PortalExpand);
 }
 
 void APhotoPuzzlePlayerController::SetPauseMenuOpen(bool bOpen)
@@ -5300,6 +5466,7 @@ void APhotoPuzzleExit::TriggerExit()
 		return;
 	}
 	bReached = true;
+	PhotoAudio::PlayOneShot(World, PhotoAudio::EEvent::PortalEnter);
 	if (Interactable)
 	{
 		Interactable->SetHighlighted(false);

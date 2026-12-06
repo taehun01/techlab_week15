@@ -38,15 +38,6 @@ enum class EMaterialShadingModel : uint8
 	Unlit
 };
 
-enum class EMaterialRenderStyle : uint8
-{
-	Default,
-	Grayscale,
-	Painterly,
-	Sketch,
-	PixelArt
-};
-
 const char* MaterialDomainToString(EMaterialDomain Domain);
 EMaterialDomain StringToMaterialDomain(const FString& Str);
 
@@ -63,7 +54,7 @@ struct FStaticMeshMaterialParams
 {
 	FVector4 BaseColor;
 	FVector2 UVOffset;
-	FVector2 TextureFlags; // x: 컬러 텍스처 사용 여부(Translucent) 또는 노멀 인코딩, y: 노멀 반전
+	FVector2 TextureFlags; // Translucent에서는 컬러 텍스처 사용 여부와 스타일, 그 외에는 노멀 인코딩과 반전
 };
 static_assert(sizeof(FStaticMeshMaterialParams) == 32);
 
@@ -96,12 +87,14 @@ public:
 	bool bInverseToneMap = false;
 	// 물감 번짐 복원 진행률 (< 0이면 비활성, 0.0~1.0이면 해당 비율만큼 물감이 번져 나타남)
 	float PaintReveal = -1.0f;
-	// 사진 배치 조각의 1단계 로컬 고정 광원 (true면 SceneLights/ScreenShadowMask 대신 아래 광원으로 셰이딩)
+	// 사진 배치 조각의 고정 광원과 촬영 시점 그림자
 	bool bUseFrozenPhotoLight = false;
 	FVector FrozenDirectionalDirection = FVector(0.0f, 0.0f, -1.0f);
 	FVector FrozenDirectionalColor = FVector(1.0f, 1.0f, 1.0f);
 	float FrozenDirectionalIntensity = 0.0f;
 	FVector4 FrozenAmbientColorIntensity = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+	TWeakPtr<UTexture2D> FrozenPhotoShadowMap;
+	FMatrix FrozenPhotoWorldToShadowClip = FMatrix::Identity;
 	float OpacityMaskClipValue = 0.333f;
 
 	FVector4 BaseColor = FVector4(1, 1, 1, 1);

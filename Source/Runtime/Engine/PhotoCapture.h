@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Types.h"
+#include "Math/Rect.h"
 
 #include <atomic>
 #include <filesystem>
@@ -14,6 +15,8 @@ struct FPhotoFrame
 {
 	uint32 X, Y, Width, Height;
 	static FPhotoFrame Centered(uint32 ScreenWidth, uint32 ScreenHeight, float HeightFraction, float Aspect);
+	// 크롭 프레임을 렌더링 화면의 픽셀 단위 사각형으로 변환한다.
+	FRect ToRect() const { return {static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Width), static_cast<float>(Height)}; }
 };
 
 // 다음 렌더 프레임에서 뷰파인더 영역을 잘라 PNG로 저장하거나 게임용 텍스처로 전달한다.
@@ -46,7 +49,7 @@ public:
 	static bool SaveRgbaPixelsToPng(const std::filesystem::path& Path, uint32 Width, uint32 Height,
 		const uint8* RgbaPixels, uint32 RowPitch = 0, bool bForceOpaqueAlpha = false);
 	static bool SaveTextureToPng(FTexture2D* Texture, const std::filesystem::path& Path,
-		const FPhotoFrame* CropFrame = nullptr);
+		const FPhotoFrame* CropFrame = nullptr, bool bGrayscale = false);
 	static bool SaveTextureToPng(UTexture2D* Texture, const std::filesystem::path& Path);
 
 private:

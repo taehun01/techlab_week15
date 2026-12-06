@@ -27,7 +27,7 @@ public:
 	// ---- 게임 스레드 API ----
 	uint32 CreateSource(const USoundWave* Wave, const FMixerSourceParams& Params, float StartTime);
 	void UpdateSource(uint32 SourceId, const FMixerSourceParams& Params);
-	void StopSource(uint32 SourceId);
+	void StopSource(uint32 SourceId, bool bImmediate = false);
 	void StopAllSources();
 	void SetMasterVolume(float Volume) { MasterVolume.store(Volume); }
 	// 오디오 스레드에서 끝난(자연 종료 + 정지 완료) 소스 ID를 꺼내 간다.
@@ -45,6 +45,7 @@ private:
 		float CurGainL = 0.0f, CurGainR = 0.0f;
 		bool bFirstBlock = true;
 		bool bStopping = false;
+		bool bStopImmediately = false;
 	};
 
 	// ---- 오디오 스레드 ----

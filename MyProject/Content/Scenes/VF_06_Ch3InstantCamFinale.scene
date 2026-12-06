@@ -733,9 +733,7 @@
           "Name": "V6_Photo_DoorBreach",
           "Properties": {
             "PhotoTitle": "Door Breach Photo",
-            "ImagePath": "",
-            "bUseStarterBridgePhoto": false,
-            "bCaptureFromScene": true,
+            "bCaptureFromScene": false,
             "CaptureLocation": {
               "X": 0,
               "Y": -12000,
@@ -747,7 +745,8 @@
               "Roll": 0
             },
             "CaptureFOV": 60,
-            "CaptureMaxDepth": 600
+            "CaptureMaxDepth": 600,
+            "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_06/V6_Photo_DoorBreach.kphoto"
           },
           "Components": [
             {
@@ -2390,6 +2389,53 @@
                     "X": 1800,
                     "Y": 0,
                     "Z": 800
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoCaptureCameraActor",
+          "Name": "PhotoCam_V6_Photo_DoorBreach",
+          "Properties": {
+            "OutputAssetPath": "Content/PhotoPuzzle/VF/VF_06/V6_Photo_DoorBreach.kphoto",
+            "AspectPreset": "Landscape3x2",
+            "CustomAspect": 1.5,
+            "CaptureMaxDepth": 600,
+            "CaptureWidth": 1024,
+            "bIncludeBackdrop": true,
+            "CaptureFOV": 60,
+            "bCaptureGrayscale": false,
+            "bRequireUprightPlacement": false,
+            "NearClip": 10,
+            "bDrawFrustumAlways": true,
+            "bActorEnableCollision": false
+          },
+          "RootComponentName": "CameraRoot",
+          "Components": [
+            {
+              "Class": "USceneComponent",
+              "Name": "CameraRoot",
+              "DefaultSubobjectName": "CameraRoot",
+              "Parent": "",
+              "Properties": {
+                "Mobility": "Movable",
+                "Transform": {
+                  "Location": {
+                    "X": 0,
+                    "Y": -12000,
+                    "Z": 165
                   },
                   "Rotation": {
                     "Pitch": 0,

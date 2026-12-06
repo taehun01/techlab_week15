@@ -45,7 +45,8 @@ namespace
 
 	bool BuildBatch(FMeshDrawBatch& Batch, const FVertexFactory* VertexFactory,
 	                UMaterial* Material, EMeshPassType Pass, const FSceneView& View, ELightingModel LightingModel,
-	                bool bStaticMesh, const void* OverrideParams = nullptr, uint32 OverrideSize = 0)
+	                bool bStaticMesh, const void* OverrideParams = nullptr, uint32 OverrideSize = 0,
+	                EMaterialRenderStyle PhotoStyle = EMaterialRenderStyle::Default)
 	{
 		if (!VertexFactory || !VertexFactory->IsValid() || !Material)
 			return false;
@@ -81,6 +82,7 @@ namespace
 			return true;
 		}
 		const bool bUsesUberShader = Pass == EMeshPassType::Forward || Pass == EMeshPassType::WorldNormal;
+		UTexture2D* FrozenShadow = nullptr;
 		if (bUsesUberShader)
 		{
 			const bool bWorldNormal = Pass == EMeshPassType::WorldNormal;
@@ -90,8 +92,10 @@ namespace
 			// 뷰포트가 전역 Unlit이거나 머티리얼 자체가 Unlit이면 Unlit 셰이더 사용
 			const ELightingModel EffectiveLighting =
 			    (LightingModel == ELightingModel::Unlit || Material->IsUnlit()) ? ELightingModel::Unlit : LightingModel;
-			const EMaterialRenderStyle RenderStyle = bStaticMesh && VFType == EVertexFactoryType::Local
-			    ? Material->RenderStyle : EMaterialRenderStyle::Default;
+			const bool bSupportsStyle = bStaticMesh && VFType == EVertexFactoryType::Local;
+			const bool bOverrideStyle = bSupportsStyle && !Material->bInverseToneMap && PhotoStyle != EMaterialRenderStyle::Default;
+			const EMaterialRenderStyle MaterialStyle = bSupportsStyle ? Material->RenderStyle : EMaterialRenderStyle::Default;
+			const EMaterialRenderStyle RenderStyle = bOverrideStyle ? PhotoStyle : MaterialStyle;
 			FShaderProgram* Shader = bWorldNormal ? (Base ? Base->Shader : nullptr)
 			                                      : FRenderResourceManager::GetForwardShaderProgram(EffectiveLighting, RenderStyle);
 			if (!Base || !Shader || !Shader->VertexShader || !Shader->PixelShader)
@@ -110,8 +114,8 @@ namespace
 			Batch.MaterialStages = EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel;
 			Batch.SamplerStages = Batch.MaterialStages;
 			Batch.bForceWireframe = !bWorldNormal && View.bIsWireframe;
-			Batch.bDrawOutline = !bWorldNormal && !Batch.bForceWireframe && bStaticMesh &&
-			    VFType == EVertexFactoryType::Local && Material->bDrawOutline &&
+			const bool bStyleOutline = bOverrideStyle ? PhotoStyle != EMaterialRenderStyle::Grayscale : Material->bDrawOutline;
+			Batch.bDrawOutline = !bWorldNormal && !Batch.bForceWireframe && bSupportsStyle && bStyleOutline &&
 			    Material->MaterialDomain == EMaterialDomain::Surface && Material->IsOpaqueOrMasked();
 			Batch.bIgnoreHeightFog = !bWorldNormal && !Batch.bForceWireframe &&
 			    Material->bInverseToneMap && Material->IsUnlit();
@@ -141,6 +145,13 @@ namespace
 					Material->FrozenDirectionalColor.X, Material->FrozenDirectionalColor.Y,
 					Material->FrozenDirectionalColor.Z, Material->FrozenDirectionalIntensity);
 				Params.FrozenAmbientColorIntensity = Material->FrozenAmbientColorIntensity;
+				const TSharedPtr<UTexture2D> ShadowMap = Material->FrozenPhotoShadowMap.lock();
+				if (!bWorldNormal && ShadowMap && ShadowMap->GetResource() && ShadowMap->GetResource()->GetSRV())
+				{
+					FrozenShadow = ShadowMap.get();
+					Params.FrozenLightDirEnabled.W = 2.0f;
+					Params.FrozenPhotoWorldToShadowClip = Material->FrozenPhotoWorldToShadowClip;
+				}
 			}
 			std::memcpy(Batch.MaterialData.data(), &Params, sizeof(Params));
 			Batch.MaterialDataSize = sizeof(Params);
@@ -175,15 +186,16 @@ namespace
 				Params.UVOffset = Material->UVScrollSpeed * EngineTimer::GetTotalTime();
 				if (Material->IsTranslucent())
 				{
-					// 반투명 셰이더: x = 컬러 텍스처 사용 여부. 없으면 BaseColor만 쓴다
 					UTexture2D* Color = Material->Textures.IsEmpty() ? nullptr : Material->Textures[0];
 					Params.TextureFlags.X = Color && Color->GetResource() && Color->GetResource()->GetSRV() ? 1.0f : 0.0f;
+					if (bStaticMesh && VFType == EVertexFactoryType::Local && !Material->bInverseToneMap)
+						Params.TextureFlags.Y = static_cast<float>(PhotoStyle == EMaterialRenderStyle::Default ? Material->RenderStyle : PhotoStyle);
 				}
 				else
 				{
 					Params.TextureFlags.X = GetNormalEncoding(Material->Textures.Num() > 1 ? Material->Textures[1] : nullptr);
+					Params.TextureFlags.Y = Material->bFlipNormalY ? 1.0f : 0.0f;
 				}
-				Params.TextureFlags.Y = Material->bFlipNormalY ? 1.0f : 0.0f;
 				std::memcpy(Batch.MaterialData.data(), &Params, sizeof(Params));
 				Batch.MaterialDataSize = sizeof(Params);
 			}
@@ -212,6 +224,12 @@ namespace
 			if (bUsesUberShader && Index == 1 && GetNormalEncoding(Texture) <= 0.5f)
 				Texture = nullptr;
 			Batch.Textures.Add({Texture, Stages});
+		}
+		if (FrozenShadow)
+		{
+			if (Batch.Textures.Num() < 3)
+				Batch.Textures.SetNum(3);
+			Batch.Textures[2] = {FrozenShadow, EShaderBindFlagBits::Pixel};
 		}
 		// 파티클 스프라이트/트레일 셰이더는 항상 t0를 샘플링하므로 텍스처가 비어 있으면 흰 텍스처로 대체한다
 		if (!bUsesUberShader && (VFType == EVertexFactoryType::SpriteParticle || VFType == EVertexFactoryType::Trail))
@@ -430,8 +448,9 @@ bool FMeshPassProcessor::Build(const FSceneView& View, const FRenderQueue& Queue
 			continue;
 		FMeshDrawBatch Batch;
 		Batch.LandscapeLODParams = Packet.LandscapeLODParams;
+		const EMaterialRenderStyle PhotoStyle = Packet.Proxy ? Packet.Proxy->GetPhotoRenderStyle() : EMaterialRenderStyle::Default;
 		if (!BuildBatch(Batch, GetPacketVertexFactory(Packet), Packet.Material, Pass, View,
-		                LightingModel, Packet.Mesh != nullptr, Packet.MaterialParamData, Packet.MaterialParamDataSize))
+		                LightingModel, Packet.Mesh != nullptr, Packet.MaterialParamData, Packet.MaterialParamDataSize, PhotoStyle))
 			return false;
 		if (!ApplyVertexFactory(Batch))
 			continue;

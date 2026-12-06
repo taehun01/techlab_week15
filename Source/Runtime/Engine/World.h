@@ -228,7 +228,7 @@ public:
 	                             const USkeletalMeshComponent* Component = nullptr,
 	                             int32 SectionIndex = INDEX_NONE) const;
 
-	// 이 월드를 열 때 쓴 이동 정보. LoadMap에서 설정하며, 처음 시작한 월드에서는 비어 있다.
+	// 이 월드를 열 때 사용한 씬 경로와 시작 지점 태그다.
 	FURL URL;
 
 private:

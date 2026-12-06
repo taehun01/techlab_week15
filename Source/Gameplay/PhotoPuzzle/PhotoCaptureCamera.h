@@ -56,6 +56,18 @@ public:
 	UPROPERTY(EditAnywhere)
 	bool bIncludeBackdrop = false;
 
+	// 크롭 전 기준 카메라의 수직 화각 (도, 기본 60도)
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 20.0, ClampMax = 120.0, Delta = 1.0))
+	float CaptureFOV = 60.0f;
+
+	// true면 흑백 필터(Grayscale)를 썸네일·배경판 PNG 및 추출된 조각·액터에 적용한다
+	UPROPERTY(EditAnywhere)
+	bool bCaptureGrayscale = false;
+
+	// true면 촬영 카메라의 -Roll을 RequiredPlacementRoll로 저장해 배치 시 수직 정렬을 강제한다
+	UPROPERTY(EditAnywhere)
+	bool bRequireUprightPlacement = false;
+
 	// 촬영 절두체 근평면 거리 (cm)
 	UPROPERTY(EditAnywhere, meta = (ClampMin = 1.0, ClampMax = 500.0, Delta = 1.0))
 	float NearClip = 10.0f;

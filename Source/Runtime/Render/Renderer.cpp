@@ -16,6 +16,7 @@
 #include "Text/TextRenderer.h"
 #include "Render/SkyboxRenderer.h"
 #include "Core/Misc/Paths.h"
+#include "Core/Windows/WindowsPlatformTime.h"
 #include "Render/PostProcess/DOFRenderer.h"
 #include "Render/PostProcess/ExposureMeterRenderer.h"
 #include "Render/PostProcess/LensFlareRenderer.h"
@@ -37,19 +38,30 @@ namespace
 		float Padding[3];
 	};
 	static_assert(sizeof(FRewindVhsConstants) == 32);
+	struct alignas(16) FPhotoFilterConstants
+	{
+		FVector4 Frame;
+		uint32 Style;
+		uint32 Padding[3]{};
+	};
+	static_assert(sizeof(FPhotoFilterConstants) == 32);
 
 	struct FPortalWindowConstants
 	{
 		FMatrix LocalToClip;
 		float Radius = FGeometryGenerator::PortalOpeningRadius + 0.55f; // 테두리 안쪽과 살짝 겹친다.
 		uint32 SegmentCount = 64;
-		float Foreground = 0.0f;
+		float Expansion = 0.0f;
 		EPortalWindowStyle Style = EPortalWindowStyle::Destination;
 		float IconRadius = 0.0f;
 		float DestinationBlend = 0.0f;
-		float Padding[2]{};
+		uint32 GrayscaleDestination = 0;
+		float CrtRollPhase = 0.0f;
+		uint32 NoiseFrame = 0;
+		uint32 CutCount = 0;
+		float Padding[2] = {};
 	};
-	static_assert(sizeof(FPortalWindowConstants) == 96);
+	static_assert(sizeof(FPortalWindowConstants) == 112);
 
 	// 화면 네 모서리를 원판 좌표로 역투영해 화면을 덮는 최소 반경을 구한다.
 	float GetPortalCoveringRadius(const FMatrix& LocalToClip, float WindowRadius)
@@ -99,7 +111,8 @@ void FRenderer::UploadViewMatrix(const FMatrix& ViewProjection)
 
 // 포탈 창 셰이더가 만드는 원판을 현재 장면의 색상과 깊이 타깃에 그린다.
 void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& LocalToClip, float Expansion, float WindowRadius,
-                                 EPortalWindowStyle Style, bool bHasDestination)
+                                 EPortalWindowStyle Style, bool bHasDestination, bool bGrayscaleDestination,
+                                 std::span<const FFrustumPlanes> WindowCuts)
 {
 	if (!PortalWindowConstants)
 		PortalWindowConstants = RenderCommand::CreateConstantBuffer(sizeof(FPortalWindowConstants));
@@ -111,22 +124,46 @@ void FRenderer::DrawPortalWindow(const FPipelineState& Pipeline, const FMatrix& 
 		Data.Radius = WindowRadius;
 	Data.IconRadius = Data.Radius;
 	Data.Style = Style;
+	Data.GrayscaleDestination = bGrayscaleDestination ? 1u : 0u;
+	constexpr double CrtRollPeriodSeconds = 1.0;
+	const double TimeSeconds = FPlatformTime::Seconds();
+	Data.CrtRollPhase = static_cast<float>(std::fmod(TimeSeconds, CrtRollPeriodSeconds) / CrtRollPeriodSeconds);
+	Data.NoiseFrame = static_cast<uint32>(std::fmod(TimeSeconds * 24.0, 4096.0));
+	Data.CutCount = static_cast<uint32>(WindowCuts.size());
+	if (Data.CutCount > 0)
+	{
+		const uint32 PlaneCount = Data.CutCount * 6;
+		if (!PortalWindowCutPlanes || PortalWindowCutPlanes->GetCapacity() < PlaneCount)
+			PortalWindowCutPlanes = RenderCommand::CreateDynamicStructuredBuffer(PlaneCount, sizeof(FVector4));
+		if (!PortalWindowCutPlanes || !PortalWindowCutPlanes->GetSRV())
+			return;
+
+		auto* Planes = static_cast<FVector4*>(RenderCommand::MapWriteDiscard(PortalWindowCutPlanes.get()));
+		if (!Planes)
+			return;
+		for (const FFrustumPlanes& Cut : WindowCuts)
+			for (const FPlane& Plane : Cut.Planes)
+				*Planes++ = FVector4(Plane.Normal, Plane.Distance);
+		RenderCommand::Unmap(PortalWindowCutPlanes.get());
+	}
+	Data.Expansion = Expansion;
 	if (bHasDestination)
 	{
 		const float T = FMath::Clamp(Expansion / 0.24f, 0.0f, 1.0f);
 		Data.DestinationBlend = T * T * (3.0f - 2.0f * T);
 	}
 	if (Expansion > 0.0f)
-	{
 		Data.Radius = FMath::Lerp(Data.Radius, GetPortalCoveringRadius(LocalToClip, Data.Radius), Expansion);
-		Data.Foreground = 1.0f;
-	}
 	RenderCommand::UpdateBufferData(PortalWindowConstants.get(), &Data, sizeof(Data));
 	RenderCommand::BindPipelineState(Pipeline);
 	RenderCommand::BindConstantBuffer(0, PortalWindowConstants.get(), EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel);
 	RenderCommand::BindSamplerState(0, ESamplerState::LinearClamp, EShaderBindFlagBits::Pixel);
+	if (Data.CutCount > 0)
+		RenderCommand::BindShaderResource(1, PortalWindowCutPlanes.get(), EShaderBindFlagBits::Pixel);
 	RenderCommand::BindVertexBuffer(nullptr);
 	RenderCommand::Draw(Data.SegmentCount * 3);
+	if (Data.CutCount > 0)
+		RenderCommand::UnbindShaderResources(1, 1, EShaderBindFlagBits::Pixel);
 }
 
 void FRenderer::BindBatch(const FMeshDrawBatch& Batch)
@@ -204,6 +241,25 @@ void FRenderer::DrawMeshes(std::span<const FMeshDrawBatch> Batches, FRenderStats
 			}
 		}
 	}
+}
+
+// 사진 필터의 드로우 상수 버퍼가 준비됐는지 확인한다.
+bool FRenderer::HasPhotoFilterConstants() const
+{
+	return PhotoFilterConstants && PhotoFilterConstants->GetBuffer();
+}
+
+// 현재 입력 화면의 사진 프레임에 선택한 스타일을 한 번 적용한다.
+void FRenderer::DrawPhotoFilter(const FPipelineState& Pipeline, const FSceneView& View)
+{
+	const FRect& Rect = View.PhotoFilterRect;
+	const FPhotoFilterConstants Data{{Rect.X, Rect.Y, Rect.Width, Rect.Height}, static_cast<uint32>(View.PhotoFilterStyle)};
+	RenderCommand::UpdateBufferData(PhotoFilterConstants.get(), &Data, sizeof(Data));
+	RenderCommand::BindPipelineState(Pipeline);
+	RenderCommand::BindConstantBuffer(0, PhotoFilterConstants.get(), EShaderBindFlagBits::Pixel);
+	RenderCommand::BindVertexBuffer(nullptr);
+	RenderCommand::Draw(3);
+	RenderCommand::BindConstantBuffer(0, nullptr, EShaderBindFlagBits::Pixel);
 }
 
 bool FRenderer::HasRewindVhsConstants() const
@@ -301,6 +357,7 @@ void FRenderer::InitScenePasses()
 	
 	ToneMapConstants = RenderCommand::CreateConstantBuffer(sizeof(FToneMapData));
 	RewindVhsConstants = RenderCommand::CreateConstantBuffer(sizeof(FRewindVhsConstants));
+	PhotoFilterConstants = RenderCommand::CreateConstantBuffer(sizeof(FPhotoFilterConstants));
 	DecalConstants = RenderCommand::CreateConstantBuffer(sizeof(FDecalData));
 	SceneText = MakeUnique<FTextRenderer>();
 	SceneText->Init();

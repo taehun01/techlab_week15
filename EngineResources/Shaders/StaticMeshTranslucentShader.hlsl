@@ -1,5 +1,6 @@
 #pragma pack_matrix(row_major)
 #include "VertexFactory.hlsli"
+#include "PhotoStyle.hlsli"
 
 cbuffer Viewconstants : register(b0)
 {
@@ -15,7 +16,7 @@ cbuffer MaterialParams : register(b1)
 {
     float4 BaseColor;
     float2 UVOffset;
-    float2 TextureFlags; // x: 컬러 텍스처 사용 여부
+    float2 TextureFlags; // x: 컬러 텍스처 사용 여부, y: 사진 스타일
 };
 
 cbuffer TranslucentFogConstants : register(b3)
@@ -90,15 +91,40 @@ PS_INPUT mainVS(FVertexFactoryInput input)
 
 float4 mainPS(PS_INPUT input) : SV_TARGET
 {
+    uint Style = (uint)TextureFlags.y;
     float4 texColor = TextureFlags.x > 0.5f
         ? g_txColor.Sample(g_Sample, input.uv + UVOffset)
         : float4(1.0f, 1.0f, 1.0f, 1.0f);
+    if (Style == 4 && TextureFlags.x > 0.5f)
+    {
+        float2 Cell = (floor(input.position.xy / PhotoPixelCellSize) + 0.5f) * PhotoPixelCellSize;
+        float2 Offset = Cell - input.position.xy;
+        float2 Dx = ddx(input.uv);
+        float2 Dy = ddy(input.uv);
+        float2 CellUV = input.uv + UVOffset + Offset.x * Dx + Offset.y * Dy;
+        texColor.rgb = g_txColor.SampleGrad(g_Sample, CellUV, Dx, Dy).rgb;
+    }
 #if VF_MESH_PARTICLE
     // 파티클 Color/Alpha 모듈 값이 인스턴스 색으로 들어온다
     texColor *= input.color * BaseColor;
 #else
     texColor *= BaseColor;
 #endif
+    float Luma = dot(texColor.rgb, PhotoStyleLumaWeights);
+    if (Style == 1)
+        texColor.rgb = Luma.xxx;
+    else if (Style == 2)
+        texColor.rgb = max(lerp(Luma.xxx, texColor.rgb, PhotoPainterlySaturation), 0.0f);
+    else if (Style == 3)
+    {
+        float Hatch = 1.0f - smoothstep(0.07f, 0.18f, abs(frac((input.position.x + input.position.y) / 7.0f) - 0.5f));
+        texColor.rgb = lerp(PhotoSketchPaper, PhotoSketchGraphite, Hatch * (1.0f - smoothstep(0.66f, 0.74f, Luma)));
+    }
+    else if (Style == 4)
+    {
+        float3 StepColor = round(sqrt(max(texColor.rgb, 0.0f)) * PhotoPixelColorSteps) / PhotoPixelColorSteps;
+        texColor.rgb = StepColor * StepColor;
+    }
     texColor.a *= FogTransmittance(input.worldPosition);
     return texColor;
 }

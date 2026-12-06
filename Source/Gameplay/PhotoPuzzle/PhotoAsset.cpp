@@ -98,6 +98,246 @@ bool StringToMobility(const FString& Str, EComponentMobility& OutMobility)
 	return false;
 }
 
+const char* CapturedActorKindToString(ECapturedActorKind Kind)
+{
+	switch (Kind)
+	{
+	case ECapturedActorKind::StaticMesh:  return "StaticMesh";
+	case ECapturedActorKind::Battery:     return "Battery";
+	case ECapturedActorKind::PowerPad:    return "PowerPad";
+	case ECapturedActorKind::TV:          return "TV";
+	case ECapturedActorKind::Portal:      return "Portal";
+	case ECapturedActorKind::PhotoPickup: return "PhotoPickup";
+	default:                              return "StaticMesh";
+	}
+}
+
+bool StringToCapturedActorKind(const FString& Str, ECapturedActorKind& OutKind)
+{
+	if (Str == "StaticMesh")  { OutKind = ECapturedActorKind::StaticMesh; return true; }
+	if (Str == "Battery")     { OutKind = ECapturedActorKind::Battery; return true; }
+	if (Str == "PowerPad")    { OutKind = ECapturedActorKind::PowerPad; return true; }
+	if (Str == "TV")          { OutKind = ECapturedActorKind::TV; return true; }
+	if (Str == "Portal")      { OutKind = ECapturedActorKind::Portal; return true; }
+	if (Str == "PhotoPickup") { OutKind = ECapturedActorKind::PhotoPickup; return true; }
+	return false;
+}
+
+const char* RenderStyleToString(EMaterialRenderStyle Style)
+{
+	switch (Style)
+	{
+	case EMaterialRenderStyle::Grayscale: return "Grayscale";
+	case EMaterialRenderStyle::Painterly: return "Painterly";
+	case EMaterialRenderStyle::Sketch:    return "Sketch";
+	case EMaterialRenderStyle::PixelArt:  return "PixelArt";
+	default:                              return "Default";
+	}
+}
+
+bool StringToRenderStyle(const FString& Str, EMaterialRenderStyle& OutStyle)
+{
+	if (Str == "Default")   { OutStyle = EMaterialRenderStyle::Default; return true; }
+	if (Str == "Grayscale") { OutStyle = EMaterialRenderStyle::Grayscale; return true; }
+	if (Str == "Painterly") { OutStyle = EMaterialRenderStyle::Painterly; return true; }
+	if (Str == "Sketch")    { OutStyle = EMaterialRenderStyle::Sketch; return true; }
+	if (Str == "PixelArt")  { OutStyle = EMaterialRenderStyle::PixelArt; return true; }
+	return false;
+}
+
+bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCapturedActor& Actor, bool bSaving, FString* OutError,
+	FJsonArchiveInputFormatter* V2Formatter = nullptr)
+{
+	FString KindStr = bSaving ? FString(CapturedActorKindToString(Actor.Kind)) : FString();
+	ActorRec << SA_VALUE("Kind", KindStr);
+	if (!bSaving && !StringToCapturedActorKind(KindStr, Actor.Kind))
+	{
+		SetError(OutError, "Invalid CapturedActor Kind in .kphoto: " + KindStr);
+		return false;
+	}
+
+	auto TransformSlot = ActorRec.TryEnterField("ActorInPhoto", bSaving);
+	if (!TransformSlot)
+	{
+		SetError(OutError, "Missing CapturedActor ActorInPhoto in .kphoto");
+		return false;
+	}
+	TransformSlot.GetValue() << Actor.ActorInPhoto;
+	if (!IsFiniteTransform(Actor.ActorInPhoto))
+	{
+		SetError(OutError, "Invalid CapturedActor ActorInPhoto transform in .kphoto");
+		return false;
+	}
+
+	ActorRec << SA_VALUE("bPhotoCaptureTarget", Actor.bPhotoCaptureTarget);
+
+	// v2 작업 중 저장됐던 숫자 스타일을 읽되, v3에는 원격 스키마의 이름을 저장한다.
+	const FJsonObject* LegacyStyle = V2Formatter ? V2Formatter->FindField("RenderStyle") : nullptr;
+	FString StyleStr = bSaving ? FString(RenderStyleToString(Actor.RenderStyle)) : FString();
+	if (auto StyleSlot = ActorRec.TryEnterField("RenderStyle", bSaving && Actor.RenderStyle != EMaterialRenderStyle::Default))
+	{
+		if (LegacyStyle && LegacyStyle->is_number_integer())
+		{
+			int64 StyleIndex = -1;
+			StyleSlot.GetValue() << StyleIndex;
+			if (StyleIndex < 0 || StyleIndex > static_cast<int64>(EMaterialRenderStyle::PixelArt))
+			{
+				SetError(OutError, "Invalid numeric CapturedActor RenderStyle in .kphoto");
+				return false;
+			}
+			Actor.RenderStyle = static_cast<EMaterialRenderStyle>(StyleIndex);
+		}
+		else
+		{
+			StyleSlot.GetValue() << StyleStr;
+			if (!bSaving && !StringToRenderStyle(StyleStr, Actor.RenderStyle))
+			{
+				SetError(OutError, "Invalid CapturedActor RenderStyle in .kphoto: " + StyleStr);
+				return false;
+			}
+		}
+	}
+
+	if (Actor.Kind == ECapturedActorKind::StaticMesh)
+	{
+		if (bSaving)
+			Actor.MeshPath = PhotoAsset::NormalizeAssetPath(Actor.MeshPath);
+		if (auto MeshSlot = ActorRec.TryEnterField("MeshPath", bSaving))
+			MeshSlot.GetValue() << Actor.MeshPath;
+		if (!bSaving)
+			Actor.MeshPath = PhotoAsset::NormalizeAssetPath(Actor.MeshPath);
+		if (Actor.MeshPath.empty())
+		{
+			SetError(OutError, "Missing static CapturedActor MeshPath in .kphoto");
+			return false;
+		}
+
+		if (auto MatsField = ActorRec.TryEnterField("Materials", bSaving && !Actor.Materials.IsEmpty()))
+		{
+			int32 MatCount = Actor.Materials.Num();
+			FStructuredArchive::FArray MatsArr = MatsField.GetValue().EnterArray(MatCount);
+			if (!bSaving)
+			{
+				if (MatCount < 0)
+				{
+					SetError(OutError, "Invalid CapturedActor Materials array length");
+					return false;
+				}
+				Actor.Materials.SetNum(MatCount);
+			}
+			for (int32 m = 0; m < MatCount; ++m)
+			{
+				UMaterial* MatPtr = bSaving ? Actor.Materials[m] : nullptr;
+				UMaterial::SerializeMaterialReference(MatsArr.EnterElement(), MatPtr);
+				if (!bSaving)
+					Actor.Materials[m] = MatPtr;
+			}
+		}
+
+		if (auto TriSlot = ActorRec.TryEnterField("bUseTriangleMeshCollision", bSaving))
+			TriSlot.GetValue() << Actor.bUseTriangleMeshCollision;
+
+		FString ProfileStr = bSaving ? Actor.CollisionProfile.ToString() : FString();
+		if (auto ProfSlot = ActorRec.TryEnterField("CollisionProfile", bSaving && !Actor.CollisionProfile.IsNone()))
+		{
+			ProfSlot.GetValue() << ProfileStr;
+			if (!bSaving)
+				Actor.CollisionProfile = ProfileStr.empty() ? FName("BlockAll") : FName(ProfileStr);
+		}
+	}
+	else if (Actor.Kind == ECapturedActorKind::Battery)
+	{
+		if (auto GraySlot = ActorRec.TryEnterField("bGrayscaleBattery", bSaving))
+			GraySlot.GetValue() << Actor.bGrayscaleBattery;
+	}
+	else if (Actor.Kind == ECapturedActorKind::PhotoPickup)
+	{
+		if (auto TitleSlot = ActorRec.TryEnterField("PickupPhotoTitle", bSaving && !Actor.PickupPhotoTitle.empty()))
+			TitleSlot.GetValue() << Actor.PickupPhotoTitle;
+
+		FString AssetPath = bSaving ? PhotoAsset::NormalizeAssetPath(Actor.PickupPhotoAssetPath) : FString();
+		if (auto PathSlot = ActorRec.TryEnterField("PickupPhotoAssetPath", bSaving && !AssetPath.empty()))
+		{
+			PathSlot.GetValue() << AssetPath;
+			if (!bSaving)
+				Actor.PickupPhotoAssetPath = PhotoAsset::NormalizeAssetPath(AssetPath);
+		}
+
+		if (auto RepeatSlot = ActorRec.TryEnterField("bRepeatContainingPhoto", bSaving))
+			RepeatSlot.GetValue() << Actor.bRepeatContainingPhoto;
+		if (!Actor.bRepeatContainingPhoto && Actor.PickupPhotoAssetPath.empty())
+		{
+			SetError(OutError, "Captured PhotoPickup needs an asset path or repeat mode in .kphoto");
+			return false;
+		}
+	}
+	else if (Actor.Kind == ECapturedActorKind::PowerPad)
+	{
+		if (auto TargetsField = ActorRec.TryEnterField("PoweredTargetNames", bSaving && !Actor.PoweredTargetNames.IsEmpty()))
+		{
+			int32 TargetCount = Actor.PoweredTargetNames.Num();
+			FStructuredArchive::FArray TargetsArr = TargetsField.GetValue().EnterArray(TargetCount);
+			if (!bSaving)
+			{
+				if (TargetCount < 0)
+				{
+					SetError(OutError, "Invalid PoweredTargetNames array length");
+					return false;
+				}
+				Actor.PoweredTargetNames.SetNum(TargetCount);
+			}
+			for (int32 t = 0; t < TargetCount; ++t)
+				TargetsArr.EnterElement() << Actor.PoweredTargetNames[t];
+		}
+
+		if (auto BatCountSlot = ActorRec.TryEnterField("RequiredBatteryCount", bSaving))
+			BatCountSlot.GetValue() << Actor.RequiredBatteryCount;
+		if (auto RadSlot = ActorRec.TryEnterField("BatteryDetectionRadius", bSaving))
+			RadSlot.GetValue() << Actor.BatteryDetectionRadius;
+		if (auto HeightSlot = ActorRec.TryEnterField("BatteryDetectionHeight", bSaving))
+			HeightSlot.GetValue() << Actor.BatteryDetectionHeight;
+
+		if (!std::isfinite(Actor.BatteryDetectionRadius) || !std::isfinite(Actor.BatteryDetectionHeight))
+		{
+			SetError(OutError, "Invalid PowerPad detection dimensions in .kphoto");
+			return false;
+		}
+	}
+	else if (Actor.Kind == ECapturedActorKind::TV)
+	{
+		if (auto ModernSlot = ActorRec.TryEnterField("bUseModernTV", bSaving))
+			ModernSlot.GetValue() << Actor.bUseModernTV;
+		if (auto ReqSlot = ActorRec.TryEnterField("bRequiresPower", bSaving))
+			ReqSlot.GetValue() << Actor.bRequiresPower;
+		if (auto SrcNameSlot = ActorRec.TryEnterField("SourcePowerTargetName", bSaving && !Actor.SourcePowerTargetName.empty()))
+			SrcNameSlot.GetValue() << Actor.SourcePowerTargetName;
+	}
+	else if (Actor.Kind == ECapturedActorKind::Portal)
+	{
+		FString DestCamStr = bSaving ? Actor.DestinationCameraName.ToString() : FString();
+		if (auto DestSlot = ActorRec.TryEnterField("DestinationCameraName", bSaving && !Actor.DestinationCameraName.IsNone()))
+		{
+			DestSlot.GetValue() << DestCamStr;
+			if (!bSaving && !DestCamStr.empty())
+				Actor.DestinationCameraName = FName(DestCamStr);
+		}
+		if (auto MapSlot = ActorRec.TryEnterField("NextMapPath", bSaving && !Actor.NextMapPath.empty()))
+			MapSlot.GetValue() << Actor.NextMapPath;
+		if (auto ReqSlot = ActorRec.TryEnterField("bRequiresPower", bSaving))
+			ReqSlot.GetValue() << Actor.bRequiresPower;
+		if (auto SrcCountSlot = ActorRec.TryEnterField("RequiredPowerSources", bSaving))
+			SrcCountSlot.GetValue() << Actor.RequiredPowerSources;
+		if (auto GraySlot = ActorRec.TryEnterField("bGrayscaleFrame", bSaving))
+			GraySlot.GetValue() << Actor.bGrayscaleFrame;
+		if (auto LockSlot = ActorRec.TryEnterField("bShowLockScreen", bSaving))
+			LockSlot.GetValue() << Actor.bShowLockScreen;
+		if (auto SrcNameSlot = ActorRec.TryEnterField("SourcePowerTargetName", bSaving && !Actor.SourcePowerTargetName.empty()))
+			SrcNameSlot.GetValue() << Actor.SourcePowerTargetName;
+	}
+
+	return true;
+}
+
 bool SerializeMatrix(FStructuredArchive::FSlot Slot, FMatrix& Matrix)
 {
 	FArchive& Ar = Slot.GetUnderlyingArchive();
@@ -109,6 +349,47 @@ bool SerializeMatrix(FStructuredArchive::FSlot Slot, FMatrix& Matrix)
 		for (int32 c = 0; c < 4; ++c)
 			Arr.EnterElement() << Matrix.M[r][c];
 	return !Ar.IsLoading() || (!Ar.IsError() && IsFiniteMatrix(Matrix));
+}
+
+// 고정 카메라의 깊이와 사진 로컬 투영 행렬을 선택적 v2 필드로 직렬화한다.
+bool SerializeFrozenShadow(FStructuredArchive::FSlot Slot, FMatrix& PhotoToShadowClip, TArray<uint16>& Depth)
+{
+	constexpr int32 TexelCount = FFrozenPhotoLightData::ShadowMapSize * FFrozenPhotoLightData::ShadowMapSize;
+	FArchive& Ar = Slot.GetUnderlyingArchive();
+	FStructuredArchive::FRecord Record = Slot.EnterRecord();
+	if (!SerializeMatrix(Record.EnterField("PhotoToShadowClip"), PhotoToShadowClip))
+		return false;
+
+	FString Hex;
+	if (Ar.IsSaving())
+	{
+		constexpr char Digits[] = "0123456789abcdef";
+		Hex.reserve(TexelCount * 4);
+		for (uint16 Value : Depth)
+			for (int32 Shift = 12; Shift >= 0; Shift -= 4)
+				Hex.push_back(Digits[(Value >> Shift) & 0xf]);
+	}
+	Record << SA_VALUE("Depth16Hex", Hex);
+	if (Ar.IsLoading())
+	{
+		if (Hex.size() != TexelCount * 4)
+			return false;
+		Depth.SetNum(TexelCount);
+		for (int32 Index = 0; Index < TexelCount; ++Index)
+		{
+			uint16 Value = 0;
+			for (int32 DigitIndex = 0; DigitIndex < 4; ++DigitIndex)
+			{
+				const char Digit = Hex[Index * 4 + DigitIndex];
+				const int32 Nibble = Digit >= '0' && Digit <= '9' ? Digit - '0' : Digit - 'a' + 10;
+				if (Nibble < 0 || Nibble > 15 || (Digit > '9' && Digit < 'a'))
+					return false;
+				Value = static_cast<uint16>((Value << 4) | Nibble);
+			}
+			Depth[Index] = Value;
+		}
+	}
+	return !Ar.IsError();
 }
 
 bool SerializeFrustumPlanes(FStructuredArchive::FSlot Slot, FFrustumPlanes& Volume)
@@ -258,6 +539,7 @@ bool DefaultResolveMeshSource(const FString& MeshPath, FStaticMeshData& OutMesh)
 	}
 	return false;
 }
+
 bool ReadFileBytes(const FString& AssetPath, TArray<uint8>& OutBytes, FString* OutError)
 {
 	OutBytes.Reset();
@@ -643,6 +925,23 @@ bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString*
 			LightRec << SA_VALUE("DirectionalColor", Color);
 			LightRec << SA_VALUE("DirectionalIntensity", Intensity);
 			LightRec << SA_VALUE("AmbientColorIntensity", Ambient);
+			constexpr int32 TexelCount = FFrozenPhotoLightData::ShadowMapSize * FFrozenPhotoLightData::ShadowMapSize;
+			if (auto ShadowSlot = LightRec.TryEnterField("Shadow", Asset.FrozenLight.BakedShadowDepth.Num() == TexelCount))
+			{
+				FMatrix PhotoToShadowClip = Asset.FrozenLight.PhotoToShadowClip;
+				TArray<uint16> Depth = Asset.FrozenLight.BakedShadowDepth;
+				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), PhotoToShadowClip, Depth))
+				{
+					SetError(OutError, "Photo asset has invalid frozen shadow");
+					return false;
+				}
+			}
+		}
+
+		if (auto RollSlot = Root.TryEnterField("RequiredPlacementRoll", Asset.RequiredPlacementRoll.has_value()))
+		{
+			float RollVal = *Asset.RequiredPlacementRoll;
+			RollSlot.GetValue() << RollVal;
 		}
 
 		int32 PieceCount = Asset.Pieces.Num();
@@ -705,6 +1004,18 @@ bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString*
 			{
 				FStaticMeshData MeshCopy = Piece.CapturedMesh;
 				SerializeStaticMeshData(MeshSlot.GetValue(), MeshCopy);
+			}
+		}
+
+		if (auto ActorsField = Root.TryEnterField("CapturedActors", !Asset.CapturedActors.IsEmpty()))
+		{
+			int32 ActorCount = Asset.CapturedActors.Num();
+			FStructuredArchive::FArray ActorsArr = ActorsField.GetValue().EnterArray(ActorCount);
+			for (int32 i = 0; i < ActorCount; ++i)
+			{
+				FPhotoCapturedActor ActorCopy = Asset.CapturedActors[i];
+				if (!SerializeCapturedActor(ActorsArr.EnterElement().EnterRecord(), ActorCopy, true, OutError))
+					return false;
 			}
 		}
 
@@ -831,6 +1142,14 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 				IntField.GetValue() << LightData.DirectionalIntensity;
 			if (auto AmbField = LightRec.TryEnterField("AmbientColorIntensity", false))
 				AmbField.GetValue() << LightData.AmbientColorIntensity;
+			if (auto ShadowSlot = LightRec.TryEnterField("Shadow", false))
+			{
+				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), LightData.PhotoToShadowClip, LightData.BakedShadowDepth))
+				{
+					SetError(OutError, "Photo asset has invalid frozen shadow");
+					return false;
+				}
+			}
 			const bool bValidDir = std::isfinite(LightData.LocalDirectionalDirection.X) &&
 				std::isfinite(LightData.LocalDirectionalDirection.Y) &&
 				std::isfinite(LightData.LocalDirectionalDirection.Z) &&
@@ -847,8 +1166,20 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 			{
 				LightData.LocalDirectionalDirection = LightData.LocalDirectionalDirection.GetSafeNormal();
 				LightData.bEnabled = true;
-				Loaded.FrozenLight = LightData;
+				Loaded.FrozenLight = std::move(LightData);
 			}
+		}
+
+		if (auto RollSlot = Root.TryEnterField("RequiredPlacementRoll", false))
+		{
+			float RollVal = 0.0f;
+			RollSlot.GetValue() << RollVal;
+			if (!std::isfinite(RollVal))
+			{
+				SetError(OutError, "Invalid RequiredPlacementRoll in .kphoto");
+				return false;
+			}
+			Loaded.RequiredPlacementRoll = RollVal;
 		}
 
 		if (auto PiecesField = Root.TryEnterField("Pieces", false))
@@ -1009,6 +1340,25 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 						Piece.CapturedSolid = Init.Solid;
 					}
 				}
+			}
+		}
+
+		if (auto ActorsField = Root.TryEnterField("CapturedActors", false))
+		{
+			int32 ActorCount = 0;
+			FStructuredArchive::FArray ActorsArr = ActorsField.GetValue().EnterArray(ActorCount);
+			if (ActorCount < 0)
+			{
+				SetError(OutError, "Invalid CapturedActors array length in .kphoto");
+				return false;
+			}
+			Loaded.CapturedActors.Reserve(ActorCount);
+			for (int32 i = 0; i < ActorCount; ++i)
+			{
+				FPhotoCapturedActor& Actor = Loaded.CapturedActors.Emplace_GetRef();
+				if (!SerializeCapturedActor(ActorsArr.EnterElement().EnterRecord(), Actor, false, OutError,
+					Loaded.Version == 2 ? &Formatter : nullptr))
+					return false;
 			}
 		}
 

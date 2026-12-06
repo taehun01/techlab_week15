@@ -5,7 +5,7 @@
 class FAudioDevice
 {
 public:
-	bool Init();
+	bool Init(TUniquePtr<IAudioPlatformInterface> InPlatform = nullptr);
 	void Teardown();
 
 	// 월드 Tick 이후 매 프레임. bGameTicking=false면 UI 사운드만 재생.
