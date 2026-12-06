@@ -400,6 +400,9 @@ public:
 	UPROPERTY(EditAnywhere)
 	TArray<FString> DialogueLines;
 
+	UPROPERTY(EditAnywhere)
+	bool bPlayRadioStatic = false;
+
 private:
 	void RefreshMesh();
 

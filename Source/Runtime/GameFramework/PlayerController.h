@@ -83,6 +83,12 @@ public:
 	// 마우스 회전 입력에 대한 차단 요청을 추가하거나 해제
 	void SetIgnoreLookInput(bool bIgnore);
 
+protected:
+	// 순간이동이 승인되면 게임별 진입 연출을 시작한다.
+	virtual void OnPortalEntered() {}
+	// 원형 창이 확대되기 시작하면 게임별 연출을 시작한다.
+	virtual void OnPortalExpansionStarted() {}
+
 private:
 	friend class APortalActor;
 	friend class FSceneRenderer;
