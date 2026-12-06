@@ -25082,7 +25082,7 @@
                 "Transform": {
                   "Location": {
                     "X": 2480,
-                    "Y": 190,
+                    "Y": 235,
                     "Z": 41
                   },
                   "Rotation": {
@@ -25091,8 +25091,8 @@
                     "Roll": 0
                   },
                   "Scale": {
-                    "X": 1.2,
-                    "Y": 0.91,
+                    "X": 2.44,
+                    "Y": 1.64,
                     "Z": 0.82
                   }
                 },
@@ -25174,7 +25174,7 @@
                 "Transform": {
                   "Location": {
                     "X": 2480,
-                    "Y": 190,
+                    "Y": 170,
                     "Z": 96
                   },
                   "Rotation": {
@@ -28899,6 +28899,4294 @@
                   "Y": 227,
                   "Z": 108
                 }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonTerrace",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2910,
+                    "Y": 685,
+                    "Z": -35
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 11.6,
+                    "Y": 5.3,
+                    "Z": 0.7
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.82,
+                      "Y": 0.78,
+                      "Z": 0.67,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/Tile_WhiteConcreteGrid.png",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonTerraceCap",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2910,
+                    "Y": 940,
+                    "Z": 29
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 11.6,
+                    "Y": 0.2,
+                    "Z": 0.58
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.27,
+                      "Y": 0.38,
+                      "Z": 0.43,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonTerraceRail-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2340,
+                    "Y": 687,
+                    "Z": 29
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.2,
+                    "Y": 5.06,
+                    "Z": 0.58
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.27,
+                      "Y": 0.38,
+                      "Z": 0.43,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonTerraceRail1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3480,
+                    "Y": 687,
+                    "Z": 29
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.2,
+                    "Y": 5.06,
+                    "Z": 0.58
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.27,
+                      "Y": 0.38,
+                      "Z": 0.43,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonPlacementTile2460",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2460,
+                    "Y": 475,
+                    "Z": 1.1
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.93,
+                    "Y": 0.97,
+                    "Z": 0.022000000000000002
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.76,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem2460_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2375,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight2460_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2375,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem2460_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2545,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight2460_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2545,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonPlacementTile2768",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2768,
+                    "Y": 475,
+                    "Z": 1.1
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.93,
+                    "Y": 0.97,
+                    "Z": 0.022000000000000002
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.76,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem2768_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2683,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight2768_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2683,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem2768_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2853,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight2768_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2853,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonPlacementTile3076",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3076,
+                    "Y": 475,
+                    "Z": 1.1
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.93,
+                    "Y": 0.97,
+                    "Z": 0.022000000000000002
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.76,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem3076_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2991,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight3076_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2991,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem3076_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3161,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight3076_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3161,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonPlacementTile3384",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3384,
+                    "Y": 475,
+                    "Z": 1.1
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.93,
+                    "Y": 0.97,
+                    "Z": 0.022000000000000002
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": true
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.76,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem3384_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3299,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight3384_-1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3299,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideStem3384_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3469,
+                    "Y": 678,
+                    "Z": 45
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.11,
+                    "Y": 0.11,
+                    "Z": 0.9
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Cube",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.24,
+                      "Y": 0.35,
+                      "Z": 0.4,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonGuideLight3384_1",
+          "RootComponentName": "UStaticMeshComponent",
+          "Properties": {
+            "bPhotoCaptureTarget": false
+          },
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 3469,
+                    "Y": 678,
+                    "Z": 99
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.16,
+                    "Y": 0.16,
+                    "Z": 0.16
+                  }
+                },
+                "Mobility": "Static",
+                "StaticMesh": "Sphere",
+                "BodyInstance": {
+                  "CollisionProfileName": "NoCollision"
+                },
+                "bGenerateOverlapEvents": false,
+                "bCastShadow": false
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "BlendMode": "Opaque",
+                    "ShadingModel": "Unlit",
+                    "BaseColor": {
+                      "X": 0.38,
+                      "Y": 0.84,
+                      "Z": 0.79,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "MaterialDomain": "Surface",
+                    "SamplerState": "LinearWrap",
+                    "DrawOutline": false,
+                    "TwoSided": false,
+                    "OpacityMaskClipValue": 0.333,
+                    "FlipNormalY": false,
+                    "UVScrollSpeed": [
+                      0,
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Class": "ASubtitleTriggerActor",
+          "Name": "V3_ComparisonHint",
+          "Properties": {
+            "SpeakerName": "",
+            "DialogueLines": [
+              "탁자에 여러 화풍의 사진이 모여 있어. 배터리 사진은 복사기에 쓰고, 다른 사진은 옆 테라스에 놓아 볼 수 있어.",
+              "청록 타일에서 두 불빛 사이를 겨눠 놓고, Q로 사진을 바꿔 여러 화풍을 나란히 비교해 봐."
+            ],
+            "EventName": ""
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "TriggerBox",
+              "DefaultSubobjectName": "TriggerBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2492,
+                    "Y": 105,
+                    "Z": 101
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                },
+                "BoxExtent": {
+                  "X": 130,
+                  "Y": 29,
+                  "Z": 114
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPickupActor",
+          "Name": "V3_ComparisonPhotoDefault",
+          "Properties": {
+            "PhotoTitle": "온실 조형물 · 기본",
+            "bCaptureFromScene": true,
+            "bCaptureGrayscale": false,
+            "CaptureLocation": {
+              "X": 0,
+              "Y": -18000,
+              "Z": 165
+            },
+            "CaptureRotation": {
+              "Pitch": 18,
+              "Yaw": 0,
+              "Roll": 0
+            },
+            "CaptureFOV": 54,
+            "CaptureMaxDepth": 520
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PhotoPickupBox",
+              "DefaultSubobjectName": "PhotoPickupBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2409,
+                    "Y": 170,
+                    "Z": 96
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 60
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceDefaultPlinth",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 343,
+                    "Y": -18000,
+                    "Z": 5
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.82,
+                    "Y": 1.66,
+                    "Z": 0.1
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.52,
+                      "Y": 0.68,
+                      "Z": 0.56,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": false
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceDefaultVase",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -18000,
+                    "Z": 40
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 0.6
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cylinder"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.82,
+                      "Y": 0.45,
+                      "Z": 0.33,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": false
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceDefaultStem",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -18000,
+                    "Z": 95
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.09,
+                    "Y": 0.09,
+                    "Z": 0.58
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.53,
+                      "Z": 0.3,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": false
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceDefaultLeafLeft",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 351,
+                    "Y": -18020,
+                    "Z": 108
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 24,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.26,
+                    "Y": 0.48,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.4,
+                      "Y": 0.76,
+                      "Z": 0.35,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": false
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceDefaultLeafRight",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 350,
+                    "Y": -17976,
+                    "Z": 124
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -20,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.22,
+                    "Y": 0.5,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.64,
+                      "Z": 0.42,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": false
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceDefaultBlossom",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 353,
+                    "Y": -18000,
+                    "Z": 146
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.47,
+                    "Y": 0.55,
+                    "Z": 0.48
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.9,
+                      "Y": 0.38,
+                      "Z": 0.53,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": false
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceDefaultCenter",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 333,
+                    "Y": -18000,
+                    "Z": 147
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.14,
+                    "Y": 0.27,
+                    "Z": 0.24
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Default",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.99,
+                      "Y": 0.71,
+                      "Z": 0.31,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": false
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPickupActor",
+          "Name": "V3_ComparisonPhotoPainterly",
+          "Properties": {
+            "PhotoTitle": "온실 조형물 · 회화풍",
+            "bCaptureFromScene": true,
+            "bCaptureGrayscale": false,
+            "CaptureLocation": {
+              "X": 0,
+              "Y": -20500,
+              "Z": 165
+            },
+            "CaptureRotation": {
+              "Pitch": 18,
+              "Yaw": 0,
+              "Roll": 0
+            },
+            "CaptureFOV": 54,
+            "CaptureMaxDepth": 520
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PhotoPickupBox",
+              "DefaultSubobjectName": "PhotoPickupBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2444,
+                    "Y": 255,
+                    "Z": 96
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 60
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePainterlyPlinth",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 343,
+                    "Y": -20500,
+                    "Z": 5
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.82,
+                    "Y": 1.66,
+                    "Z": 0.1
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.52,
+                      "Y": 0.68,
+                      "Z": 0.56,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePainterlyVase",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -20500,
+                    "Z": 40
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 0.6
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cylinder"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.82,
+                      "Y": 0.45,
+                      "Z": 0.33,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePainterlyStem",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -20500,
+                    "Z": 95
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.09,
+                    "Y": 0.09,
+                    "Z": 0.58
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.53,
+                      "Z": 0.3,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePainterlyLeafLeft",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 351,
+                    "Y": -20520,
+                    "Z": 108
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 24,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.26,
+                    "Y": 0.48,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.4,
+                      "Y": 0.76,
+                      "Z": 0.35,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePainterlyLeafRight",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 350,
+                    "Y": -20476,
+                    "Z": 124
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -20,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.22,
+                    "Y": 0.5,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.64,
+                      "Z": 0.42,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePainterlyBlossom",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 353,
+                    "Y": -20500,
+                    "Z": 146
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.47,
+                    "Y": 0.55,
+                    "Z": 0.48
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.9,
+                      "Y": 0.38,
+                      "Z": 0.53,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePainterlyCenter",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 333,
+                    "Y": -20500,
+                    "Z": 147
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.14,
+                    "Y": 0.27,
+                    "Z": 0.24
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Painterly",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.99,
+                      "Y": 0.71,
+                      "Z": 0.31,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPickupActor",
+          "Name": "V3_ComparisonPhotoSketch",
+          "Properties": {
+            "PhotoTitle": "온실 조형물 · 스케치",
+            "bCaptureFromScene": true,
+            "bCaptureGrayscale": false,
+            "CaptureLocation": {
+              "X": 0,
+              "Y": -23000,
+              "Z": 165
+            },
+            "CaptureRotation": {
+              "Pitch": 18,
+              "Yaw": 0,
+              "Roll": 0
+            },
+            "CaptureFOV": 54,
+            "CaptureMaxDepth": 520
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PhotoPickupBox",
+              "DefaultSubobjectName": "PhotoPickupBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2551,
+                    "Y": 170,
+                    "Z": 96
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 60
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceSketchPlinth",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 343,
+                    "Y": -23000,
+                    "Z": 5
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.82,
+                    "Y": 1.66,
+                    "Z": 0.1
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.52,
+                      "Y": 0.68,
+                      "Z": 0.56,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceSketchVase",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -23000,
+                    "Z": 40
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 0.6
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cylinder"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.82,
+                      "Y": 0.45,
+                      "Z": 0.33,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceSketchStem",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -23000,
+                    "Z": 95
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.09,
+                    "Y": 0.09,
+                    "Z": 0.58
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.53,
+                      "Z": 0.3,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceSketchLeafLeft",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 351,
+                    "Y": -23020,
+                    "Z": 108
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 24,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.26,
+                    "Y": 0.48,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.4,
+                      "Y": 0.76,
+                      "Z": 0.35,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceSketchLeafRight",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 350,
+                    "Y": -22976,
+                    "Z": 124
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -20,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.22,
+                    "Y": 0.5,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.64,
+                      "Z": 0.42,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceSketchBlossom",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 353,
+                    "Y": -23000,
+                    "Z": 146
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.47,
+                    "Y": 0.55,
+                    "Z": 0.48
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.9,
+                      "Y": 0.38,
+                      "Z": 0.53,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourceSketchCenter",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 333,
+                    "Y": -23000,
+                    "Z": 147
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.14,
+                    "Y": 0.27,
+                    "Z": 0.24
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "Sketch",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.99,
+                      "Y": 0.71,
+                      "Z": 0.31,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "APhotoPickupActor",
+          "Name": "V3_ComparisonPhotoPixelArt",
+          "Properties": {
+            "PhotoTitle": "온실 조형물 · 픽셀아트",
+            "bCaptureFromScene": true,
+            "bCaptureGrayscale": false,
+            "CaptureLocation": {
+              "X": 0,
+              "Y": -25500,
+              "Z": 165
+            },
+            "CaptureRotation": {
+              "Pitch": 18,
+              "Yaw": 0,
+              "Roll": 0
+            },
+            "CaptureFOV": 54,
+            "CaptureMaxDepth": 520
+          },
+          "Components": [
+            {
+              "Class": "UBoxComponent",
+              "Name": "PhotoPickupBox",
+              "DefaultSubobjectName": "PhotoPickupBox",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 2516,
+                    "Y": 255,
+                    "Z": 96
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 60
+                  },
+                  "Scale": {
+                    "X": 1,
+                    "Y": 1,
+                    "Z": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePixelArtPlinth",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 343,
+                    "Y": -25500,
+                    "Z": 5
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 1.82,
+                    "Y": 1.66,
+                    "Z": 0.1
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "PixelArt",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.52,
+                      "Y": 0.68,
+                      "Z": 0.56,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "PhotoPuzzle/StageHub/JadeMosaic.png",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePixelArtVase",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -25500,
+                    "Z": 40
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 0.6
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cylinder"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "PixelArt",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.82,
+                      "Y": 0.45,
+                      "Z": 0.33,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePixelArtStem",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 355,
+                    "Y": -25500,
+                    "Z": 95
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.09,
+                    "Y": 0.09,
+                    "Z": 0.58
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Cube"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "PixelArt",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.53,
+                      "Z": 0.3,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePixelArtLeafLeft",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 351,
+                    "Y": -25520,
+                    "Z": 108
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 24,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.26,
+                    "Y": 0.48,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "PixelArt",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.4,
+                      "Y": 0.76,
+                      "Z": 0.35,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePixelArtLeafRight",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 350,
+                    "Y": -25476,
+                    "Z": 124
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": -20,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.22,
+                    "Y": 0.5,
+                    "Z": 0.18
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "PixelArt",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.22,
+                      "Y": 0.64,
+                      "Z": 0.42,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePixelArtBlossom",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 353,
+                    "Y": -25500,
+                    "Z": 146
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.47,
+                    "Y": 0.55,
+                    "Z": 0.48
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "PixelArt",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.9,
+                      "Y": 0.38,
+                      "Z": 0.53,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
+              }
+            }
+          ]
+        },
+        {
+          "Class": "AStaticMeshActor",
+          "Name": "V3_ComparisonSourcePixelArtCenter",
+          "Properties": {},
+          "Components": [
+            {
+              "Class": "UStaticMeshComponent",
+              "Name": "UStaticMeshComponent",
+              "DefaultSubobjectName": "UStaticMeshComponent",
+              "Parent": "",
+              "Properties": {
+                "Transform": {
+                  "Location": {
+                    "X": 333,
+                    "Y": -25500,
+                    "Z": 147
+                  },
+                  "Rotation": {
+                    "Pitch": 0,
+                    "Yaw": 0,
+                    "Roll": 0
+                  },
+                  "Scale": {
+                    "X": 0.14,
+                    "Y": 0.27,
+                    "Z": 0.24
+                  }
+                },
+                "Mobility": "Static",
+                "BodyInstance": {
+                  "CollisionProfileName": "BlockAll"
+                },
+                "bGenerateOverlapEvents": false,
+                "StaticMesh": "Sphere"
+              },
+              "OverrideMaterials": [
+                {
+                  "Base": "DefaultMaterial",
+                  "Instance": {
+                    "Properties": {},
+                    "RenderStyle": "PixelArt",
+                    "bDrawOutline": true,
+                    "ShadingModel": "DefaultLit",
+                    "BaseColor": {
+                      "X": 0.99,
+                      "Y": 0.71,
+                      "Z": 0.31,
+                      "W": 1
+                    },
+                    "SpecularColor": {
+                      "X": 0.1,
+                      "Y": 0.1,
+                      "Z": 0.1
+                    },
+                    "Shininess": 22,
+                    "Textures": [
+                      "WhiteTexture",
+                      "FlatNormalTexture"
+                    ],
+                    "DrawOutline": true
+                  }
+                }
+              ]
+            },
+            {
+              "Class": "UPhotoCuttableComponent",
+              "Name": "PhotoCuttable",
+              "DefaultSubobjectName": "",
+              "Parent": "",
+              "Properties": {
+                "bCanBeCut": true,
+                "bCanBeCaptured": true,
+                "CutMode": "Auto"
               }
             }
           ]
