@@ -2400,7 +2400,7 @@
                                 "Transform": {
                                     "Location": {
                                         "X": 1400.0,
-                                        "Y": -2630.0,
+                                        "Y": -2700.0,
                                         "Z": 4.0
                                     },
                                     "Rotation": {
@@ -3369,7 +3369,7 @@
                     "Properties": {
                         "DestinationCameraName": "VF05ExitCamera",
                         "NextMapPath": "Content/Scenes/VF_StageHub.scene",
-                        "RequiredPowerSources": 2,
+                        "RequiredPowerSources": 3,
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
                         "bGrayscaleFrame": false,
@@ -4044,9 +4044,9 @@
                                         "Z": 1200.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 39.9405632019043,
-                                        "Roll": -117.96656036376953,
-                                        "Yaw": -41.9503288269043
+                                        "Pitch": 39.94055938720703,
+                                        "Roll": -117.96656799316406,
+                                        "Yaw": -41.95033264160156
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -10473,7 +10473,7 @@
                                 "Transform": {
                                     "Location": {
                                         "X": 1400.0,
-                                        "Y": -2480.0,
+                                        "Y": -2590.0,
                                         "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
@@ -11069,7 +11069,7 @@
                                 "Transform": {
                                     "Location": {
                                         "X": 1400.0,
-                                        "Y": -2630.0,
+                                        "Y": -2690.0,
                                         "Z": -35.0
                                     },
                                     "Rotation": {
