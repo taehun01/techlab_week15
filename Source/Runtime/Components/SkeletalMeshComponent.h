@@ -141,6 +141,9 @@ protected:
 	void SerializeSingleAnimation(FStructuredArchive::FRecord& Record);
 
 	void RefreshBoneTransforms() override;
+	// 애니메이션 포즈가 BoneSpaceTransforms에 들어간 직후, 스키닝 전에 불린다.
+	// 하위 클래스가 SetBoneLocalTransform으로 본을 덮어쓰는 자리 (UE AnimInstance의 PostEvaluate와 같은 시점)
+	virtual void PostEvaluateAnimation(float DeltaTime) {}
 	void OnSkeletalMeshChanged() override;
 	void OnSkeletalMeshChanging() override;
 	void OnSkeletalMeshReplaced() override;

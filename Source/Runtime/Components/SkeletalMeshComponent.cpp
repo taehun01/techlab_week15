@@ -96,6 +96,7 @@ void USkeletalMeshComponent::TickComponent(float DeltaTime)
 		FPoseContext Pose(AnimInstance, GetBones());
 		AnimInstance->EvaluateAnimation(Pose);
 		SetBoneSpaceTransforms(Pose.Pose);
+		PostEvaluateAnimation(DeltaTime);
 		AnimInstance->TriggerAnimNotifies(DeltaTime);
 
 		// 루트 모션: AnimInstance에 모인 delta를 월드 공간으로 바꿔 CharacterMovement가 가져갈 때까지 쌓아 둔다
