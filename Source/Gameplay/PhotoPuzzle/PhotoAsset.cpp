@@ -351,20 +351,26 @@ bool SerializeMatrix(FStructuredArchive::FSlot Slot, FMatrix& Matrix)
 	return !Ar.IsLoading() || (!Ar.IsError() && IsFiniteMatrix(Matrix));
 }
 
-// 고정 카메라의 깊이와 사진 로컬 투영 행렬을 선택적 v2 필드로 직렬화한다.
-bool SerializeFrozenShadow(FStructuredArchive::FSlot Slot, FMatrix& PhotoToShadowClip, TArray<uint16>& Depth)
+// 그림자 투영 행렬과 깊이 파일 이름 또는 내장 깊이 데이터를 직렬화한다.
+bool SerializeFrozenShadow(FStructuredArchive::FSlot Slot, FMatrix& PhotoToShadowClip, TArray<uint16>& Depth,
+	FString& DepthFile)
 {
-	constexpr int32 TexelCount = FFrozenPhotoLightData::ShadowMapSize * FFrozenPhotoLightData::ShadowMapSize;
 	FArchive& Ar = Slot.GetUnderlyingArchive();
 	FStructuredArchive::FRecord Record = Slot.EnterRecord();
 	if (!SerializeMatrix(Record.EnterField("PhotoToShadowClip"), PhotoToShadowClip))
 		return false;
 
+	if (auto FileSlot = Record.TryEnterField("DepthFile", !DepthFile.empty()))
+	{
+		FileSlot.GetValue() << DepthFile;
+		return !Ar.IsError() && !DepthFile.empty();
+	}
+
 	FString Hex;
 	if (Ar.IsSaving())
 	{
 		constexpr char Digits[] = "0123456789abcdef";
-		Hex.reserve(TexelCount * 4);
+		Hex.reserve(Depth.Num() * 4);
 		for (uint16 Value : Depth)
 			for (int32 Shift = 12; Shift >= 0; Shift -= 4)
 				Hex.push_back(Digits[(Value >> Shift) & 0xf]);
@@ -372,10 +378,11 @@ bool SerializeFrozenShadow(FStructuredArchive::FSlot Slot, FMatrix& PhotoToShado
 	Record << SA_VALUE("Depth16Hex", Hex);
 	if (Ar.IsLoading())
 	{
-		if (Hex.size() != TexelCount * 4)
+		const int64 TexelCount = static_cast<int64>(Hex.size() / 4);
+		if (Hex.size() % 4 != 0 || !FFrozenPhotoLightData::GetShadowMapSize(TexelCount))
 			return false;
-		Depth.SetNum(TexelCount);
-		for (int32 Index = 0; Index < TexelCount; ++Index)
+		Depth.SetNum(static_cast<int32>(TexelCount));
+		for (int32 Index = 0; Index < Depth.Num(); ++Index)
 		{
 			uint16 Value = 0;
 			for (int32 DigitIndex = 0; DigitIndex < 4; ++DigitIndex)
@@ -390,6 +397,65 @@ bool SerializeFrozenShadow(FStructuredArchive::FSlot Slot, FMatrix& PhotoToShado
 		}
 	}
 	return !Ar.IsError();
+}
+
+// .kphoto와 같은 폴더의 16비트 그림자 깊이 파일을 읽는다.
+bool ReadFrozenShadowDepth(const FString& SourceAssetPath, const FString& DepthFile, TArray<uint16>& OutDepth)
+{
+	const fs::path AssetPath = PhotoAsset::ResolveDiskPath(SourceAssetPath);
+	const fs::path FileName = FPaths::FromUtf8(DepthFile);
+	if (AssetPath.empty() || FileName != FileName.filename() || FileName.extension() != L".bin" ||
+		DepthFile.find(':') != FString::npos || DepthFile.find('\0') != FString::npos)
+		return false;
+
+	std::ifstream File(AssetPath.parent_path() / FileName, std::ios::binary | std::ios::ate);
+	if (!File)
+		return false;
+	const std::streamsize ByteCount = File.tellg();
+	constexpr std::streamsize BytesPerTexel = sizeof(uint16);
+	const int64 TexelCount = ByteCount / BytesPerTexel;
+	if (ByteCount % BytesPerTexel != 0 || !FFrozenPhotoLightData::GetShadowMapSize(TexelCount))
+		return false;
+
+	OutDepth.SetNum(static_cast<int32>(TexelCount));
+	File.seekg(0, std::ios::beg);
+	return static_cast<bool>(File.read(reinterpret_cast<char*>(OutDepth.GetData()), ByteCount));
+}
+
+// 깊이값이 바뀌면 새 파일 이름을 만들어 이전 .kphoto의 그림자 참조를 보존한다.
+fs::path MakeFrozenShadowFileName(const fs::path& AssetPath, const TArray<uint16>& Depth)
+{
+	uint64 Hash = 14695981039346656037ull;
+	const auto* Bytes = reinterpret_cast<const uint8*>(Depth.GetData());
+	const size_t ByteCount = Depth.Num() * sizeof(uint16);
+	for (size_t Index = 0; Index < ByteCount; ++Index)
+	{
+		Hash ^= Bytes[Index];
+		Hash *= 1099511628211ull;
+	}
+
+	fs::path FileName = AssetPath.stem();
+	FileName += L"_Shadow_" + std::to_wstring(Hash) + L".bin";
+	return FileName;
+}
+
+// 임시 파일을 모두 쓴 뒤 대상 경로에 반영한다.
+bool WritePhotoFileAtomically(const fs::path& Path, const void* Data, std::streamsize Size)
+{
+	fs::path TempPath = Path;
+	TempPath += L"." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetCurrentThreadId()) + L".tmp";
+	std::ofstream File(TempPath, std::ios::binary | std::ios::trunc);
+	if (!File)
+		return false;
+
+	File.write(static_cast<const char*>(Data), Size);
+	File.close();
+	if (File && MoveFileExW(TempPath.c_str(), Path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+		return true;
+
+	std::error_code Ec;
+	fs::remove(TempPath, Ec);
+	return false;
 }
 
 bool SerializeFrustumPlanes(FStructuredArchive::FSlot Slot, FFrustumPlanes& Volume)
@@ -854,7 +920,9 @@ bool ApplyStandaloneBakeOutputs(FPhotoAssetData& InOutAsset, const FString& Asse
 	return true;
 }
 
-bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString* OutError)
+// 깊이 파일 이름을 받으면 .kphoto에 참조를 쓰고, 이름이 없으면 깊이를 내장한다.
+static bool SerializePhotoAssetBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString* OutError,
+	const FString& ShadowDepthFile)
 {
 	OutBytes.Reset();
 	if (Asset.Aspect <= 0.0f || !std::isfinite(Asset.Aspect) ||
@@ -925,12 +993,15 @@ bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString*
 			LightRec << SA_VALUE("DirectionalColor", Color);
 			LightRec << SA_VALUE("DirectionalIntensity", Intensity);
 			LightRec << SA_VALUE("AmbientColorIntensity", Ambient);
-			constexpr int32 TexelCount = FFrozenPhotoLightData::ShadowMapSize * FFrozenPhotoLightData::ShadowMapSize;
-			if (auto ShadowSlot = LightRec.TryEnterField("Shadow", Asset.FrozenLight.BakedShadowDepth.Num() == TexelCount))
+			const bool bHasShadow = FFrozenPhotoLightData::GetShadowMapSize(Asset.FrozenLight.BakedShadowDepth.Num()) != 0;
+			if (auto ShadowSlot = LightRec.TryEnterField("Shadow", bHasShadow))
 			{
 				FMatrix PhotoToShadowClip = Asset.FrozenLight.PhotoToShadowClip;
-				TArray<uint16> Depth = Asset.FrozenLight.BakedShadowDepth;
-				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), PhotoToShadowClip, Depth))
+				FString DepthFile = ShadowDepthFile;
+				TArray<uint16> InlineDepth;
+				if (DepthFile.empty())
+					InlineDepth = Asset.FrozenLight.BakedShadowDepth;
+				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), PhotoToShadowClip, InlineDepth, DepthFile))
 				{
 					SetError(OutError, "Photo asset has invalid frozen shadow");
 					return false;
@@ -1028,6 +1099,12 @@ bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString*
 		return false;
 	}
 	return true;
+}
+
+// 별도 파일 없이 다시 읽을 수 있도록 사진 데이터를 메모리에 직렬화한다.
+bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString* OutError)
+{
+	return SerializePhotoAssetBytes(Asset, OutBytes, OutError, {});
 }
 
 bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const FString& SourceAssetPath,
@@ -1144,9 +1221,15 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 				AmbField.GetValue() << LightData.AmbientColorIntensity;
 			if (auto ShadowSlot = LightRec.TryEnterField("Shadow", false))
 			{
-				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), LightData.PhotoToShadowClip, LightData.BakedShadowDepth))
+				FString DepthFile;
+				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), LightData.PhotoToShadowClip, LightData.BakedShadowDepth, DepthFile))
 				{
 					SetError(OutError, "Photo asset has invalid frozen shadow");
+					return false;
+				}
+				if (!DepthFile.empty() && !ReadFrozenShadowDepth(SourceAssetPath, DepthFile, LightData.BakedShadowDepth))
+				{
+					SetError(OutError, "Could not read frozen shadow depth file: " + DepthFile);
 					return false;
 				}
 			}
@@ -1393,8 +1476,13 @@ bool SaveToFile(const FPhotoAssetData& Asset, const FString& AssetPath, FString*
 		return false;
 	}
 
+	const TArray<uint16>& Depth = Asset.FrozenLight.BakedShadowDepth;
+	fs::path ShadowFileName;
+	if (Asset.FrozenLight.bEnabled && FFrozenPhotoLightData::GetShadowMapSize(Depth.Num()))
+		ShadowFileName = MakeFrozenShadowFileName(DiskPath, Depth);
+
 	TArray<uint8> Bytes;
-	if (!SaveToBytes(Asset, Bytes, OutError))
+	if (!SerializePhotoAssetBytes(Asset, Bytes, OutError, FPaths::ToUtf8(ShadowFileName)))
 		return false;
 
 	std::error_code Ec;
@@ -1408,30 +1496,16 @@ bool SaveToFile(const FPhotoAssetData& Asset, const FString& AssetPath, FString*
 		}
 	}
 
-	const fs::path TempPath = DiskPath.wstring() + L".tmp";
+	const std::streamsize ShadowByteCount = Depth.Num() * sizeof(uint16);
+	if (!ShadowFileName.empty() &&
+		!WritePhotoFileAtomically(DiskPath.parent_path() / ShadowFileName, Depth.GetData(), ShadowByteCount))
 	{
-		std::ofstream File(TempPath, std::ios::binary | std::ios::trunc);
-		if (!File.is_open())
-		{
-			SetError(OutError, "Failed to open temporary .kphoto file for writing");
-			return false;
-		}
-		if (!Bytes.IsEmpty())
-			File.write(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num());
-		File.flush();
-		if (!File.good())
-		{
-			File.close();
-			fs::remove(TempPath, Ec);
-			SetError(OutError, "Failed to write .kphoto contents");
-			return false;
-		}
+		SetError(OutError, "Failed to write frozen shadow depth file: " + FPaths::ToUtf8(ShadowFileName));
+		return false;
 	}
 
-	fs::rename(TempPath, DiskPath, Ec);
-	if (Ec)
+	if (!WritePhotoFileAtomically(DiskPath, Bytes.GetData(), Bytes.Num()))
 	{
-		fs::remove(TempPath, Ec);
 		SetError(OutError, "Failed to commit .kphoto file");
 		return false;
 	}

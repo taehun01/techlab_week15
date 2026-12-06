@@ -425,9 +425,9 @@ FFrozenPhotoLightData Capture(UWorld& World, const FMatrix& PhotoToWorld,
 // 에셋의 16비트 깊이를 배치 재질이 공유하는 GPU 텍스처로 올린다.
 void UploadBakedShadow(FFrozenPhotoLightData& Light)
 {
-	constexpr uint32 Size = FFrozenPhotoLightData::ShadowMapSize;
+	const uint32 Size = FFrozenPhotoLightData::GetShadowMapSize(Light.BakedShadowDepth.Num());
 	FRenderDevice* Device = FRenderDevice::Get();
-	if (Light.BakedShadowDepth.Num() != static_cast<int32>(Size * Size) || !Device || !Device->GetDevice())
+	if (!Size || !Device || !Device->GetDevice())
 		return;
 
 	D3D11_TEXTURE2D_DESC Desc{};
