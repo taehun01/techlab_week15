@@ -277,14 +277,15 @@ bool VolumeMayIntersectBounds(const FFrustumPlanes& Volume, const UPrimitiveComp
 	return ClassifyBoxInFrustum(Component.CalcBounds(), Volume, PlaneMask) != EFrustumTest::Outside;
 }
 
-bool VolumeMayIntersectActorMeshes(const FFrustumPlanes& Volume, const AActor& Actor)
+bool VolumeMayIntersectActorMeshes(const FFrustumPlanes& Volume, const AActor& Actor, bool bIgnoreFarPlane = false)
 {
+	const uint32 InitialPlaneMask = bIgnoreFarPlane ? (FrustumAllPlanesMask & ~(1u << 5)) : FrustumAllPlanesMask;
 	for (UActorComponent* Component : Actor.GetComponents())
 	{
 		const auto* Mesh = Cast<UStaticMeshComponent>(Component);
 		if (!Mesh || Mesh->IsEditorIcon() || !Mesh->GetStaticMesh() || !Mesh->IsShown(true))
 			continue;
-		uint32 PlaneMask = FrustumAllPlanesMask;
+		uint32 PlaneMask = InitialPlaneMask;
 		if (ClassifyBoxInFrustum(Mesh->CalcLocalBounds().GetWorldAABB(Mesh->GetWorldMatrix()), Volume, PlaneMask) != EFrustumTest::Outside)
 			return true;
 	}
@@ -1039,7 +1040,7 @@ FNonDestructivePlatformExtractionResult ExtractCapturedCuttablePiecesInVolume(
 			// 촬영 면역 오브젝트가 촬영 볼륨 안에 있으면 셔터 완료 시 보호막 이펙트를 재생한다 (배경판 제외)
 			if (!PhotoProtection::CanCapture(Actor) && !Cast<APhotoPuzzleBackdrop>(Actor))
 			{
-				if (OutBlockedActors && VolumeMayIntersectActorMeshes(Volume, *Actor))
+				if (OutBlockedActors && VolumeMayIntersectActorMeshes(Volume, *Actor, true))
 					OutBlockedActors->Add(Actor);
 				continue;
 			}
@@ -3318,7 +3319,7 @@ void APhotoPuzzlePlayerController::MaterializePerspectivePhoto(APerspectivePhoto
 				if (!Actor || World.IsPendingDestroy(Actor) || Actor == &Puzzle ||
 					Puzzle.IsTargetActor(Actor) || Cast<APhotoPuzzleBackdrop>(Actor))
 					continue;
-				if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(CutVolume, *Actor))
+				if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(CutVolume, *Actor, true))
 					PhotoProtection::TriggerBlockedEffect(Actor);
 			}
 	}
@@ -3486,7 +3487,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		{
 			if (!Actor || World.IsPendingDestroy(Actor) || Cast<APhotoPuzzleBackdrop>(Actor))
 				continue;
-			if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(PlacementVolume, *Actor))
+			if (!PhotoProtection::CanOverwrite(Actor) && VolumeMayIntersectActorMeshes(PlacementVolume, *Actor, true))
 				PhotoProtection::TriggerBlockedEffect(Actor);
 		}
 
@@ -4601,8 +4602,7 @@ APhotoPuzzleBackdrop::APhotoPuzzleBackdrop()
 	Mesh->SetCollisionProfileName(FName("NoCollision"));
 	Mesh->bCastShadow = false;
 
-	auto* Protection = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protection->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 }
 
 APhotoPuzzleBackdrop::~APhotoPuzzleBackdrop() = default;
@@ -4703,9 +4703,8 @@ APhotoPuzzleExit::APhotoPuzzleExit()
 	Interactable->ActionLabel = "Teleport";
 	Interactable->MaxInteractDistance = 320.0f;
 
-	// 텔레포터(출구)는 찍히지도, 사진으로 덮여 지워지지도 않는다 (#5). 이미 눈에 띄는 색이라 보호 색은 입히지 않는다
-	auto* Protection = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protection->bShowProtectedLook = false;
+	// 텔레포터(출구)는 찍히지도, 사진으로 덮여 지워지지도 않는다 (#5).
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 
 	ApplyTeleporterVisuals();
 }

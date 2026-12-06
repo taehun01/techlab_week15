@@ -15,8 +15,6 @@ UPhotoProtectionComponent::UPhotoProtectionComponent()
 void UPhotoProtectionComponent::BeginPlay()
 {
 	UActorComponent::BeginPlay();
-	if (bShowProtectedLook)
-		EnsureDynamicMaterials();
 }
 
 void UPhotoProtectionComponent::EndPlay()
@@ -38,7 +36,7 @@ void UPhotoProtectionComponent::EnsureDynamicMaterials()
 	if (!Owner)
 		return;
 
-	// 원래 머티리얼(텍스처 포함)을 복제해 색만 곱한다. 공유 에셋은 건드리지 않는다
+	// 원래 머티리얼(텍스처 포함)을 복제해 복원 연출용 동적 인스턴스를 만든다. 공유 에셋은 건드리지 않는다
 	for (UActorComponent* Component : Owner->GetComponents())
 	{
 		auto* Mesh = Cast<UStaticMeshComponent>(Component);
@@ -50,14 +48,6 @@ void UPhotoProtectionComponent::EnsureDynamicMaterials()
 			if (!Source)
 				continue;
 			UMaterial* Instance = UMaterial::CreateInstance(Source);
-			if (bShowProtectedLook)
-			{
-				Instance->BaseColor = FVector4(
-					Source->BaseColor.X * ProtectedTint.X,
-					Source->BaseColor.Y * ProtectedTint.Y,
-					Source->BaseColor.Z * ProtectedTint.Z,
-					Source->BaseColor.W);
-			}
 			Mesh->SetMaterial(Slot, Instance);
 			DynamicMaterials.Add(Instance);
 		}

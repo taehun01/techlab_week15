@@ -1170,7 +1170,6 @@ int main()
 					: nullptr;
 				if (CubeProt)
 				{
-					CubeProt->bShowProtectedLook = false;
 					CubeProt->bBlockOverwrite = false;
 				}
 				bPassed &= Check(Cuttable != nullptr && CubeProt != nullptr,
@@ -1577,7 +1576,6 @@ int main()
 					: nullptr;
 				if (CuttableActor && CuttableComp && ProtComp)
 				{
-					ProtComp->bShowProtectedLook = false;
 					ProtComp->bBlockOverwrite = false;
 					ProtComp->bBlockCapture = false;
 

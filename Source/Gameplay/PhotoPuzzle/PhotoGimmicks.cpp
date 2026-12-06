@@ -82,8 +82,7 @@ APhotoCopierActor::APhotoCopierActor()
 	Interactable->ActionLabel = "Copy Photo (3 left)";
 	Interactable->MaxInteractDistance = 300.0f;
 
-	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protect->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 }
 
 void APhotoCopierActor::BeginPlay()
@@ -491,8 +490,7 @@ AFixedCameraStandActor::AFixedCameraStandActor()
 	Interactable->ActionLabel = "Take Fixed Photo (3 left)";
 	Interactable->MaxInteractDistance = 300.0f;
 
-	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protect->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 }
 
 void AFixedCameraStandActor::BeginPlay()
@@ -568,8 +566,7 @@ AInstantCameraPickupActor::AInstantCameraPickupActor()
 	Interactable->ActionLabel = "Pick up";
 	Interactable->MaxInteractDistance = 300.0f;
 
-	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protect->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 }
 
 void AInstantCameraPickupActor::BeginPlay()
@@ -638,8 +635,7 @@ AFilterMachineActor::AFilterMachineActor()
 	Interactable->ActionLabel = "Switch Filter (Default)";
 	Interactable->MaxInteractDistance = 300.0f;
 
-	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protect->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 }
 
 void AFilterMachineActor::BeginPlay()
@@ -690,8 +686,7 @@ AGramophoneActor::AGramophoneActor()
 	Interactable->ActionLabel = "Listen to";
 	Interactable->MaxInteractDistance = 300.0f;
 
-	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protect->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 }
 
 void AGramophoneActor::BeginPlay()
@@ -753,8 +748,7 @@ ASeatChairActor::ASeatChairActor()
 	Interactable->ActionLabel = "Sit";
 	Interactable->MaxInteractDistance = 260.0f;
 
-	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protect->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 
 	RefreshMesh();
 }
@@ -820,8 +814,7 @@ AInspectablePropActor::AInspectablePropActor()
 	Interactable->ActionLabel = ActionLabel;
 	Interactable->MaxInteractDistance = 260.0f;
 
-	auto* Protect = CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
-	Protect->bShowProtectedLook = false;
+	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
 }
 
 void AInspectablePropActor::PostConstruct()
