@@ -479,6 +479,7 @@ void APhotoTVActor::RefreshVisual()
 // ============================================================================
 // AFixedCameraStandActor (05610.jpg)
 // ============================================================================
+// 기존 충돌 박스에 전용 카메라 메시와 잔여 필름 표시창을 부착한다.
 AFixedCameraStandActor::AFixedCameraStandActor()
 {
 	RootBox = CreateDefaultSubobject<UBoxComponent>("FixedCamBox");
@@ -487,33 +488,31 @@ AFixedCameraStandActor::AFixedCameraStandActor()
 	RootBox->SetMobility(EComponentMobility::Static);
 	RootBox->SetCollisionProfileName(FName("BlockAll"));
 
-	UStaticMesh* CustomMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Models/FixedCameraStand/FixedCameraStand_Static.fbx.bin");
-	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
-
-	StandMesh = CreateDefaultSubobject<UStaticMeshComponent>("StandMesh");
+	auto* StandMesh = CreateDefaultSubobject<UStaticMeshComponent>("FixedCamModel");
 	StandMesh->SetupAttachment(RootBox);
 	StandMesh->SetCollisionProfileName(FName("NoCollision"));
-	if (CustomMesh)
-	{
-		StandMesh->SetStaticMesh(CustomMesh);
-		StandMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -82.0f));
-	}
-	else
-	{
-		StandMesh->SetStaticMesh(Cube);
-		StandMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -15.0f));
-		StandMesh->SetRelativeScale3D(FVector(0.18f, 0.18f, 1.34f));
-		if (UMaterial* PoleMat = MakeGimmickMat(FVector4(0.16f, 0.17f, 0.20f, 1.0f)))
-			StandMesh->SetMaterial(0, PoleMat);
+	StandMesh->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("FixedCameraStand"));
 
-		HeadMesh = CreateDefaultSubobject<UStaticMeshComponent>("CamHeadMesh");
-		HeadMesh->SetupAttachment(RootBox);
-		HeadMesh->SetRelativeLocation(FVector(6.0f, 0.0f, 68.0f));
-		HeadMesh->SetRelativeScale3D(FVector(0.34f, 0.42f, 0.30f));
-		HeadMesh->SetStaticMesh(Cube);
-		HeadMesh->SetCollisionProfileName(FName("NoCollision"));
-		if (UMaterial* RedMat = MakeGimmickMat(FVector4(0.84f, 0.22f, 0.24f, 1.0f)))
-			HeadMesh->SetMaterial(0, RedMat);
+	const FVector2 SegmentOffsets[] = {{0, 4.3f}, {2, 2.2f}, {2, -2.2f}, {0, -4.3f}, {-2, -2.2f}, {-2, 2.2f}, {0, 0}};
+	UMaterial* DisplayMaterial = MakeGimmickMat({1.0f, 0.67f, 0.21f, 1.0f}, EMaterialShadingModel::Unlit);
+	UStaticMesh* Cube = UAssetManager::GetAssetByPath<UStaticMesh>("Cube");
+	for (int32 Digit = 0; Digit < 2; ++Digit)
+	{
+		for (int32 Segment = 0; Segment < 7; ++Segment)
+		{
+			auto* Light = CreateDefaultSubobject<UStaticMeshComponent>(
+				FName("ShotDisplay" + std::to_string(Digit * 7 + Segment)));
+			ShotDisplaySegments[Digit][Segment] = Light;
+			Light->SetupAttachment(StandMesh);
+			Light->SetCollisionProfileName(FName("NoCollision"));
+			Light->SetCastShadow(false);
+			Light->SetStaticMesh(Cube);
+			Light->SetMaterial(0, DisplayMaterial);
+			const FVector2& Offset = SegmentOffsets[Segment];
+			Light->SetRelativeLocation({-23.0f, 5.0f + 6.0f * Digit + Offset.X, 70.0f + Offset.Y});
+			const bool bHorizontal = Offset.X == 0.0f;
+			Light->SetRelativeScale3D({0.003f, bHorizontal ? 0.035f : 0.009f, bHorizontal ? 0.009f : 0.031f});
+		}
 	}
 
 	Interactable = CreateDefaultSubobject<UInteractableComponent>("Interactable");
@@ -523,6 +522,34 @@ AFixedCameraStandActor::AFixedCameraStandActor()
 	Interactable->MaxInteractDistance = 300.0f;
 
 	CreateDefaultSubobject<UPhotoProtectionComponent>("PhotoProtection");
+}
+
+// 씬의 MaxShots를 읽은 다음 에디터 표시창을 초기화한다.
+void AFixedCameraStandActor::RegisterAllComponents()
+{
+	RefreshShotDisplay(HasBegunPlay() ? RemainingShots : MaxShots);
+	Super::RegisterAllComponents();
+}
+
+// 디테일 패널에서 최대 촬영 횟수를 편집하면 표시창을 갱신한다.
+void AFixedCameraStandActor::PostEditChangeProperty(const FProperty& Property)
+{
+	Super::PostEditChangeProperty(Property);
+	RefreshShotDisplay(HasBegunPlay() ? RemainingShots : MaxShots);
+}
+
+// 남은 촬영 횟수를 뒤쪽 표시창의 일곱 획 숫자로 표시한다.
+void AFixedCameraStandActor::RefreshShotDisplay(int32 ShotCount)
+{
+	constexpr uint8 DigitMasks[] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f};
+	ShotCount = std::max(0, ShotCount);
+	const uint8 Tens = ShotCount > 99 ? 0x40 : (ShotCount >= 10 ? DigitMasks[ShotCount / 10] : 0);
+	const uint8 Ones = ShotCount > 99 ? 0x40 : DigitMasks[ShotCount % 10];
+	for (int32 Segment = 0; Segment < 7; ++Segment)
+	{
+		ShotDisplaySegments[0][Segment]->SetVisibility((Tens & (1u << Segment)) != 0);
+		ShotDisplaySegments[1][Segment]->SetVisibility((Ones & (1u << Segment)) != 0);
+	}
 }
 
 void AFixedCameraStandActor::BeginPlay()
@@ -559,6 +586,7 @@ void AFixedCameraStandActor::GetCaptureView(FVector& OutLocation, FRotator& OutR
 
 void AFixedCameraStandActor::RefreshPrompt()
 {
+	RefreshShotDisplay(RemainingShots);
 	if (!Interactable)
 		return;
 	if (RemainingShots > 0)

@@ -652,6 +652,127 @@ static TUniquePtr<FStaticMeshData> CreatePortalCabinet()
 	return Mesh;
 }
 
+namespace
+{
+// 고정 카메라의 외장과 렌즈를 슬롯별 머티리얼이 있는 한 개의 메시로 만든다.
+TUniquePtr<FStaticMeshData> CreateFixedCameraStand()
+{
+	auto Mesh = MakeUnique<FStaticMeshData>();
+	const FVector4 White(1.0f, 1.0f, 1.0f, 1.0f);
+	const auto Box = FGeometryGenerator::CreateCube(1.0f);
+	const auto Disc = FGeometryGenerator::CreateCylinder(1.0f, 1.0f, 48, White);
+	const auto Bolt = FGeometryGenerator::CreateCylinder(1.0f, 1.0f, 6, White);
+	const auto Glass = FGeometryGenerator::CreateSphere(1.0f, 32, 16, White);
+	const auto Rim = FGeometryGenerator::CreateRing(10.2f, 0.42f, 48, 8, White);
+
+	// 부품을 실측 크기로 바꾼 뒤 카메라의 로컬 좌표에 붙인다.
+	auto AddPart = [&](const FStaticMeshData& Part, const FVector& Center, const FVector& Scale,
+	                   const FRotator& Rotation = FRotator())
+	{
+		const int32 Start = Mesh->Vertices.Num();
+		Mesh->Append(Part);
+		const FMatrix Transform = Rotation.Quaternion().ToFMatrix();
+		for (int32 Index = Start; Index < Mesh->Vertices.Num(); ++Index)
+		{
+			FVertex& Vertex = Mesh->Vertices[Index];
+			const FVector Point = Vertex.Position;
+			Vertex.Position = Center + Transform.TransformVector({Point.X * Scale.X, Point.Y * Scale.Y, Point.Z * Scale.Z});
+			Vertex.Color = White;
+		}
+	};
+
+	// XZ 윤곽에 두께를 주고 옆면의 모서리에서 면 노멀을 분리한다.
+	auto AddShell = [&](const TArray<FVector2>& Outline, float CenterY, float Width)
+	{
+		const float Left = CenterY - Width * 0.5f;
+		const float Right = CenterY + Width * 0.5f;
+		for (const float Side : {-1.0f, 1.0f})
+		{
+			const uint32 Start = static_cast<uint32>(Mesh->Vertices.Num());
+			for (const FVector2& Point : Outline)
+				Mesh->Vertices.Add({{Point.X, CenterY + Side * Width * 0.5f, Point.Y}, {}, {}, Point * 0.01f, White});
+			for (int32 Index = 1; Index + 1 < Outline.Num(); ++Index)
+			{
+				const uint32 Edge = Start + Index;
+				Mesh->Indices.Add(Start);
+				Mesh->Indices.Add(Side < 0.0f ? Edge : Edge + 1);
+				Mesh->Indices.Add(Side < 0.0f ? Edge + 1 : Edge);
+			}
+		}
+		for (int32 Index = 0; Index < Outline.Num(); ++Index)
+		{
+			const FVector2& A = Outline[Index];
+			const FVector2& B = Outline[(Index + 1) % Outline.Num()];
+			const uint32 Start = static_cast<uint32>(Mesh->Vertices.Num());
+			Mesh->Vertices.Add({{A.X, Left, A.Y}, {}, {}, {0, 0}, White});
+			Mesh->Vertices.Add({{A.X, Right, A.Y}, {}, {}, {0, 1}, White});
+			Mesh->Vertices.Add({{B.X, Right, B.Y}, {}, {}, {1, 1}, White});
+			Mesh->Vertices.Add({{B.X, Left, B.Y}, {}, {}, {1, 0}, White});
+			for (uint32 Corner : {0u, 1u, 2u, 0u, 2u, 3u})
+				Mesh->Indices.Add(Start + Corner);
+		}
+	};
+
+	// 부품을 같은 색상끼리 묶어 한 머티리얼 섹션으로 그린다.
+	auto BeginSection = [&](const char* Name, const FVector4& Color)
+	{
+		const uint32 Start = static_cast<uint32>(Mesh->Indices.Num());
+		if (!Mesh->Sections.IsEmpty())
+		{
+			FStaticMeshSection& Previous = Mesh->Sections[Mesh->Sections.Num() - 1];
+			Previous.IndexCount = Start - Previous.StartIndex;
+		}
+		const uint32 Slot = static_cast<uint32>(Mesh->MaterialSlots.Num());
+		Mesh->MaterialSlots.Add({Name, Color});
+		Mesh->Sections.Add({Start, 0, Slot});
+	};
+
+	const FRotator Forward(90.0f, 0.0f, 0.0f);
+	const FRotator Sideways(0.0f, 0.0f, 90.0f);
+	BeginSection("CoralEnamel", {0.76f, 0.095f, 0.065f, 1.0f});
+	AddPart(*Disc, {0, 0, -12}, {6.8f, 6.8f, 130});
+	AddPart(*Disc, {0, 0, -79}, {17, 15, 6});
+	AddPart(*Disc, {0, 0, -74}, {9.5f, 9.5f, 5});
+	for (const float Side : {-1.0f, 1.0f})
+		AddShell({{-10, 42}, {5, 42}, {10, 49}, {10, 59}, {-12, 59}, {-12, 47}}, Side * 8.5f, 5.0f);
+	AddShell({{-22, 60}, {-17, 55}, {11, 55}, {16, 59}, {16, 76}, {11, 82}, {-18, 82}, {-22, 78}}, 0, 42);
+
+	BeginSection("OchreEnamel", {1.0f, 0.52f, 0.026f, 1.0f});
+	AddShell({{-17, 81}, {10, 81}, {11, 85}, {6, 88}, {-15, 88}, {-18, 85}}, -3.0f, 13.0f);
+	AddPart(*Disc, {-12, 11.0f, 82.7f}, {3, 3, 2.4f});
+
+	BeginSection("Charcoal", {0.046f, 0.050f, 0.061f, 1.0f});
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		AddShell({{-24, 60}, {-19, 53}, {10, 53}, {17, 57}, {20, 64}, {20, 73}, {15, 80}, {-21, 85}, {-24, 82}}, Side * 23.0f, 4.5f);
+		AddPart(*Box, {-17.5f, Side * 25.4f, 71}, {2, 0.8f, 11});
+	}
+	AddPart(*Disc, {18, 0, 68}, {11.8f, 11.8f, 5}, Forward);
+	AddPart(*Disc, {22, 0, 68}, {10.7f, 10.7f, 3.6f}, Forward);
+	AddPart(*Box, {-22.15f, 8.0f, 70}, {1.6f, 16.0f, 13.0f});
+	AddPart(*Box, {-22.25f, -11, 72.5f}, {1.2f, 6, 4.5f});
+
+	BeginSection("BrushedMetal", {0.41f, 0.45f, 0.48f, 1.0f});
+	AddPart(*Rim, {23.9f, 0, 68}, {1, 1, 1}, Forward);
+	for (const float Side : {-1.0f, 1.0f})
+	{
+		AddPart(*Bolt, {3, Side * 25.5f, 65}, {1.6f, 1.6f, 0.8f}, Sideways);
+		AddPart(*Bolt, {-12, Side * 25.5f, 58}, {1.4f, 1.4f, 0.8f}, Sideways);
+	}
+
+	BeginSection("OpticalGlass", {0.036f, 0.14f, 0.22f, 1.0f});
+	AddPart(*Glass, {22.8f, 0, 68}, {1.35f, 9.5f, 9.5f});
+	AddPart(*Disc, {16.1f, -14, 69.5f}, {2.7f, 2.7f, 1.0f}, Forward);
+	AddPart(*Box, {-23.0f, -11, 72.5f}, {0.4f, 4.5f, 3.1f});
+
+	FStaticMeshSection& LastSection = Mesh->Sections[Mesh->Sections.Num() - 1];
+	LastSection.IndexCount = static_cast<uint32>(Mesh->Indices.Num()) - LastSection.StartIndex;
+	CalculateNormals(Mesh->Vertices, Mesh->Indices);
+	Mesh->AABB = CalculateAABB(Mesh->Vertices);
+	return Mesh;
+}
+}
+
 void FGeometryGenerator::CreateDefaultMeshDatas()
 {
 	MeshDataMap["Cone"] = CreateCone(100.0f, 100.0f, 20, FVector4(1.0f, 1.0f, 1.0f, 1.0f));
@@ -666,6 +787,7 @@ void FGeometryGenerator::CreateDefaultMeshDatas()
 	MeshDataMap["Ring"] = CreateRing(1.0f, 0.03f, 32, 16, FVector4(1.0f, 0.0f, 0.0f, 1.0f));
 	MeshDataMap["Torus"] = CreateRing(100.0f, 25.0f, 64, 24, FVector4(1.0f, 0.8f, 0.1f, 1.0f));
 	MeshDataMap["PortalCabinet"] = CreatePortalCabinet();
+	MeshDataMap["FixedCameraStand"] = CreateFixedCameraStand();
 	MeshDataMap["ScaleBar"] = CreateScaleBar(0.1f, 1.0f, 0.4f, 20, FVector4(1.0f, 0.0f, 0.0f, 1.0f));
 	MeshDataMap["GizmoSphere"] = CreateSphere(0.2f, 100, 50, FVector4(1.0f, 1.0f, 1.0f, 1.0f));
 }

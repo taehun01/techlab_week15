@@ -425,6 +425,8 @@ void UAssetManager::CreateDefaultMeshes()
 		}
 		RegisterAsset("PortalCabinet", PortalCabinet);
 	}
+	if (UStaticMesh* FixedCamera = CreateStaticMesh(FGeometryGenerator::GetMeshData("FixedCameraStand")))
+		RegisterAsset("FixedCameraStand", FixedCamera);
 
 	FStaticMeshData* ScaleBarData = FGeometryGenerator::GetMeshData("ScaleBar");
 	RegisterAsset("ScaleBar", CreateStaticMesh(ScaleBarData));

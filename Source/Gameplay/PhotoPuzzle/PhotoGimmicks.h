@@ -208,6 +208,8 @@ class AFixedCameraStandActor : public AActor
 public:
 	AFixedCameraStandActor();
 	void BeginPlay() override;
+	void RegisterAllComponents() override;
+	void PostEditChangeProperty(const FProperty& Property) override;
 
 	UPROPERTY(EditAnywhere)
 	int32 MaxShots = 3;
@@ -232,10 +234,10 @@ public:
 
 private:
 	void RefreshPrompt();
+	void RefreshShotDisplay(int32 ShotCount);
 
 	UBoxComponent* RootBox = nullptr;
-	UStaticMeshComponent* StandMesh = nullptr;
-	UStaticMeshComponent* HeadMesh = nullptr;
+	UStaticMeshComponent* ShotDisplaySegments[2][7] = {};
 	UInteractableComponent* Interactable = nullptr;
 	int32 RemainingShots = 3;
 };
