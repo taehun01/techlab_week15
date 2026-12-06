@@ -3162,7 +3162,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			Copy.Title = Copy.Title.empty() ? "Copied Photo" : (Copy.Title + " (Copy)");
 			AddPhotoToInventory(std::move(Copy));
 			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::Copier);
-			CaptureStatus.clear();
+			CaptureStatus = "사진을 복사했습니다. (" + std::to_string(Copier->GetRemainingCopies()) + "장 남음)";
 			KRS_LOG(Info, "[PhotoPuzzle] Copied photo via {} (remaining {})", Copier->GetName(), Copier->GetRemainingCopies());
 			return;
 		}
@@ -3185,7 +3185,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			if (!CaptureOffscreenPhotoSlot(*CurrentWorld, LensLoc, LensRot, Stand->CaptureFOV, Stand->CaptureMaxDepth,
 				ActiveCameraFilter, "Fixed Camera Photo", Shot, &BlockedActors, &CaptureErrorStatus))
 			{
-				CaptureStatus = CaptureErrorStatus.empty() ? "사진 촬영에 실패했습니다." : CaptureErrorStatus;
+				CaptureStatus = CaptureErrorStatus.empty() ? "고정 카메라 촬영에 실패했습니다." : CaptureErrorStatus;
 				return;
 			}
 			const int32 PrevShots = Stand->GetRemainingShots();
@@ -3199,7 +3199,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			for (const TWeakObjectPtr<AActor>& BlockedPtr : BlockedActors)
 				if (AActor* Blocked = BlockedPtr.Get(); Blocked && !CurrentWorld->IsPendingDestroy(Blocked))
 					PhotoProtection::TriggerBlockedEffect(Blocked);
-			CaptureStatus.clear();
+			CaptureStatus = "고정 카메라로 촬영했습니다. (" + std::to_string(Stand->GetRemainingShots()) + "장 남음)";
 			KRS_LOG(Info, "[PhotoPuzzle] Fixed camera capture ({} pieces, {} actors, {} left)",
 				PhotoPieces.Num(), PhotoCapturedActors.Num(), Stand->GetRemainingShots());
 			return;
@@ -3213,7 +3213,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			CamPickup->SetPickedUp(true);
 			bInstantCameraUnlocked = true;
 			RemainingFilm = CamPickup->GrantFilmCount;
-			CaptureStatus.clear();
+			CaptureStatus = "인스턴트 카메라를 얻었습니다. [F] 카메라 들기";
 			KRS_LOG(Info, "[PhotoPuzzle] Picked up Instant Camera (film={})", RemainingFilm);
 			return;
 		}
@@ -3224,7 +3224,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			FilterMachine->SetDisplayedFilter(ActiveCameraFilter);
 			PhotoAudio::PlayOneShot(GetWorld(), PhotoAudio::EEvent::FilterSwitch);
 			const char* FilterLabel = GetPhotoFilterLabel(ActiveCameraFilter);
-			CaptureStatus.clear();
+			CaptureStatus = FString("사진 필터 ") + FilterLabel;
 			KRS_LOG(Info, "[PhotoPuzzle] Switched camera filter to {}", FilterLabel);
 			return;
 		}
@@ -3232,7 +3232,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 		{
 			StartSubtitleSequence(Gramo->SpeakerName, Gramo->DialogueLines);
 			PhotoAudio::PlayOneShotAtLocation(GetWorld(), Target.GetActorLocation(), PhotoAudio::EEvent::Gramophone);
-			CaptureStatus.clear();
+			CaptureStatus = "축음기 재생 중";
 			return;
 		}
 		if (auto* InspectProp = Cast<AInspectablePropActor>(&Target))
@@ -3305,7 +3305,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			Pickup->SetPickedUp(true);
 			ApplyLoadedPhotoAsset(LoadedAsset, Pickup->PhotoAssetPath);
 			PhotoInventory.Last().Title = Pickup->PhotoTitle;
-			CaptureStatus.clear();
+			CaptureStatus = "사진을 주웠습니다.";
 			KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {} ({})", Pickup->PhotoTitle, Pickup->PhotoAssetPath);
 			return;
 		}
@@ -3320,7 +3320,7 @@ void APhotoPuzzlePlayerController::TryPickUp(APhotoPuzzleCharacter& Character, A
 			FHeldPhotoSlot Slot = Data->Slot;
 			Slot.SourceCapture = Data;
 			AddPhotoToInventory(std::move(Slot));
-			CaptureStatus.clear();
+			CaptureStatus = "사진을 주웠습니다.";
 			KRS_LOG(Info, "[PhotoPuzzle] Picked up photo: {} ({} pieces, {} actors, inv={})",
 				Pickup->PhotoTitle, PhotoPieces.Num(), PhotoCapturedActors.Num(), PhotoInventory.Num());
 			return;
@@ -3541,7 +3541,7 @@ void APhotoPuzzlePlayerController::OnPhotoCaptured(UTexture2D* Texture, const FS
 	if (Frame.Width == 0 || Frame.Height == 0 || View.ViewRect.Width <= 0.0f || View.ViewRect.Height <= 0.0f ||
 		!std::isfinite(FarDepth) || FarDepth <= View.NearClip)
 	{
-		CaptureStatus = "사진 촬영에 실패했습니다.";
+		CaptureStatus = "촬영 범위를 계산하지 못했습니다.";
 		return;
 	}
 
@@ -4915,7 +4915,10 @@ void APhotoPuzzlePlayerController::TickRewind(APhotoPuzzleCharacter& Character, 
 	{
 		PhotoFrame->Visibility = static_cast<int32>(EUIVisibility::Hidden);
 		PhotoImage->Visibility = static_cast<int32>(EUIVisibility::Hidden);
-		PhotoPrompt->SetText("");
+		if (bHold)
+			PhotoPrompt->SetText(std::format("되감기 {:.1f}배     [R]을 떼면 재개", Speed));
+		else
+			PhotoPrompt->SetText(bQuick ? "빠른 되감기" : "자동 되감기");
 	}
 
 	if (RewindTimeline)
@@ -5277,11 +5280,11 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 
 	if (bCameraMode)
 	{
-		PhotoPrompt->SetText(CaptureStatus);
+		PhotoPrompt->SetText(bCapturePending ? "사진 촬영 중..." : CaptureStatus);
 	}
 	else if (RewindBridgeCollapseTime >= 0.0f)
 	{
-		PhotoPrompt->SetText("다리가 무너지기 전으로 되감으세요.");
+		PhotoPrompt->SetText("[R] 길게 눌러 다리가 무너지기 전으로 되감으세요");
 	}
 	else if (bHeld && PhotoPieces.IsEmpty() && PhotoCapturedActors.IsEmpty() && (!CapturedTexture || PhotoBackdropMesh.Vertices.IsEmpty()))
 	{
@@ -5293,7 +5296,7 @@ void APhotoPuzzlePlayerController::Tick(float DeltaTime)
 	}
 	else if (bAiming && !IsPhotoPlacementRollAligned())
 	{
-		PhotoPrompt->SetText("사진 속 바닥이 수평이 되도록 돌리세요.");
+		PhotoPrompt->SetText("[마우스 휠] 사진 속 바닥이 수평이 되도록 돌리세요");
 	}
 	else if (bAiming)
 	{
@@ -5534,7 +5537,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 			TryCapturePhoto(*Character);
 			break;
 		case EAction::ShowEmptyFilm:
-			CaptureStatus = "필름이 없습니다.";
+			CaptureStatus = bRewindEnabled ? "필름이 없습니다. [R]을 길게 눌러 되감으세요." : "필름이 없습니다.";
 			break;
 		case EAction::ToggleAspect:
 			if (PhotoFrame)
