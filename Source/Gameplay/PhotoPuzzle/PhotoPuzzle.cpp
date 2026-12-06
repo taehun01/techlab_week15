@@ -2537,6 +2537,7 @@ void APhotoPuzzlePlayerController::ApplyStageSettings()
 	bInstantCameraUnlocked = true;
 	RemainingFilm = -1;
 	ActiveCameraFilter = EMaterialRenderStyle::Default;
+	CaptureMaxDepth = 2000.0f;
 	UWorld* World = GetWorld();
 	if (!World)
 		return;
@@ -2548,6 +2549,8 @@ void APhotoPuzzlePlayerController::ApplyStageSettings()
 				bInstantCameraUnlocked = Settings->bStartWithInstantCamera;
 				RemainingFilm = Settings->InitialFilmCount;
 				ActiveCameraFilter = Settings->GetInitialFilter();
+				if (Settings->PlayerCaptureMaxDepth > 0.0f)
+					CaptureMaxDepth = Settings->PlayerCaptureMaxDepth;
 				ConfigureRewindBridge(Settings->RewindBridgePartPrefix, Settings->RewindBridgeTriggerPlank);
 				return;
 			}

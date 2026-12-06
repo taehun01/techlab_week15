@@ -1937,7 +1937,7 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseDefaultCollision": false,
-                                "bUseTriangleMeshCollision": false,
+                                "bUseTriangleMeshCollision": true,
                                 "bVisible": true
                             }
                         }
@@ -2308,7 +2308,7 @@
                                             "Z": 1.0
                                         },
                                         "Textures": [
-                                            "",
+                                            "PhotoPuzzle/VF/VF_03/V3_Photo_SketchSun.png",
                                             "FlatNormalTexture"
                                         ],
                                         "TwoSided": true,
@@ -38908,7 +38908,7 @@
                                             "Z": 1.0
                                         },
                                         "Textures": [
-                                            "",
+                                            "PhotoPuzzle/VF/VF_03/V3_Photo_Battery.png",
                                             "FlatNormalTexture"
                                         ],
                                         "TwoSided": true,
