@@ -54,16 +54,26 @@ $compile = 'cl /nologo /EHsc /MDd /Z7 /std:c++20 /utf-8 /DWIN32_LEAN_AND_MEAN /D
 $compile += ' ' + (($includes | ForEach-Object { '/I "' + $_ + '"' }) -join ' ')
 $compile += ' "' + $PSScriptRoot + '\PhotoGameplayStateTests.cpp"'
 $compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoGameplayState.cpp"'
+$compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoPlacementSafety.cpp"'
+$compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoAsset.cpp"'
+$compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoProtection.cpp"'
+$compile += ' "' + $repoRoot + '\Source\Gameplay\PhotoPuzzle\PhotoCuttableComponent.cpp"'
 $compile += ' /link ' + (($libDirs | ForEach-Object { '/LIBPATH:"' + $_ + '"' }) -join ' ')
 $compile += ' ' + ($libs -join ' ')
 $compile += ' /OUT:PhotoGameplayStateTests.exe'
 
 $binDir = Join-Path $repoRoot 'Build/Bin/Debug-windows-x86_64'
+$runtimeDllDirs = (@($binDir) + $libDirs) -join ';'
+$headerTool = Join-Path $binDir 'KurisuHeaderTool.exe'
+if (Test-Path -LiteralPath $headerTool) {
+    & $headerTool Gameplay (Join-Path $repoRoot 'Build/Generated/Gameplay') (Join-Path $repoRoot 'Source/Gameplay')
+    if ($LASTEXITCODE -ne 0) { throw 'KurisuHeaderTool Gameplay failed.' }
+}
 [IO.File]::WriteAllLines($testScript, @(
     '@echo off',
     ('call "' + $vcvars + '" >nul'),
     'if errorlevel 1 exit /b %errorlevel%',
-    ('set "PATH=' + $binDir + ';%PATH%"'),
+    ('set "PATH=' + $runtimeDllDirs + ';%PATH%"'),
     ('cd /d "' + $outputDir + '"'),
     $compile,
     'if errorlevel 1 exit /b %errorlevel%',

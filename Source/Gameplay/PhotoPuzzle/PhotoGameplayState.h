@@ -53,4 +53,6 @@ namespace PhotoGameplayState
 	bool ApplySetPhotoHeld(FPhotoStateSnapshot& State, bool bInHeld);
 	void ApplyAddPhoto(FPhotoStateSnapshot& State, const FPhotoSlotSummary& NewSlot, bool bHoldAfterAdd);
 	void ApplyInstantCapture(FPhotoStateSnapshot& State, const FPhotoSlotSummary& NewSlot);
+	void ApplyPlacementBlocked(FPhotoStateSnapshot& State, const FString& Reason);
+	void ApplyPlacementCommitted(FPhotoStateSnapshot& State, const FPhotoSlotSummary* NextActiveSlot);
 }

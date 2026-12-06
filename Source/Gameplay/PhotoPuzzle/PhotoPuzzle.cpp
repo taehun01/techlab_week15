@@ -6,6 +6,7 @@
 #include "Gameplay/PhotoPuzzle/PhotoCuttableComponent.h"
 #include "Gameplay/PhotoPuzzle/PhotoGimmicks.h"
 #include "Gameplay/PhotoPuzzle/PhotoInteraction.h"
+#include "Gameplay/PhotoPuzzle/PhotoPlacementSafety.h"
 #include "Gameplay/PhotoPuzzle/PhotoProtection.h"
 #include "Gameplay/MainMenu/MainMenu.h"
 
@@ -31,6 +32,7 @@
 #include "GameFramework/Actor/StaticMeshActor.h"
 #include "Launch/LaunchEngineLoop.h"
 #include "Physics/BodyInstance.h"
+#include "Physics/BodySetup.h"
 #include "Render/Material.h"
 #include "Render/RenderCommand.h"
 #include "Render/Renderer.h"
@@ -686,10 +688,10 @@ public:
 		return true;
 	}
 
-	bool Apply(UWorld& World, TArray<TWeakObjectPtr<UPhotoCuttableComponent>>& CutTargets,
-		TArray<TWeakObjectPtr<AActor>>& Spawned, TArray<TWeakObjectPtr<APortalActor>>& CutPortals,
-		FSlicingEventRecord* StatsEvent = nullptr)
+	bool Stage(FSlicingEventRecord* StatsEvent = nullptr)
 	{
+		if (bStaged)
+			return true;
 		for (FPreparedPhotoChange& Change : Changes)
 			if (Change.Mesh)
 			{
@@ -712,6 +714,47 @@ public:
 					return SetFailure(Asset, "Failed to stage mesh or cook physics collision");
 				}
 			}
+		bStaged = true;
+		return true;
+	}
+
+	void CollectPlacementSafetyBodies(
+		TArray<const FBodyInstance*>& OutIncomingBodies,
+		TArray<const FBodyInstance*>& OutWorldReplacementBodies,
+		TArray<const UPrimitiveComponent*>& OutIgnoredWorldComponents) const
+	{
+		for (const FPreparedPhotoChange& Change : Changes)
+		{
+			if (Change.NewActor)
+			{
+				if (Change.Replacement)
+					OutIncomingBodies.Add(&Change.Replacement->GetBodyInstance());
+				continue;
+			}
+			if (Change.Portal)
+			{
+				if (const UStaticMeshComponent* Source = Change.Portal->GetPhotoCutSource())
+					OutIgnoredWorldComponents.Add(Source);
+				if (Change.Replacement)
+					OutWorldReplacementBodies.Add(&Change.Replacement->GetBodyInstance());
+				continue;
+			}
+			if (Change.Target)
+			{
+				if (const UStaticMeshComponent* Source = Change.Target->GetMesh())
+					OutIgnoredWorldComponents.Add(Source);
+				if (Change.Replacement)
+					OutWorldReplacementBodies.Add(&Change.Replacement->GetBodyInstance());
+			}
+		}
+	}
+
+	bool Apply(UWorld& World, TArray<TWeakObjectPtr<UPhotoCuttableComponent>>& CutTargets,
+		TArray<TWeakObjectPtr<AActor>>& Spawned, TArray<TWeakObjectPtr<APortalActor>>& CutPortals,
+		FSlicingEventRecord* StatsEvent = nullptr)
+	{
+		if (!Stage(StatsEvent))
+			return false;
 		for (FPreparedPhotoChange& Change : Changes)
 		{
 			if (!Change.Replacement)
@@ -762,6 +805,7 @@ public:
 
 private:
 	TArray<FPreparedPhotoChange> Changes;
+	bool bStaged = false;
 };
 
 UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle FilterStyle)
@@ -3213,7 +3257,7 @@ void APhotoPuzzlePlayerController::UpdatePlacement(APhotoPuzzleCharacter& Charac
 			bCanPlace = false;
 	}
 
-	UMaterial* Material = bCanPlace ? ValidPreviewMaterial : BlockedPreviewMaterial;
+	UMaterial* Material = (bCanPlace && PlacementStatus.empty()) ? ValidPreviewMaterial : BlockedPreviewMaterial;
 	for (UStaticMeshComponent* Preview : PlacementPreviews)
 		for (int32 Slot = 0; Slot < Preview->GetNumMaterials(); ++Slot)
 			if (Preview->GetMaterial(Slot) != Material)
@@ -3580,7 +3624,20 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 	}
 	for (int32 Index = 0; bPrepared && Index < PhotoPieces.Num(); ++Index)
 	{
-		const FTransform PieceWorldTransform = GetComponentWorldTransform(*PlacementPreviews[Index]);
+		FTransform PieceWorldTransform;
+		if (PlacementPreviews.IsValidIndex(Index))
+		{
+			PieceWorldTransform = GetComponentWorldTransform(*PlacementPreviews[Index]);
+		}
+		else
+		{
+			const FTransform BoxWorld = PlaceBox(PhotoPieces[Index].BoxInPhoto, PlacementAnchor);
+			const FTransform& LocalMesh = PhotoPieces[Index].MeshInBox;
+			PieceWorldTransform = FTransform(
+				BoxWorld.Rotation * LocalMesh.Rotation,
+				BoxWorld.Location + BoxWorld.Rotation.RotateVector(LocalMesh.Location * BoxWorld.Scale),
+				BoxWorld.Scale * LocalMesh.Scale);
+		}
 		bPrepared = Changes.PreparePiece(World, PhotoPieces[Index], PieceWorldTransform, &StatsEvent,
 			&PhotoFrozenLight, &PlacementAnchor);
 		if (!bPrepared)
@@ -3589,8 +3646,130 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			FailureReason = Changes.FailureReason;
 		}
 	}
+	if (bPrepared && !Changes.Stage(&StatsEvent))
+	{
+		FailedAsset = Changes.FailedAsset;
+		FailureReason = Changes.FailureReason;
+		bPrepared = false;
+	}
+
+	struct FStagedCapturedActorColliders
+	{
+		TArray<TUniquePtr<UBodySetup>> Setups;
+		TArray<TUniquePtr<FBodyInstance>> Bodies;
+
+		~FStagedCapturedActorColliders()
+		{
+			for (TUniquePtr<FBodyInstance>& Body : Bodies)
+				if (Body)
+					Body->TermBody();
+		}
+
+		void AddBoxCollider(FPhysScene& PhysScene, const FTransform& Pose, const FVector& HalfExtent,
+			const FName& CollisionProfile)
+		{
+			TUniquePtr<UBodySetup> Setup(NewObject<UBodySetup>());
+			if (!Setup)
+				return;
+			FKBoxElem Box;
+			Box.X = std::max(HalfExtent.X * 2.0f, 0.01f);
+			Box.Y = std::max(HalfExtent.Y * 2.0f, 0.01f);
+			Box.Z = std::max(HalfExtent.Z * 2.0f, 0.01f);
+			Setup->AggGeom.BoxElems.Add(Box);
+			auto Body = MakeUnique<FBodyInstance>();
+			Body->SetCollisionProfileName(CollisionProfile);
+			Body->bSimulatePhysics = false;
+			if (Body->InitBody(Setup.get(), Pose, nullptr, PhysScene, false))
+			{
+				Setups.Add(std::move(Setup));
+				Bodies.Add(std::move(Body));
+			}
+		}
+
+		void AddMeshCollider(FPhysScene& PhysScene, const FTransform& Pose, UBodySetup* Setup,
+			const FName& CollisionProfile)
+		{
+			if (!Setup || !Setup->HasCollisionGeometry())
+				return;
+			auto Body = MakeUnique<FBodyInstance>();
+			Body->SetCollisionProfileName(CollisionProfile);
+			Body->bSimulatePhysics = false;
+			if (Body->InitBody(Setup, Pose, nullptr, PhysScene, false))
+				Bodies.Add(std::move(Body));
+		}
+	};
+
+	auto* Character = Cast<APhotoPuzzleCharacter>(GetPawn());
+	FStagedCapturedActorColliders CapturedColliders;
+	PhotoPlacementSafety::FPlacementEscapeResult EscapeResult;
+	if (bPrepared && Character && Character->CapsuleComponent && World.GetPhysicsScene())
+	{
+		FPhysScene& PhysScene = *World.GetPhysicsScene();
+		TArray<const FBodyInstance*> IncomingBodies;
+		TArray<const FBodyInstance*> ReplacementBodies;
+		TArray<const UPrimitiveComponent*> IgnoredComponents;
+		Changes.CollectPlacementSafetyBodies(IncomingBodies, ReplacementBodies, IgnoredComponents);
+
+		for (const FPhotoCapturedActor& Cap : PhotoCapturedActors)
+		{
+			if (Cap.CollisionProfile == FName("NoCollision"))
+				continue;
+			const FTransform WorldPose = PlaceBox(Cap.ActorInPhoto, PlacementAnchor);
+			if (Cap.Kind == ECapturedActorKind::StaticMesh)
+			{
+				if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(Cap.MeshPath))
+				{
+					UBodySetup* Setup = Cap.bUseTriangleMeshCollision
+						? Mesh->GetTriangleMeshBodySetup()
+						: Mesh->GetBodySetup();
+					CapturedColliders.AddMeshCollider(PhysScene, WorldPose, Setup, Cap.CollisionProfile);
+				}
+			}
+			else if (Cap.Kind == ECapturedActorKind::PowerPad)
+			{
+				CapturedColliders.AddBoxCollider(PhysScene, WorldPose, FVector(62.0f, 62.0f, 4.0f), FName("BlockAll"));
+			}
+			else if (Cap.Kind == ECapturedActorKind::TV)
+			{
+				CapturedColliders.AddBoxCollider(PhysScene, WorldPose, FVector(32.0f, 44.0f, 36.0f), FName("BlockAll"));
+			}
+		}
+		for (const TUniquePtr<FBodyInstance>& ExtraBody : CapturedColliders.Bodies)
+			if (ExtraBody)
+				IncomingBodies.Add(ExtraBody.get());
+
+		PhotoPlacementSafety::FPlayerCapsuleParams CapsuleParams;
+		CapsuleParams.Center = Character->CapsuleComponent->GetWorldLocation();
+		CapsuleParams.Radius = Character->CapsuleComponent->GetScaledCapsuleRadius();
+		CapsuleParams.HalfHeight = Character->CapsuleComponent->GetScaledCapsuleHalfHeight();
+		CapsuleParams.IgnoreActor = Character;
+		CapsuleParams.PreferredHorizontalForward = PlacementAnchor.GetForward();
+
+		EscapeResult = PhotoPlacementSafety::ResolvePlayerPlacementEscape(
+			World, CapsuleParams, IncomingBodies, ReplacementBodies, IgnoredComponents);
+		if (!EscapeResult.IsAllowed())
+		{
+			const FString BlockedReason = EscapeResult.BlockedReason.empty()
+				? FString("Placement blocked - no safe space for player")
+				: EscapeResult.BlockedReason;
+			PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+			PhotoGameplayState::ApplyPlacementBlocked(State, BlockedReason);
+			ApplyGameplayStateSnapshot(State);
+			StatsEvent.bSucceeded = false;
+			StatsEvent.FailureSummary = BlockedReason;
+			StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;
+			FSlicingStats::RecordEvent(std::move(StatsEvent));
+			KRS_LOG(Warning, "[PhotoPuzzle] Placement aborted atomically - {}", BlockedReason);
+			return;
+		}
+	}
+
+	const FVector PrePushLocation = (Character && Character->CapsuleComponent)
+		? Character->CapsuleComponent->GetWorldLocation()
+		: FVector::ZeroVector;
 	TArray<TWeakObjectPtr<APortalActor>> CutPortals;
-	auto BeforeAction = bPrepared ? CaptureRewindMarker("Placement", Cast<APhotoPuzzleCharacter>(GetPawn())) : nullptr;
+	// Capture rewind marker BEFORE moving the player so rewind restores exact pre-push state (ADR 0001).
+	auto BeforeAction = bPrepared ? CaptureRewindMarker("Placement", Character) : nullptr;
 	if (!bPrepared || !Changes.Apply(World, CutTargets, Spawned, CutPortals, &StatsEvent))
 	{
 		if (FailedAsset.empty())
@@ -3605,6 +3784,19 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 		KRS_LOG(Warning, "[PhotoPuzzle] Placement aborted - asset '{}' failed: {} ({})",
 			FailedAsset, FailureReason, PlacementStatus);
 		return;
+	}
+
+	if (Character && Character->CapsuleComponent && EscapeResult.RequiresMove())
+	{
+		Character->CapsuleComponent->SetWorldLocation(EscapeResult.SafeLocation, false);
+		if (Character->CharacterMovementComponent &&
+			EscapeResult.SafeLocation.Z > PrePushLocation.Z + KINDA_SMALL_NUMBER &&
+			Character->CharacterMovementComponent->Velocity.Z < 0.0f)
+		{
+			Character->CharacterMovementComponent->Velocity.Z = 0.0f;
+		}
+		KRS_LOG(Info, "[PhotoPuzzle] Pushed player out of overlapping photo placement by {:.2f}cm",
+			EscapeResult.DisplacementDistance);
 	}
 
 	StatsEvent.EventElapsedMs = (FPlatformTime::Seconds() - StatsEvent.EventStartSeconds) * 1000.0;

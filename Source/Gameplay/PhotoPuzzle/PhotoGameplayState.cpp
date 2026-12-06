@@ -68,4 +68,29 @@ namespace PhotoGameplayState
 		ApplyAddPhoto(State, NewSlot, false);
 		State.CaptureStatus = ComputeInstantCaptureStatus(State.ActiveSlot);
 	}
+
+	void ApplyPlacementBlocked(FPhotoStateSnapshot& State, const FString& Reason)
+	{
+		State.PlacementStatus = Reason;
+	}
+
+	void ApplyPlacementCommitted(FPhotoStateSnapshot& State, const FPhotoSlotSummary* NextActiveSlot)
+	{
+		if (State.ActivePhotoIndex >= 0 && State.ActivePhotoIndex < State.InventoryCount)
+		{
+			--State.InventoryCount;
+			if (State.InventoryCount <= 0)
+			{
+				State.InventoryCount = 0;
+				State.ActivePhotoIndex = -1;
+			}
+			else if (State.ActivePhotoIndex >= State.InventoryCount)
+			{
+				State.ActivePhotoIndex = State.InventoryCount - 1;
+			}
+		}
+		ApplySyncActiveSlot(State, NextActiveSlot);
+		ApplySetPhotoHeld(State, false);
+		State.PlacementStatus.clear();
+	}
 }
