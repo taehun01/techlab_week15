@@ -40,10 +40,10 @@ namespace
 		return Mesh->GetName();
 	}
 
-	bool VolumeMayIntersectBounds(const FFrustumPlanes& Volume, const UPrimitiveComponent& Component)
+	EFrustumTest ClassifyBoundsInVolume(const FFrustumPlanes& Volume, const UPrimitiveComponent& Component)
 	{
 		uint32 PlaneMask = FrustumAllPlanesMask;
-		return ClassifyBoxInFrustum(Component.CalcBounds(), Volume, PlaneMask) != EFrustumTest::Outside;
+		return ClassifyBoxInFrustum(Component.CalcBounds(), Volume, PlaneMask);
 	}
 
 	FString GetSolidInitFailureReason(const FMeshCutSolidInitResult& Init)
@@ -371,14 +371,20 @@ bool UPhotoCuttableComponent::ResolveCutPath(const FFrustumPlanes& WorldVolume, 
 		return true;
 	}
 
+	const EFrustumTest BoundsTest = ClassifyBoundsInVolume(WorldVolume, *Source);
 	if (bCheckVisibilityAndBounds)
 	{
 		if ((!Source->IsShown(true) && !Source->IsQueryCollisionEnabled()) ||
-			!VolumeMayIntersectBounds(WorldVolume, *Source))
+			BoundsTest == EFrustumTest::Outside)
 		{
 			OutPath.bUnchanged = true;
 			return true;
 		}
+	}
+	else if (BoundsTest == EFrustumTest::Outside)
+	{
+		OutPath.bUnchanged = true;
+		return true;
 	}
 
 	const FMatrix MeshToWorld = Source->GetWorldMatrix();
@@ -393,6 +399,11 @@ bool UPhotoCuttableComponent::ResolveCutPath(const FFrustumPlanes& WorldVolume, 
 	OutPath.StaticMesh = StaticMesh;
 	OutPath.LocalVolume = PhotoAsset::ToLocalVolume(WorldVolume, MeshToWorld);
 	OutPath.bUseSurface = (CutMode == EPhotoCutMode::SurfaceOnly) || (ActiveCutState == EPhotoActiveCutState::Surface);
+	if (BoundsTest == EFrustumTest::Inside && CutMode != EPhotoCutMode::SolidOnly)
+	{
+		OutPath.bFullyInside = true;
+		return true;
+	}
 	if (OutPath.bUseSurface)
 		return true;
 
@@ -403,6 +414,7 @@ bool UPhotoCuttableComponent::ResolveCutPath(const FFrustumPlanes& WorldVolume, 
 	if (SolidInfo.Solid)
 	{
 		OutPath.CurrentSolid = SolidInfo.Solid;
+		OutPath.bFullyInside = (BoundsTest == EFrustumTest::Inside);
 		return true;
 	}
 
@@ -435,6 +447,8 @@ bool UPhotoCuttableComponent::IntersectsPhotoVolume(const FFrustumPlanes& WorldV
 	}
 	if (Path.bUnchanged)
 		return false;
+	if (Path.bFullyInside)
+		return true;
 
 	if (!Path.bUseSurface)
 		return MeshCutSolidIntersectsVolume(*Path.CurrentSolid, Path.LocalVolume.Planes, CaptureClipTolerance);
@@ -469,6 +483,12 @@ bool UPhotoCuttableComponent::SubtractPhotoVolume(const FFrustumPlanes& WorldVol
 	if (Path.bUnchanged)
 	{
 		OutResult.Status = EMeshSubtractResult::Unchanged;
+		return true;
+	}
+	if (Path.bFullyInside)
+	{
+		OutResult.Status = EMeshSubtractResult::Removed;
+		OutResult.bUsedSurfaceCut = Path.bUseSurface;
 		return true;
 	}
 

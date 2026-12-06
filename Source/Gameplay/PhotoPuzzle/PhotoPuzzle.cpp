@@ -3084,31 +3084,76 @@ bool APhotoPuzzlePlayerController::FindCutTargetsForVolume(const FFrustumPlanes&
 	const APerspectivePhotoActor* ExcludedOwner, TArray<UPhotoCuttableComponent*>& OutTargets,
 	FString* OutFailedAsset, FString* OutFailureReason) const
 {
-	for (ULevel* Level : GetWorld()->GetLevels())
-		for (AActor* Actor : Level->GetActors())
+	UWorld* World = GetWorld();
+	if (!World)
+		return true;
+
+	auto EvaluateActor = [&](AActor* Actor) -> bool
+	{
+		if (!Actor || World->IsPendingDestroy(Actor))
+			return true;
+		UPhotoCuttableComponent* Cuttable = PhotoCuttable::FindMutable(Actor);
+		if (!Cuttable || !Cuttable->CanBeCut() || Cuttable->HasDebugPhotoCut() ||
+			Cuttable->IsSimulatingPhysics() || (ExcludedOwner && ExcludedOwner->IsTargetActor(Actor)))
+			return true;
+		if (Cuttable->CutMode == EPhotoCutMode::SurfaceOnly || Cuttable->IsSurfaceCutActive())
 		{
-			if (!Actor || GetWorld()->IsPendingDestroy(Actor))
-				continue;
-			UPhotoCuttableComponent* Cuttable = PhotoCuttable::FindMutable(Actor);
-			if (!Cuttable || !Cuttable->CanBeCut() || Cuttable->HasDebugPhotoCut() ||
-				Cuttable->IsSimulatingPhysics() || (ExcludedOwner && ExcludedOwner->IsTargetActor(Actor)))
-				continue;
-			bool bSolidInitFailed = false;
-			FString SolidError;
-			if (Cuttable->IntersectsPhotoVolume(Volume, &bSolidInitFailed, &SolidError))
-			{
+			const UStaticMeshComponent* Mesh = Cuttable->GetMesh();
+			if (!Mesh || !Mesh->GetStaticMesh() || !Mesh->IsShown(true))
+				return true;
+			uint32 PlaneMask = FrustumAllPlanesMask;
+			if (ClassifyBoxInFrustum(Mesh->CalcLocalBounds().GetWorldAABB(Mesh->GetWorldMatrix()), Volume, PlaneMask) != EFrustumTest::Outside)
 				OutTargets.Add(Cuttable);
-				continue;
-			}
-			if (bSolidInitFailed)
-			{
-				if (OutFailedAsset)
-					*OutFailedAsset = Cuttable->GetAssetLabel();
-				if (OutFailureReason)
-					*OutFailureReason = SolidError;
-				return false;
-			}
+			return true;
 		}
+		bool bSolidInitFailed = false;
+		FString SolidError;
+		if (Cuttable->IntersectsPhotoVolume(Volume, &bSolidInitFailed, &SolidError))
+		{
+			OutTargets.Add(Cuttable);
+			return true;
+		}
+		if (bSolidInitFailed)
+		{
+			if (OutFailedAsset)
+				*OutFailedAsset = Cuttable->GetAssetLabel();
+			if (OutFailureReason)
+				*OutFailureReason = SolidError;
+			return false;
+		}
+		return true;
+	};
+
+	FScene& Scene = World->GetScene();
+	Scene.UpdateAllTransforms();
+	if (!Scene.PrimitiveSceneProxies.IsEmpty())
+	{
+		std::unordered_set<AActor*> VisitedActors;
+		bool bSucceeded = true;
+		Scene.BVH.QueryCull(
+			FrustumAllPlanesMask,
+			[&Volume](const FBox& Bounds, uint32& Mask)
+			{
+				return static_cast<EBVHCullResult>(ClassifyBoxInFrustum(Bounds, Volume, Mask));
+			},
+			[&](FPrimitiveSceneProxy* Proxy)
+			{
+				if (!bSucceeded || !Proxy)
+					return;
+				UPrimitiveComponent* Comp = Proxy->GetComponent();
+				AActor* Actor = Comp ? Comp->GetOwner() : nullptr;
+				if (!Actor || !VisitedActors.insert(Actor).second)
+					return;
+				if (!EvaluateActor(Actor))
+					bSucceeded = false;
+			});
+		return bSucceeded;
+	}
+
+	for (ULevel* Level : World->GetLevels())
+		for (AActor* Actor : Level->GetActors())
+			if (!EvaluateActor(Actor))
+				return false;
 	return true;
 }
 

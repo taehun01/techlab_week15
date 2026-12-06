@@ -135,6 +135,7 @@ private:
 		const FMeshCutSolid* CurrentSolid = nullptr;
 		bool bUseSurface = false;
 		bool bUnchanged = false;
+		bool bFullyInside = false;
 		bool bUsedRemnantRecut = false;
 		bool bHadInitialSolidCache = false;
 		double DecomposeMs = 0.0;
