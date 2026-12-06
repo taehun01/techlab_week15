@@ -34,14 +34,17 @@ float4 mainPS(float4 Position : SV_POSITION) : SV_TARGET
 
     float Luma = dot(Color.rgb, PhotoStyleLumaWeights);
     if (Style == 1)
-        return float4(Luma.xxx, Color.a);
+        return float4(PhotoStyleApplyGrayscale(Color.rgb, Position.xy, false), Color.a);
 
-    float2 FilmPixel = (Position.xy - Frame.xy) * (768.0f / Frame.w);
+    float2 FilmPixel = (Position.xy - Frame.xy) * (768.0f / max(Frame.w, 1.0f));
     if (Style == 4)
     {
-        float2 Cell = (floor(FilmPixel / PhotoPixelCellSize) + 0.5f) * (PhotoPixelCellSize * Frame.w / 768.0f);
-        float3 Sample = ReadFilmColor(Origin + int2(Cell), Origin, Limit);
-        return float4(round(Sample * PhotoPixelColorSteps) / PhotoPixelColorSteps, Color.a);
+        float CellSize = PhotoStylePixelCellSizeForHeight(Frame.w);
+        float2 LocalPos = Position.xy - Frame.xy;
+        int2 CellIdx = int2(floor(LocalPos / CellSize));
+        float2 CellCenter = (float2(CellIdx) + 0.5f) * CellSize;
+        float3 Sample = ReadFilmColor(Origin + int2(CellCenter), Origin, Limit);
+        return float4(PhotoStyleApplyPixelArt(Sample, CellIdx, false), Color.a);
     }
 
     int Step = max(1, int(round(Frame.w / 384.0f)));
@@ -54,16 +57,16 @@ float4 mainPS(float4 Position : SV_POSITION) : SV_TARGET
     if (Style == 2)
     {
         float3 Wash = lerp(Color.rgb, (Left + Right + Top + Bottom) * 0.25f, 0.7f);
-        float Gray = dot(Wash, PhotoStyleLumaWeights);
-        Wash = lerp(Gray.xxx, Wash, PhotoPainterlySaturation);
+        float WashLuma = dot(Wash, PhotoStyleLumaWeights);
+        Wash = PhotoStyleApplyPainterlyTone(Wash, WashLuma, FilmPixel * 0.85f, false);
         Wash = round(Wash * 10.0f) / 10.0f;
-        float Paper = sin(FilmPixel.x * 1.13f) * sin(FilmPixel.y * 1.81f) * 0.015f;
-        return float4(saturate(lerp(Wash + Paper, float3(0.24f, 0.16f, 0.36f), smoothstep(0.08f, 0.45f, Edge) * 0.45f)), Color.a);
+        return float4(saturate(lerp(Wash, float3(0.24f, 0.16f, 0.36f), smoothstep(0.08f, 0.45f, Edge) * 0.42f)), Color.a);
     }
 
-    float Hatch = 1.0f - smoothstep(0.07f, 0.18f, abs(frac((FilmPixel.x + FilmPixel.y) / 7.0f) - 0.5f));
-    float Cross = 1.0f - smoothstep(0.06f, 0.18f, abs(frac((FilmPixel.x - FilmPixel.y) / 4.75f) - 0.5f));
+    float Hatch = 1.0f - smoothstep(0.07f, 0.18f, abs(frac((FilmPixel.x + FilmPixel.y) / 7.0f + sin((FilmPixel.x - FilmPixel.y) * 0.06f) * 0.06f) - 0.5f));
+    float Cross = 1.0f - smoothstep(0.06f, 0.18f, abs(frac((FilmPixel.x - FilmPixel.y) / 4.75f + sin((FilmPixel.x + FilmPixel.y) * 0.06f) * 0.06f) - 0.5f));
+    float Deep = 0.50f * (1.0f - smoothstep(0.10f, 0.22f, Luma));
     float Ink = max(smoothstep(0.04f, 0.22f, Edge),
-        max(Hatch * (1.0f - smoothstep(0.66f, 0.74f, Luma)), Cross * (1.0f - smoothstep(0.34f, 0.42f, Luma))));
-    return float4(lerp(PhotoSketchPaper, pow(PhotoSketchGraphite, 1.0f / 2.2f), saturate(Ink)), Color.a);
+        max(Deep, max(Hatch * (1.0f - smoothstep(0.64f, 0.76f, Luma)), Cross * (1.0f - smoothstep(0.34f, 0.46f, Luma)))));
+    return float4(lerp(PhotoStyleSketchPaperColor(FilmPixel), pow(PhotoSketchGraphite, 1.0f / 2.2f), saturate(Ink)), Color.a);
 }

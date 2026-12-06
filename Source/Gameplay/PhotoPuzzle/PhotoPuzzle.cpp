@@ -1281,8 +1281,7 @@ UMaterial* ApplyFilterStyleToMaterial(UMaterial* Src, EMaterialRenderStyle Filte
 	UMaterial* Clone = UMaterial::CreateInstance(Src);
 	Clone->RenderStyle = FilterStyle;
 	Clone->bDrawOutline = (FilterStyle == EMaterialRenderStyle::Sketch ||
-		FilterStyle == EMaterialRenderStyle::Painterly ||
-		FilterStyle == EMaterialRenderStyle::PixelArt);
+		FilterStyle == EMaterialRenderStyle::Painterly);
 	Clone->SyncLegacyStates();
 	return Clone;
 }

@@ -114,7 +114,9 @@ namespace
 			Batch.MaterialStages = EShaderBindFlagBits::Vertex | EShaderBindFlagBits::Pixel;
 			Batch.SamplerStages = Batch.MaterialStages;
 			Batch.bForceWireframe = !bWorldNormal && View.bIsWireframe;
-			const bool bStyleOutline = bOverrideStyle ? PhotoStyle != EMaterialRenderStyle::Grayscale : Material->bDrawOutline;
+			const bool bStyleOutline = bOverrideStyle
+			    ? (PhotoStyle == EMaterialRenderStyle::Painterly || PhotoStyle == EMaterialRenderStyle::Sketch)
+			    : Material->bDrawOutline;
 			Batch.bDrawOutline = !bWorldNormal && !Batch.bForceWireframe && bSupportsStyle && bStyleOutline &&
 			    Material->MaterialDomain == EMaterialDomain::Surface && Material->IsOpaqueOrMasked();
 			Batch.bIgnoreHeightFog = !bWorldNormal && !Batch.bForceWireframe &&
