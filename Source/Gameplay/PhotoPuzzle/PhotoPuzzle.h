@@ -307,6 +307,11 @@ public:
 	void InputAxis(EGameInputAxis Axis, float Delta) override;
 	void ResetFrameInput() override;
 	void ClearInputState() override;
+	void SetCinematicMode(bool bEnable) override;
+	bool IsPauseMenuOpen() const { return PauseMenu != nullptr; }
+	bool IsPhotoHUDVisible() const;
+	float GetStageElapsed() const { return StageElapsed; }
+	int32 GetRewindSampleCount() const { return RewindSamples.Num(); }
 	bool IsRewinding() const { return RewindMode != EPhotoRewindMode::None; }
 	EPhotoRewindMode GetRewindMode() const { return RewindMode; }
 	float GetRewindVisualStrength() const;
