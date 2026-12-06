@@ -2031,7 +2031,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 1.2000000476837158,
@@ -2179,7 +2179,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 40.0
+                                        "Yaw": 39.999996185302734
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -4401,7 +4401,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 0.8999999761581421,
@@ -5475,7 +5475,7 @@
                                 "Transform": {
                                     "Location": {
                                         "X": 1140.0,
-                                        "Y": 370.0,
+                                        "Y": 470.0,
                                         "Z": 0.0
                                     },
                                     "Rotation": {
@@ -5889,7 +5889,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 1.25,
@@ -6333,7 +6333,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 40.0
+                                        "Yaw": 39.999996185302734
                                     },
                                     "Scale": {
                                         "X": 1.149999976158142,
@@ -6516,7 +6516,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 9.999998092651367
+                                        "Yaw": 9.99999713897705
                                     },
                                     "Scale": {
                                         "X": 1.2000000476837158,
@@ -6618,7 +6618,7 @@
                                 },
                                 "BoxExtent": {
                                     "X": 22.0,
-                                    "Y": 18.200000762939453,
+                                    "Y": 18.205860137939453,
                                     "Z": 4.0
                                 },
                                 "Mobility": "Static",
@@ -6630,9 +6630,9 @@
                                         "Z": 124.0
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
+                                        "Pitch": 1.707547653495567e-06,
                                         "Roll": 82.0,
-                                        "Yaw": -65.00001525878906
+                                        "Yaw": -65.0000228881836
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -6749,7 +6749,7 @@
                                     },
                                     "Scale": {
                                         "X": 0.41999998688697815,
-                                        "Y": 0.3440000116825104,
+                                        "Y": 0.3441171944141388,
                                         "Z": 0.019999999552965164
                                     }
                                 },
@@ -6796,7 +6796,7 @@
                                             "Z": 1.0
                                         },
                                         "Textures": [
-                                            "",
+                                            "PhotoPuzzle/VF/VF_01/Photo1_StairRoom.png",
                                             "FlatNormalTexture"
                                         ],
                                         "TwoSided": true,
@@ -6857,13 +6857,13 @@
                                         "Z": 1.149999976158142
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 3.597218528739177e-05,
+                                        "Roll": 180.0000457763672,
+                                        "Yaw": 180.0000457763672
                                     },
                                     "Scale": {
                                         "X": 0.36000001430511475,
-                                        "Y": 0.23999999463558197,
+                                        "Y": 0.24011719226837158,
                                         "Z": 1.0
                                     }
                                 },
@@ -6887,7 +6887,7 @@
                             "Parent": "",
                             "Properties": {
                                 "ActionLabel": "줍기",
-                                "DisplayName": "Photo",
+                                "DisplayName": "Atelier Staircase Photo",
                                 "HighlightColor": {
                                     "A": 1.0,
                                     "B": 0.550000011920929,
@@ -6929,11 +6929,11 @@
                             "Roll": 0.0,
                             "Yaw": 0.0
                         },
-                        "PhotoAssetPath": "",
+                        "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_01/Photo1_StairRoom.kphoto",
                         "PhotoTitle": "Atelier Staircase Photo",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bCaptureFromScene": true,
+                        "bCaptureFromScene": false,
                         "bCaptureGrayscale": false,
                         "bPhotoCaptureTarget": false,
                         "bRepeatContainingPhoto": false,
@@ -7817,7 +7817,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 0.7799999713897705,
@@ -8112,7 +8112,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 1.0,
@@ -8887,7 +8887,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 9.999998092651367
+                                        "Yaw": 9.99999713897705
                                     },
                                     "Scale": {
                                         "X": 1.2000000476837158,
@@ -9035,7 +9035,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -15.000003814697266
+                                        "Yaw": -15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 1.100000023841858,
@@ -9137,7 +9137,7 @@
                                 },
                                 "BoxExtent": {
                                     "X": 22.0,
-                                    "Y": 18.200000762939453,
+                                    "Y": 18.205860137939453,
                                     "Z": 4.0
                                 },
                                 "Mobility": "Static",
@@ -9268,7 +9268,7 @@
                                     },
                                     "Scale": {
                                         "X": 0.41999998688697815,
-                                        "Y": 0.3440000116825104,
+                                        "Y": 0.3441171944141388,
                                         "Z": 0.019999999552965164
                                     }
                                 },
@@ -9315,7 +9315,7 @@
                                             "Z": 1.0
                                         },
                                         "Textures": [
-                                            "",
+                                            "PhotoPuzzle/VF/VF_01/Photo2_ArchPassage.png",
                                             "FlatNormalTexture"
                                         ],
                                         "TwoSided": true,
@@ -9376,13 +9376,13 @@
                                         "Z": 1.149999976158142
                                     },
                                     "Rotation": {
-                                        "Pitch": 0.0,
-                                        "Roll": 0.0,
-                                        "Yaw": 0.0
+                                        "Pitch": 3.597218528739177e-05,
+                                        "Roll": 180.0000457763672,
+                                        "Yaw": 180.0000457763672
                                     },
                                     "Scale": {
                                         "X": 0.36000001430511475,
-                                        "Y": 0.23999999463558197,
+                                        "Y": 0.24011719226837158,
                                         "Z": 1.0
                                     }
                                 },
@@ -9406,7 +9406,7 @@
                             "Parent": "",
                             "Properties": {
                                 "ActionLabel": "줍기",
-                                "DisplayName": "Photo",
+                                "DisplayName": "Archway Passage Photo",
                                 "HighlightColor": {
                                     "A": 1.0,
                                     "B": 0.550000011920929,
@@ -9448,11 +9448,11 @@
                             "Roll": 0.0,
                             "Yaw": 0.0
                         },
-                        "PhotoAssetPath": "",
+                        "PhotoAssetPath": "Content/PhotoPuzzle/VF/VF_01/Photo2_ArchPassage.kphoto",
                         "PhotoTitle": "Archway Passage Photo",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bCaptureFromScene": true,
+                        "bCaptureFromScene": false,
                         "bCaptureGrayscale": false,
                         "bPhotoCaptureTarget": false,
                         "bRepeatContainingPhoto": false,
@@ -12241,7 +12241,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": -40.0
+                                        "Yaw": -39.999996185302734
                                     },
                                     "Scale": {
                                         "X": 1.2000000476837158,
@@ -12945,7 +12945,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 2.200000047683716,
@@ -13037,7 +13037,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 0.550000011920929,
@@ -15785,7 +15785,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 0.8500000238418579,
@@ -16881,7 +16881,7 @@
                                     "Rotation": {
                                         "Pitch": 0.0,
                                         "Roll": 0.0,
-                                        "Yaw": 15.000003814697266
+                                        "Yaw": 15.000005722045898
                                     },
                                     "Scale": {
                                         "X": 0.8500000238418579,
@@ -17692,9 +17692,9 @@
                                         "Z": 1200.0
                                     },
                                     "Rotation": {
-                                        "Pitch": -42.0,
-                                        "Roll": 2.297731498401845e-06,
-                                        "Yaw": 31.999996185302734
+                                        "Pitch": 63.000003814697266,
+                                        "Roll": -9.402990144735668e-06,
+                                        "Yaw": 32.00002670288086
                                     },
                                     "Scale": {
                                         "X": 1.0,
