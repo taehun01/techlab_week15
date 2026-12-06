@@ -62,6 +62,7 @@ $compile += ' ' + ($libs -join ' ')
 $compile += ' /OUT:PhotoCaptureCameraTests.exe'
 
 $binDir = Join-Path $repoRoot 'Build/Bin/Debug-windows-x86_64'
+$runtimePathDirs = @($binDir) + $libDirs
 $headerTool = Join-Path $binDir 'KurisuHeaderTool.exe'
 if (Test-Path -LiteralPath $headerTool) {
     & $headerTool Gameplay (Join-Path $repoRoot 'Build/Generated/Gameplay') (Join-Path $repoRoot 'Source/Gameplay')
@@ -71,7 +72,7 @@ if (Test-Path -LiteralPath $headerTool) {
     '@echo off',
     ('call "' + $vcvars + '" >nul'),
     'if errorlevel 1 exit /b %errorlevel%',
-    ('set "PATH=' + $binDir + ';%PATH%"'),
+    ('set "PATH=' + ($runtimePathDirs -join ';') + ';%PATH%"'),
     ('cd /d "' + $outputDir + '"'),
     $compile,
     'if errorlevel 1 exit /b %errorlevel%',
