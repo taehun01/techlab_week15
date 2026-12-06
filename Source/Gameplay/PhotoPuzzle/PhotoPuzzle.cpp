@@ -2157,10 +2157,66 @@ void APhotoPuzzlePlayerController::ApplyRewindBridgePose(float Time)
 	}
 }
 
+namespace
+{
+PhotoGameplayState::FPhotoSlotSummary MakeSlotSummary(const FHeldPhotoSlot& Slot)
+{
+	return {
+		Slot.Pieces.Num(),
+		Slot.CapturedActors.Num(),
+		(Slot.BackdropTexture || Slot.Texture) && !Slot.BackdropMesh.Vertices.IsEmpty()
+	};
+}
+}
+
+PhotoGameplayState::FPhotoStateSnapshot APhotoPuzzlePlayerController::BuildGameplayStateSnapshot() const
+{
+	PhotoGameplayState::FPhotoStateSnapshot State;
+	State.InventoryCount = PhotoInventory.Num();
+	State.ActivePhotoIndex = ActivePhotoIndex;
+	State.HoldState = HoldState;
+	State.HeldState = HeldState;
+	State.bHasHeldItem = HeldActor.IsValid();
+	State.bHasPhoto = bHasPhoto;
+	State.bPhotoUsed = bPhotoUsed;
+	State.bPhotoPreviewDirty = bPhotoPreviewDirty;
+	State.bPlaceHolding = bPlaceHolding;
+	State.PlaceHoldTime = PlaceHoldTime;
+	State.PhotoRollAngle = PhotoRollAngle;
+	State.AimBlendAlpha = AimBlendAlpha;
+	State.CaptureStatus = CaptureStatus;
+	State.PlacementStatus = PlacementStatus;
+	State.ActiveSlot = {
+		PhotoPieces.Num(),
+		PhotoCapturedActors.Num(),
+		(BackdropTexture || CapturedTexture) && !PhotoBackdropMesh.Vertices.IsEmpty()
+	};
+	return State;
+}
+
+void APhotoPuzzlePlayerController::ApplyGameplayStateSnapshot(const PhotoGameplayState::FPhotoStateSnapshot& State)
+{
+	ActivePhotoIndex = State.ActivePhotoIndex;
+	HoldState = State.HoldState;
+	HeldState = State.HeldState;
+	bHasPhoto = State.bHasPhoto;
+	bPhotoUsed = State.bPhotoUsed;
+	bPhotoPreviewDirty = State.bPhotoPreviewDirty;
+	bPlaceHolding = State.bPlaceHolding;
+	PlaceHoldTime = State.PlaceHoldTime;
+	PhotoRollAngle = State.PhotoRollAngle;
+	AimBlendAlpha = State.AimBlendAlpha;
+	CaptureStatus = State.CaptureStatus;
+	PlacementStatus = State.PlacementStatus;
+}
+
 void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 {
+	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
 	if (ActivePhotoIndex < 0 || ActivePhotoIndex >= PhotoInventory.Num())
 	{
+		PhotoGameplayState::ApplySyncActiveSlot(State, nullptr);
+		ApplyGameplayStateSnapshot(State);
 		PhotoPieces.Reset();
 		PhotoCapturedActors.Reset();
 		CapturedTexture.reset();
@@ -2168,14 +2224,14 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 		CurrentPhotoAssetPath.clear();
 		PhotoBackdropMesh = FStaticMeshData{};
 		PhotoFrozenLight = FFrozenPhotoLightData{};
-		bHasPhoto = false;
-		bPhotoUsed = true;
-		bPhotoPreviewDirty = true;
 		UpdateHeldPhotoVisual(nullptr, 300.0f / 188.0f);
 		return;
 	}
 
 	const FHeldPhotoSlot& Slot = PhotoInventory[ActivePhotoIndex];
+	const PhotoGameplayState::FPhotoSlotSummary Summary = MakeSlotSummary(Slot);
+	PhotoGameplayState::ApplySyncActiveSlot(State, &Summary);
+	ApplyGameplayStateSnapshot(State);
 	PhotoPieces = Slot.Pieces;
 	PhotoCapturedActors = Slot.CapturedActors;
 	VolumeInPhoto = Slot.Volume;
@@ -2185,9 +2241,6 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 	CapturedTexture = Slot.Texture;
 	BackdropTexture = Slot.BackdropTexture ? Slot.BackdropTexture : Slot.Texture;
 	CurrentPhotoAssetPath = Slot.PhotoAssetPath;
-	bHasPhoto = true;
-	bPhotoUsed = false;
-	bPhotoPreviewDirty = true;
 	RebuildPreviews();
 
 	if (CapturedTexture)
@@ -2202,16 +2255,15 @@ void APhotoPuzzlePlayerController::SyncActivePhotoFromInventory()
 	}
 }
 
-void APhotoPuzzlePlayerController::AddPhotoToInventory(FHeldPhotoSlot Slot, bool bSelectAndHold)
+void APhotoPuzzlePlayerController::AddPhotoToInventory(FHeldPhotoSlot Slot, bool bHoldAfterAdd)
 {
 	PhotoInventory.Add(std::move(Slot));
-	if (bSelectAndHold || ActivePhotoIndex < 0)
-	{
-		ActivePhotoIndex = PhotoInventory.Num() - 1;
-		SyncActivePhotoFromInventory();
-		if (bSelectAndHold)
-			SetPhotoHeld(true);
-	}
+	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+	const PhotoGameplayState::FPhotoSlotSummary Summary = MakeSlotSummary(PhotoInventory.Last());
+	PhotoGameplayState::ApplyAddPhoto(State, Summary, bHoldAfterAdd);
+	ApplyGameplayStateSnapshot(State);
+	SyncActivePhotoFromInventory();
+	SetPhotoHeld(bHoldAfterAdd);
 }
 
 void APhotoPuzzlePlayerController::CycleHeldPhoto()
@@ -2552,30 +2604,11 @@ void APhotoPuzzlePlayerController::ApplyLoadedPhotoAsset(const FPhotoAssetData& 
 
 void APhotoPuzzlePlayerController::SetPhotoHeld(bool bInHeld)
 {
-	if (bInHeld && (!bHasPhoto || bPhotoUsed || HeldState == EHeldObjectState::Item))
-		return;
-
-	PlacementStatus.clear();
-	bPlaceHolding = false;
-	PlaceHoldTime = 0.0f;
-	PhotoRollAngle = 0.0f;
-	AimBlendAlpha = 0.0f;
-	if (bInHeld)
-	{
-		HoldState = EPhotoHoldState::Ready;
-		HeldState = EHeldObjectState::Photo;
-		if (bPhotoPreviewDirty)
-		{
-			RebuildPreviews();
-			bPhotoPreviewDirty = false;
-		}
-	}
-	else
-	{
-		HoldState = EPhotoHoldState::None;
-		if (HeldState == EHeldObjectState::Photo)
-			HeldState = HeldActor.IsValid() ? EHeldObjectState::Item : EHeldObjectState::None;
-	}
+	PhotoGameplayState::FPhotoStateSnapshot State = BuildGameplayStateSnapshot();
+	const bool bShouldRebuild = PhotoGameplayState::ApplySetPhotoHeld(State, bInHeld);
+	ApplyGameplayStateSnapshot(State);
+	if (bShouldRebuild)
+		RebuildPreviews();
 }
 
 void APhotoPuzzlePlayerController::StandUpFromChair()
@@ -3067,8 +3100,11 @@ void APhotoPuzzlePlayerController::FinishPhotoCapture()
 	NewSlot.Aspect = CapturedAspect;
 	NewSlot.ThumbnailSize = FVector2(ThumbW, ThumbH);
 	AddPhotoToInventory(std::move(NewSlot), false);
-	CaptureStatus = (PhotoPieces.IsEmpty() && PhotoCapturedActors.IsEmpty())
-		? "Photo captured (no geometry)" : "Photo captured";
+	CaptureStatus = PhotoGameplayState::ComputeInstantCaptureStatus({
+		PhotoPieces.Num(),
+		PhotoCapturedActors.Num(),
+		(BackdropTexture || CapturedTexture) && !PhotoBackdropMesh.Vertices.IsEmpty()
+	});
 
 	// 셔터 연출: 촬영 영역에 셔터 커튼을 내렸다가 올린다.
 	// 사진은 이미 복사됐으므로 셔터가 찍히지 않는다
@@ -4648,11 +4684,7 @@ void APhotoPuzzlePlayerController::InputKey(int32 Key, bool bDown, const FVector
 		{
 			DropHeldItem(*Character);
 		}
-		else if (SeatedChair.IsValid())
-	{
-		PhotoPrompt->SetText("[E] Stand up");
-	}
-	else if (FocusedInteractable.IsValid())
+		else if (FocusedInteractable.IsValid())
 		{
 			MarkKeyHintLearned(KeyHint_Interact);
 			if (AActor* Target = FocusedInteractable->GetOwner())
