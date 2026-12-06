@@ -428,6 +428,7 @@ struct FPreparedPhotoChange
 	TUniquePtr<UStaticMesh> Mesh;
 	UStaticMeshComponent* Replacement = nullptr;
 	FTransform RelativeTransform;
+	FFrustumPlanes PortalWindowCut{};
 	std::shared_ptr<const FMeshCutSolid> Solid;
 	std::shared_ptr<const FBodyInstance> PhysicsSettings;
 	bool bUseMovablePhysics = false;
@@ -536,7 +537,7 @@ public:
 		return SetFailure(Target.GetAssetLabel(), "Failed to prepare render buffers");
 	}
 
-	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result)
+	bool PreparePortalCut(APortalActor& Portal, FStaticMeshData Result, const FFrustumPlanes& Volume)
 	{
 		TUniquePtr<UStaticMesh> Mesh;
 		if (!Result.Indices.IsEmpty())
@@ -552,6 +553,7 @@ public:
 		FPreparedPhotoChange& Cut = Changes.Emplace_GetRef();
 		Cut.Portal = &Portal;
 		Cut.Mesh = std::move(Mesh);
+		Cut.PortalWindowCut = PhotoAsset::ToLocalVolume(Volume, Portal.GetWindowWorldMatrix());
 		return true;
 	}
 
@@ -740,7 +742,7 @@ public:
 		{
 			if (Change.Portal)
 			{
-				Change.Portal->CommitPhotoCut(Change.Replacement, std::move(Change.Mesh));
+				Change.Portal->CommitPhotoCut(Change.Replacement, std::move(Change.Mesh), Change.PortalWindowCut);
 				Change.Replacement = nullptr;
 				CutPortals.Add(Change.Portal);
 				continue;
@@ -3607,7 +3609,7 @@ void APhotoPuzzlePlayerController::PlacePhoto()
 			if (Status == EMeshSubtractResult::Unchanged)
 				continue;
 			if ((Status != EMeshSubtractResult::Subtracted && Status != EMeshSubtractResult::Removed) ||
-				!Changes.PreparePortalCut(*Portal, std::move(Remaining)))
+				!Changes.PreparePortalCut(*Portal, std::move(Remaining), PlacementVolume))
 			{
 				FailedAsset = Changes.FailedAsset.empty() ? Portal->GetName() : Changes.FailedAsset;
 				FailureReason = Changes.FailureReason.empty() ? FString("Portal surface cut failed") : Changes.FailureReason;
