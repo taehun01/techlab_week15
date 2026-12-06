@@ -123,6 +123,28 @@ bool StringToCapturedActorKind(const FString& Str, ECapturedActorKind& OutKind)
 	return false;
 }
 
+const char* RenderStyleToString(EMaterialRenderStyle Style)
+{
+	switch (Style)
+	{
+	case EMaterialRenderStyle::Grayscale: return "Grayscale";
+	case EMaterialRenderStyle::Painterly: return "Painterly";
+	case EMaterialRenderStyle::Sketch:    return "Sketch";
+	case EMaterialRenderStyle::PixelArt:  return "PixelArt";
+	default:                              return "Default";
+	}
+}
+
+bool StringToRenderStyle(const FString& Str, EMaterialRenderStyle& OutStyle)
+{
+	if (Str == "Default")   { OutStyle = EMaterialRenderStyle::Default; return true; }
+	if (Str == "Grayscale") { OutStyle = EMaterialRenderStyle::Grayscale; return true; }
+	if (Str == "Painterly") { OutStyle = EMaterialRenderStyle::Painterly; return true; }
+	if (Str == "Sketch")    { OutStyle = EMaterialRenderStyle::Sketch; return true; }
+	if (Str == "PixelArt")  { OutStyle = EMaterialRenderStyle::PixelArt; return true; }
+	return false;
+}
+
 bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCapturedActor& Actor, bool bSaving, FString* OutError)
 {
 	FString KindStr = bSaving ? FString(CapturedActorKindToString(Actor.Kind)) : FString();
@@ -141,6 +163,17 @@ bool SerializeCapturedActor(FStructuredArchive::FRecord ActorRec, FPhotoCaptured
 	}
 
 	ActorRec << SA_VALUE("bPhotoCaptureTarget", Actor.bPhotoCaptureTarget);
+
+	FString StyleStr = bSaving ? FString(RenderStyleToString(Actor.RenderStyle)) : FString();
+	if (auto StyleSlot = ActorRec.TryEnterField("RenderStyle", bSaving && Actor.RenderStyle != EMaterialRenderStyle::Default))
+	{
+		StyleSlot.GetValue() << StyleStr;
+		if (!bSaving && !StringToRenderStyle(StyleStr, Actor.RenderStyle))
+		{
+			SetError(OutError, "Invalid CapturedActor RenderStyle in .kphoto: " + StyleStr);
+			return false;
+		}
+	}
 
 	if (Actor.Kind == ECapturedActorKind::StaticMesh)
 	{
@@ -279,6 +312,47 @@ bool SerializeMatrix(FStructuredArchive::FSlot Slot, FMatrix& Matrix)
 		for (int32 c = 0; c < 4; ++c)
 			Arr.EnterElement() << Matrix.M[r][c];
 	return !Ar.IsLoading() || (!Ar.IsError() && IsFiniteMatrix(Matrix));
+}
+
+// 고정 카메라의 깊이와 사진 로컬 투영 행렬을 선택적 v2 필드로 직렬화한다.
+bool SerializeFrozenShadow(FStructuredArchive::FSlot Slot, FMatrix& PhotoToShadowClip, TArray<uint16>& Depth)
+{
+	constexpr int32 TexelCount = FFrozenPhotoLightData::ShadowMapSize * FFrozenPhotoLightData::ShadowMapSize;
+	FArchive& Ar = Slot.GetUnderlyingArchive();
+	FStructuredArchive::FRecord Record = Slot.EnterRecord();
+	if (!SerializeMatrix(Record.EnterField("PhotoToShadowClip"), PhotoToShadowClip))
+		return false;
+
+	FString Hex;
+	if (Ar.IsSaving())
+	{
+		constexpr char Digits[] = "0123456789abcdef";
+		Hex.reserve(TexelCount * 4);
+		for (uint16 Value : Depth)
+			for (int32 Shift = 12; Shift >= 0; Shift -= 4)
+				Hex.push_back(Digits[(Value >> Shift) & 0xf]);
+	}
+	Record << SA_VALUE("Depth16Hex", Hex);
+	if (Ar.IsLoading())
+	{
+		if (Hex.size() != TexelCount * 4)
+			return false;
+		Depth.SetNum(TexelCount);
+		for (int32 Index = 0; Index < TexelCount; ++Index)
+		{
+			uint16 Value = 0;
+			for (int32 DigitIndex = 0; DigitIndex < 4; ++DigitIndex)
+			{
+				const char Digit = Hex[Index * 4 + DigitIndex];
+				const int32 Nibble = Digit >= '0' && Digit <= '9' ? Digit - '0' : Digit - 'a' + 10;
+				if (Nibble < 0 || Nibble > 15 || (Digit > '9' && Digit < 'a'))
+					return false;
+				Value = static_cast<uint16>((Value << 4) | Nibble);
+			}
+			Depth[Index] = Value;
+		}
+	}
+	return !Ar.IsError();
 }
 
 bool SerializeFrustumPlanes(FStructuredArchive::FSlot Slot, FFrustumPlanes& Volume)
@@ -814,6 +888,17 @@ bool SaveToBytes(const FPhotoAssetData& Asset, TArray<uint8>& OutBytes, FString*
 			LightRec << SA_VALUE("DirectionalColor", Color);
 			LightRec << SA_VALUE("DirectionalIntensity", Intensity);
 			LightRec << SA_VALUE("AmbientColorIntensity", Ambient);
+			constexpr int32 TexelCount = FFrozenPhotoLightData::ShadowMapSize * FFrozenPhotoLightData::ShadowMapSize;
+			if (auto ShadowSlot = LightRec.TryEnterField("Shadow", Asset.FrozenLight.BakedShadowDepth.Num() == TexelCount))
+			{
+				FMatrix PhotoToShadowClip = Asset.FrozenLight.PhotoToShadowClip;
+				TArray<uint16> Depth = Asset.FrozenLight.BakedShadowDepth;
+				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), PhotoToShadowClip, Depth))
+				{
+					SetError(OutError, "Photo asset has invalid frozen shadow");
+					return false;
+				}
+			}
 		}
 
 		if (auto RollSlot = Root.TryEnterField("RequiredPlacementRoll", Asset.RequiredPlacementRoll.has_value()))
@@ -1020,6 +1105,14 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 				IntField.GetValue() << LightData.DirectionalIntensity;
 			if (auto AmbField = LightRec.TryEnterField("AmbientColorIntensity", false))
 				AmbField.GetValue() << LightData.AmbientColorIntensity;
+			if (auto ShadowSlot = LightRec.TryEnterField("Shadow", false))
+			{
+				if (!SerializeFrozenShadow(ShadowSlot.GetValue(), LightData.PhotoToShadowClip, LightData.BakedShadowDepth))
+				{
+					SetError(OutError, "Photo asset has invalid frozen shadow");
+					return false;
+				}
+			}
 			const bool bValidDir = std::isfinite(LightData.LocalDirectionalDirection.X) &&
 				std::isfinite(LightData.LocalDirectionalDirection.Y) &&
 				std::isfinite(LightData.LocalDirectionalDirection.Z) &&
@@ -1036,7 +1129,7 @@ bool LoadFromBytes(const TArray<uint8>& Bytes, FPhotoAssetData& OutAsset, const 
 			{
 				LightData.LocalDirectionalDirection = LightData.LocalDirectionalDirection.GetSafeNormal();
 				LightData.bEnabled = true;
-				Loaded.FrozenLight = LightData;
+				Loaded.FrozenLight = std::move(LightData);
 			}
 		}
 

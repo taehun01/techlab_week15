@@ -38,6 +38,13 @@ namespace
 		float Padding[3];
 	};
 	static_assert(sizeof(FRewindVhsConstants) == 32);
+	struct alignas(16) FPhotoFilterConstants
+	{
+		FVector4 Frame;
+		uint32 Style;
+		uint32 Padding[3]{};
+	};
+	static_assert(sizeof(FPhotoFilterConstants) == 32);
 
 	struct FPortalWindowConstants
 	{
@@ -236,6 +243,25 @@ void FRenderer::DrawMeshes(std::span<const FMeshDrawBatch> Batches, FRenderStats
 	}
 }
 
+// 사진 필터의 드로우 상수 버퍼가 준비됐는지 확인한다.
+bool FRenderer::HasPhotoFilterConstants() const
+{
+	return PhotoFilterConstants && PhotoFilterConstants->GetBuffer();
+}
+
+// 현재 입력 화면의 사진 프레임에 선택한 스타일을 한 번 적용한다.
+void FRenderer::DrawPhotoFilter(const FPipelineState& Pipeline, const FSceneView& View)
+{
+	const FRect& Rect = View.PhotoFilterRect;
+	const FPhotoFilterConstants Data{{Rect.X, Rect.Y, Rect.Width, Rect.Height}, static_cast<uint32>(View.PhotoFilterStyle)};
+	RenderCommand::UpdateBufferData(PhotoFilterConstants.get(), &Data, sizeof(Data));
+	RenderCommand::BindPipelineState(Pipeline);
+	RenderCommand::BindConstantBuffer(0, PhotoFilterConstants.get(), EShaderBindFlagBits::Pixel);
+	RenderCommand::BindVertexBuffer(nullptr);
+	RenderCommand::Draw(3);
+	RenderCommand::BindConstantBuffer(0, nullptr, EShaderBindFlagBits::Pixel);
+}
+
 bool FRenderer::HasRewindVhsConstants() const
 {
 	return RewindVhsConstants && RewindVhsConstants->GetBuffer();
@@ -331,6 +357,7 @@ void FRenderer::InitScenePasses()
 	
 	ToneMapConstants = RenderCommand::CreateConstantBuffer(sizeof(FToneMapData));
 	RewindVhsConstants = RenderCommand::CreateConstantBuffer(sizeof(FRewindVhsConstants));
+	PhotoFilterConstants = RenderCommand::CreateConstantBuffer(sizeof(FPhotoFilterConstants));
 	DecalConstants = RenderCommand::CreateConstantBuffer(sizeof(FDecalData));
 	SceneText = MakeUnique<FTextRenderer>();
 	SceneText->Init();

@@ -126,6 +126,8 @@ void UMaterial::CopyPropertiesFrom(const UMaterial& Source)
 	FrozenDirectionalColor = Source.FrozenDirectionalColor;
 	FrozenDirectionalIntensity = Source.FrozenDirectionalIntensity;
 	FrozenAmbientColorIntensity = Source.FrozenAmbientColorIntensity;
+	FrozenPhotoShadowMap = Source.FrozenPhotoShadowMap;
+	FrozenPhotoWorldToShadowClip = Source.FrozenPhotoWorldToShadowClip;
 	OpacityMaskClipValue = Source.OpacityMaskClipValue;
 
 	BaseColor = Source.BaseColor;

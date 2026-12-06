@@ -42,11 +42,12 @@ struct FForwardMaterialConstants
 	FVector4 SurfaceParams;
 	FVector4 UVTransform;
 	FVector4 SpecularColorShininess;
-	FVector4 FrozenLightDirEnabled;       // xyz: 월드 공간 광원 전방 방향, w: > 0.5이면 고정 광원 활성
+	FVector4 FrozenLightDirEnabled;       // xyz: 월드 공간 광원 전방 방향, w: 1 고정 광원, 2 섀도 맵 포함
 	FVector4 FrozenLightColorIntensity;   // xyz: 선형 RGB, w: 강도
 	FVector4 FrozenAmbientColorIntensity; // xyz: 선형 RGB, w: 강도
+	FMatrix FrozenPhotoWorldToShadowClip;
 };
 
 static_assert(sizeof(FForwardObjectConstants) == 288);
-static_assert(sizeof(FForwardMaterialConstants) == 128);
+static_assert(sizeof(FForwardMaterialConstants) == 192);
 static_assert(offsetof(FForwardMaterialConstants, SpecularColorShininess) == 64);

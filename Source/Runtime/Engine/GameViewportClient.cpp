@@ -364,12 +364,22 @@ bool FGameViewportClient::Draw(FRenderer* Renderer, FUIRenderer* UIRenderer)
 
 	// 카메라를 뷰·투영 행렬로 바꾼다.
 	const FRect ViewRect{0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height)};
-	const FSceneView SceneView = CalcSceneView(ViewRect);
+	FSceneView SceneView = CalcSceneView(ViewRect);
+	APlayerController* PC = World->GetPlayerController();
+	if (PC)
+	{
+		float FilmAspect = FPhotoCameraState::FilmAspect;
+		SceneView.PhotoFilterStyle = PC->GetPhotoViewFilter(FilmAspect);
+		if (SceneView.PhotoFilterStyle != EMaterialRenderStyle::Default)
+		{
+			const FPhotoFrame Frame = FPhotoFrame::Centered(Width, Height, FPhotoCameraState::FrameHeightOnScreen, FilmAspect);
+			SceneView.PhotoFilterRect = Frame.ToRect();
+		}
+	}
 
 	// 보이는 물체와 라이트를 모은 뒤 패스를 순서대로 실행해 ViewTargets에 그린다.
 	FSceneRenderer SceneRenderer(World, SceneView, RenderData);
 	FSceneRenderOptions Options = EngineShowFlags;
- APlayerController* PC = World->GetPlayerController();
  APlayerCameraManager* PCM = PC ? PC->GetCameraManager() : nullptr;
  auto* Photo = PCM ? Cast<UCameraModifier_Photo>(PCM->FindCameraModifierByClass(UCameraModifier_Photo::StaticClass())) : nullptr;
  if (Photo && Photo->GetAlpha() > 0.0f) {

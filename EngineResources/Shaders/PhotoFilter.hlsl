@@ -1,0 +1,69 @@
+#include "PhotoStyle.hlsli"
+
+Texture2D<float4> SceneColor : register(t0);
+
+cbuffer PhotoFilterConstants : register(b0)
+{
+    float4 Frame;
+    uint Style;
+    uint3 Padding;
+};
+
+// 정점 버퍼 없이 화면 전체를 덮는 삼각형을 만든다.
+float4 mainVS(uint VertexID : SV_VertexID) : SV_POSITION
+{
+    float2 UV = float2((VertexID << 1) & 2, VertexID & 2);
+    return float4(UV * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f), 0.0f, 1.0f);
+}
+
+// 이웃 픽셀을 읽을 때 뷰파인더 바깥의 색이 섞이지 않도록 한다.
+float3 ReadFilmColor(int2 Pixel, int2 Origin, int2 Limit)
+{
+    return SceneColor.Load(int3(clamp(Pixel, Origin, Limit), 0)).rgb;
+}
+
+// 뷰파인더, 썸네일, 배경판에 사용할 필름 스타일을 같은 화면 좌표계에서 계산한다.
+float4 mainPS(float4 Position : SV_POSITION) : SV_TARGET
+{
+    int2 Pixel = int2(Position.xy);
+    int2 Origin = int2(Frame.xy);
+    int2 Limit = Origin + int2(Frame.zw) - 1;
+    float4 Color = SceneColor.Load(int3(Pixel, 0));
+    if (any(Pixel < Origin) || any(Pixel > Limit) || Style == 0)
+        return Color;
+
+    float Luma = dot(Color.rgb, PhotoStyleLumaWeights);
+    if (Style == 1)
+        return float4(Luma.xxx, Color.a);
+
+    float2 FilmPixel = (Position.xy - Frame.xy) * (768.0f / Frame.w);
+    if (Style == 4)
+    {
+        float2 Cell = (floor(FilmPixel / PhotoPixelCellSize) + 0.5f) * (PhotoPixelCellSize * Frame.w / 768.0f);
+        float3 Sample = ReadFilmColor(Origin + int2(Cell), Origin, Limit);
+        return float4(round(Sample * PhotoPixelColorSteps) / PhotoPixelColorSteps, Color.a);
+    }
+
+    int Step = max(1, int(round(Frame.w / 384.0f)));
+    float3 Left = ReadFilmColor(Pixel - int2(Step, 0), Origin, Limit);
+    float3 Right = ReadFilmColor(Pixel + int2(Step, 0), Origin, Limit);
+    float3 Top = ReadFilmColor(Pixel - int2(0, Step), Origin, Limit);
+    float3 Bottom = ReadFilmColor(Pixel + int2(0, Step), Origin, Limit);
+    float Edge = dot(abs(Right - Left) + abs(Bottom - Top), PhotoStyleLumaWeights);
+
+    if (Style == 2)
+    {
+        float3 Wash = lerp(Color.rgb, (Left + Right + Top + Bottom) * 0.25f, 0.7f);
+        float Gray = dot(Wash, PhotoStyleLumaWeights);
+        Wash = lerp(Gray.xxx, Wash, PhotoPainterlySaturation);
+        Wash = round(Wash * 10.0f) / 10.0f;
+        float Paper = sin(FilmPixel.x * 1.13f) * sin(FilmPixel.y * 1.81f) * 0.015f;
+        return float4(saturate(lerp(Wash + Paper, float3(0.24f, 0.16f, 0.36f), smoothstep(0.08f, 0.45f, Edge) * 0.45f)), Color.a);
+    }
+
+    float Hatch = 1.0f - smoothstep(0.07f, 0.18f, abs(frac((FilmPixel.x + FilmPixel.y) / 7.0f) - 0.5f));
+    float Cross = 1.0f - smoothstep(0.06f, 0.18f, abs(frac((FilmPixel.x - FilmPixel.y) / 4.75f) - 0.5f));
+    float Ink = max(smoothstep(0.04f, 0.22f, Edge),
+        max(Hatch * (1.0f - smoothstep(0.66f, 0.74f, Luma)), Cross * (1.0f - smoothstep(0.34f, 0.42f, Luma))));
+    return float4(lerp(PhotoSketchPaper, pow(PhotoSketchGraphite, 1.0f / 2.2f), saturate(Ink)), Color.a);
+}

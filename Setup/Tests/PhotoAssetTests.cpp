@@ -10,6 +10,7 @@
 #include "Render/StaticMeshClipping.h"
 
 #include <cmath>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -123,6 +124,13 @@ int main()
 		Original.PhotoToClip = PhotoAsset::BuildDefaultPhotoToClip(Original.Aspect, Original.NearClip);
 		Original.VolumeInPhoto = PhotoAsset::BuildDefaultPhotoVolume(Original.PhotoToClip, Original.NearClip, Original.CaptureMaxDepth);
 		Original.BackdropMesh = MakeSimpleQuad();
+		Original.FrozenLight.bEnabled = true;
+		Original.FrozenLight.PhotoToShadowClip = Ortho(600.0f, 1.0f, 2.0f, 1500.0f);
+		TArray<uint16>& Depth = Original.FrozenLight.BakedShadowDepth;
+		constexpr int32 Size = FFrozenPhotoLightData::ShadowMapSize;
+		Depth.SetNum(Size * Size);
+		for (int32 Index = 0; Index < Depth.Num(); ++Index)
+			Depth[Index] = static_cast<uint16>(Index);
 
 		FPhotoPuzzlePiece& Piece = Original.Pieces.Emplace_GetRef();
 		Piece.BoxInPhoto = FTransform(FRotator(5.0f, -15.0f, 10.0f), FVector(320.0f, -20.0f, 15.0f), FVector(1.5f, 1.0f, 0.5f));
@@ -159,6 +167,15 @@ int main()
 			Meta.BackdropTexturePath == "Content/Test/Sample_Backdrop.png",
 			"ReadMetadataFromFile must match saved metadata");
 		bPassed &= Check(Loaded.Version == FPhotoAssetData::CurrentVersion, "Loaded Version must match CurrentVersion");
+		const TArray<uint16>& LoadedDepth = Loaded.FrozenLight.BakedShadowDepth;
+		bPassed &= Check(Loaded.FrozenLight.bEnabled && LoadedDepth.Num() == Depth.Num() &&
+			std::memcmp(LoadedDepth.GetData(), Depth.GetData(), Depth.Num() * sizeof(uint16)) == 0,
+			"Frozen shadow depth must survive an asset round trip");
+		for (int32 Row = 0; Row < 4; ++Row)
+			for (int32 Column = 0; Column < 4; ++Column)
+				bPassed &= Check(NearEqual(Loaded.FrozenLight.PhotoToShadowClip.M[Row][Column],
+					Original.FrozenLight.PhotoToShadowClip.M[Row][Column]),
+					"Frozen shadow transform must survive an asset round trip");
 		bPassed &= Check(NearEqual(Loaded.Aspect, 0.75f) && NearEqual(Loaded.NearClip, 12.0f) &&
 			NearEqual(Loaded.CaptureMaxDepth, 1500.0f) && Loaded.bIncludeBackdrop,
 			"Loaded header fields must match original");
@@ -247,6 +264,8 @@ int main()
 		FString Err;
 		bPassed &= Check(PhotoAsset::LoadFromFile(AiPath.string(), AiAsset, &Err),
 			"Minimal AI .kphoto with SourceMeshPath=\"Cube\" should load cleanly");
+		bPassed &= Check(!AiAsset.FrozenLight.bEnabled && AiAsset.FrozenLight.BakedShadowDepth.IsEmpty(),
+			"Legacy photos without frozen shadow data must keep the existing lighting fallback");
 		FPhotoAssetMetadata AiMeta;
 		bPassed &= Check(PhotoAsset::ReadMetadataFromFile(AiPath.string(), AiMeta, &Err) &&
 			NearEqual(AiMeta.Aspect, 1.5f) && !AiMeta.bIncludeBackdrop &&

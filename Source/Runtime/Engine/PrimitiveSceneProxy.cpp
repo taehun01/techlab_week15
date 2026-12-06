@@ -17,6 +17,13 @@ FPrimitiveSceneProxy::~FPrimitiveSceneProxy()
 		Mesh->UnregisterProxy(this);
 }
 
+// 복제 메시가 슬롯 재질과 별도로 유지하는 사진 스타일을 읽는다.
+EMaterialRenderStyle FPrimitiveSceneProxy::GetPhotoRenderStyle() const
+{
+	const auto* StaticMesh = Cast<UStaticMeshComponent>(Component);
+	return StaticMesh ? StaticMesh->PhotoRenderStyle : EMaterialRenderStyle::Default;
+}
+
 void FPrimitiveSceneProxy::OnMeshRenderDataChanged()
 {
 	if (Scene)

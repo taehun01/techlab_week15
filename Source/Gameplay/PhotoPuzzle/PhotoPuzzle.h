@@ -311,6 +311,7 @@ public:
 	EPhotoRewindMode GetRewindMode() const { return RewindMode; }
 	float GetRewindVisualStrength() const;
 	void GetRewindVisualParams(float& OutStrength, float& OutTimeSeconds, float& OutBandPhase) override;
+	EMaterialRenderStyle GetPhotoViewFilter(float& OutFilmAspect) const override;
 	bool StartAutoRewind();
 	void SetRewindEnabled(bool bInEnabled);
 	EHeldObjectState GetHeldState() const { return HeldState; }
