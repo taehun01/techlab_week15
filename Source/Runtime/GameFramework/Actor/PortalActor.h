@@ -3,6 +3,7 @@
 #include "GameFramework/Actor.h"
 #include "Math/Frustum.h"
 #include "Math/Transform.h"
+#include "Render/RenderEnums.h"
 #include "PortalActor.generated.h"
 
 class FSceneRenderer;
@@ -90,6 +91,8 @@ private:
 	FTransform GetPawnPose(const FTransform& ViewPose) const;
 	FTransform GetExitView(const UCameraComponent& Exit) const;
 
+	EMaterialRenderStyle ResolveParticleRenderStyle() const;
+	void SyncParticleRenderStyle();
 	void UpdateDamagedParticles();
 	void UpdateActiveParticles();
 

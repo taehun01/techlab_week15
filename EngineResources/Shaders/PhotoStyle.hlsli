@@ -82,3 +82,43 @@ float3 PhotoStyleSketchPaperColor(float2 PixelPos)
         + sin(PixelPos.x * 0.35f + PixelPos.y * 0.12f) * 0.008f;
     return saturate(PhotoSketchPaper * (1.0f + Fiber));
 }
+
+// 파티클 스프라이트/트레일 픽셀 셰이더에서 포토 렌더 스타일(0~4)을 적용한다.
+float4 PhotoStyleApplyParticle(float4 Color, float2 PixelPos, uint Style, bool bAdditive, float ViewHeight)
+{
+    if (Style == 0)
+        return Color;
+
+    const float MaxC = max(Color.r, max(Color.g, Color.b));
+    const float Luma = dot(Color.rgb, PhotoStyleLumaWeights);
+    const float EdgeMask = bAdditive ? smoothstep(0.0f, 0.02f, MaxC) : 1.0f;
+
+    if (Style == 1)
+    {
+        Color.rgb = PhotoStyleApplyGrayscale(Color.rgb, PixelPos, true) * EdgeMask;
+    }
+    else if (Style == 2)
+    {
+        Color.rgb = PhotoStyleApplyPainterlyTone(Color.rgb, Luma, PixelPos * 0.85f, true);
+    }
+    else if (Style == 3)
+    {
+        if (bAdditive)
+        {
+            Color.rgb = PhotoStyleSketchPaperColor(PixelPos) * saturate(Luma * 1.15f) * EdgeMask;
+        }
+        else
+        {
+            const float Hatch = 1.0f - smoothstep(0.07f, 0.18f, abs(frac((PixelPos.x + PixelPos.y) / 7.0f) - 0.5f));
+            Color.rgb = lerp(PhotoStyleSketchPaperColor(PixelPos), PhotoSketchGraphite, Hatch * (1.0f - smoothstep(0.64f, 0.76f, Luma)));
+        }
+    }
+    else if (Style == 4)
+    {
+        const float PixelCellSize = PhotoStylePixelCellSizeForHeight(ViewHeight);
+        const int2 PixelCell = int2(floor(PixelPos / PixelCellSize));
+        Color.rgb = PhotoStyleApplyPixelArt(Color.rgb, PixelCell, true) * EdgeMask;
+    }
+
+    return Color;
+}

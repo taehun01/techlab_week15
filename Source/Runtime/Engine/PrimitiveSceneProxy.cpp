@@ -1,6 +1,7 @@
 #include "EnginePCH.h"
 #include "PrimitiveSceneProxy.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/ParticleSystemComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Render/Mesh.h"
 #include "Engine/Scene.h"
@@ -20,8 +21,11 @@ FPrimitiveSceneProxy::~FPrimitiveSceneProxy()
 // 복제 메시가 슬롯 재질과 별도로 유지하는 사진 스타일을 읽는다.
 EMaterialRenderStyle FPrimitiveSceneProxy::GetPhotoRenderStyle() const
 {
-	const auto* StaticMesh = Cast<UStaticMeshComponent>(Component);
-	return StaticMesh ? StaticMesh->PhotoRenderStyle : EMaterialRenderStyle::Default;
+	if (const auto* StaticMesh = Cast<UStaticMeshComponent>(Component))
+		return StaticMesh->PhotoRenderStyle;
+	if (const auto* Particle = Cast<UParticleSystemComponent>(Component))
+		return Particle->PhotoRenderStyle;
+	return EMaterialRenderStyle::Default;
 }
 
 void FPrimitiveSceneProxy::OnMeshRenderDataChanged()

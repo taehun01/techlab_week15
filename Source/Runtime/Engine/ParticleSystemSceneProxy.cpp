@@ -52,6 +52,7 @@ void FParticleSystemSceneProxy::GetDynamicMeshElements(FRenderQueue& Queue, cons
 		return;
 
 	FParticleSubmitContext Context;
+	Context.Proxy = this;
 	Context.View = &View;
 
 	// FViewContext::BuildBillboardMatrix와 같은 축
@@ -65,6 +66,7 @@ void FParticleSystemSceneProxy::GetDynamicMeshElements(FRenderQueue& Queue, cons
 	Context.BoundsDistanceSq = Delta.Dot(Delta);
 	Context.EmitterCount = EmitterRenderData.Num();
 	Context.DefaultMaterial = DefaultMaterial;
+	Context.PhotoRenderStyle = GetPhotoRenderStyle();
 	Context.SpriteQuadVertexBuffer = SpriteQuadVertexBuffer.get();
 	Context.SpriteQuadIndexBuffer = SpriteQuadIndexBuffer.get();
 

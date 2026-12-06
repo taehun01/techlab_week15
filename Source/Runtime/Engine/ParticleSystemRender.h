@@ -5,8 +5,10 @@
 #include "Math/Vector.h"
 #include "Math/Matrix.h"
 #include "Render/Buffer.h"
+#include "Render/RenderEnums.h"
 #include "Render/RenderPacket.h"
 
+class FPrimitiveSceneProxy;
 class UMaterial;
 class UStaticMesh;
 struct FBaseParticle;
@@ -15,6 +17,7 @@ enum class EParticleSortMode : uint8;
 // 프록시가 뷰마다 한 번 계산해서 모든 에미터에 넘기는 값
 struct FParticleSubmitContext
 {
+	const FPrimitiveSceneProxy* Proxy = nullptr;
 	const FViewContext* View = nullptr;
 	FVector CameraRight;
 	FVector CameraUp;
@@ -22,6 +25,7 @@ struct FParticleSubmitContext
 	int32 EmitterIndex = 0;
 	int32 EmitterCount = 0;
 	UMaterial* DefaultMaterial = nullptr;
+	EMaterialRenderStyle PhotoRenderStyle = EMaterialRenderStyle::Default;
 	FVertexBuffer* SpriteQuadVertexBuffer = nullptr;
 	FIndexBuffer* SpriteQuadIndexBuffer = nullptr;
 };
@@ -182,8 +186,15 @@ struct FParticleSpriteConstants
 	FVector4 CameraRight;
 	FVector4 CameraUp;
 	FVector4 SubImageSize;
+	FVector4 StyleParams;
 };
 static_assert(sizeof(FParticleSpriteConstants) % 16 == 0, "cbuffer 16바이트 정렬");
+
+struct FParticleTrailConstants
+{
+	FVector4 StyleParams;
+};
+static_assert(sizeof(FParticleTrailConstants) % 16 == 0, "cbuffer 16바이트 정렬");
 
 class FDynamicSpriteEmitterData final : public FDynamicEmitterDataBase
 {
@@ -246,6 +257,7 @@ private:
 	TUniquePtr<FIndexBuffer> IndexBuffer;
 	int32 VertexCapacity = 0;
 	int32 IndexCapacity = 0;
+	FParticleTrailConstants TrailConstants;
 	FTrailVertexFactory VertexFactory;
 
 	TArray<FParticleSortEntry> SortScratch;
@@ -275,6 +287,7 @@ private:
 	TUniquePtr<FIndexBuffer> IndexBuffer;
 	int32 VertexCapacity = 0;
 	int32 IndexCapacity = 0;
+	FParticleTrailConstants TrailConstants;
 	FTrailVertexFactory VertexFactory;
 
 	struct FRibbonSortEntry

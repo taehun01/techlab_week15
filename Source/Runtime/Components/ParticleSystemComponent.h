@@ -3,6 +3,7 @@
 #include "PrimitiveComponent.h"
 #include "Particles/ParticleSystem.h"
 #include "Particles/ParticleEventTypes.h"
+#include "Render/RenderEnums.h"
 #include "Core/Delegate/Delegate.h"
 #include <map>
 #include "ParticleSystemComponent.generated.h"
@@ -44,6 +45,7 @@ public:
 
 	UParticleSystem* GetTemplate() const { return Template; }
 	void SetTemplate(UParticleSystem* NewTemplate);
+	EMaterialRenderStyle PhotoRenderStyle = EMaterialRenderStyle::Default;
 	const TArray<FParticleEmitterInstance*>& GetEmitterInstances() const { return EmitterInstances; }
 	bool HasCompleted() const { return bWasCompleted; }
 	double GetSendRenderDataMs() const { return SendRenderDataMs; }

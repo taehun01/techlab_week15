@@ -1,5 +1,7 @@
 #pragma pack_matrix(row_major)
 
+#include "PhotoStyle.hlsli"
+
 cbuffer constants : register(b0)
 {
     matrix VP;
@@ -10,6 +12,7 @@ cbuffer SpriteConstants : register(b1)
     float4 CameraRight;
     float4 CameraUp;
     float4 SubImageSize; // (가로 칸, 세로 칸, 1/가로, 1/세로)
+    float4 StyleParams;  // x: RenderStyle, y: bAdditive, z: ViewHeight, w: unused
 };
 
 Texture2D SpriteTexture : register(t0);
@@ -71,5 +74,6 @@ float4 mainPS(PS_INPUT input) : SV_TARGET
     {
         texel = lerp(texel, SpriteTexture.Sample(SpriteSampler, input.uvB), input.blend);
     }
-    return texel * input.color;
+    float4 result = texel * input.color;
+    return PhotoStyleApplyParticle(result, input.position.xy, (uint)StyleParams.x, StyleParams.y > 0.5f, StyleParams.z);
 }

@@ -92,7 +92,7 @@ namespace
 			// 뷰포트가 전역 Unlit이거나 머티리얼 자체가 Unlit이면 Unlit 셰이더 사용
 			const ELightingModel EffectiveLighting =
 			    (LightingModel == ELightingModel::Unlit || Material->IsUnlit()) ? ELightingModel::Unlit : LightingModel;
-			const bool bSupportsStyle = bStaticMesh && VFType == EVertexFactoryType::Local;
+			const bool bSupportsStyle = (bStaticMesh && VFType == EVertexFactoryType::Local) || VFType == EVertexFactoryType::MeshParticle;
 			const bool bOverrideStyle = bSupportsStyle && !Material->bInverseToneMap && PhotoStyle != EMaterialRenderStyle::Default;
 			// 필름 슬라이스만 정점 타입별 변형이 있어 스키닝 메시(고양이)에도 적용한다
 			const bool bFilmSlice = !bOverrideStyle && !bWorldNormal && Material->RenderStyle == EMaterialRenderStyle::FilmSlice;
@@ -196,7 +196,7 @@ namespace
 				{
 					UTexture2D* Color = Material->Textures.IsEmpty() ? nullptr : Material->Textures[0];
 					Params.TextureFlags.X = Color && Color->GetResource() && Color->GetResource()->GetSRV() ? 1.0f : 0.0f;
-					if (bStaticMesh && VFType == EVertexFactoryType::Local && !Material->bInverseToneMap)
+					if (((bStaticMesh && VFType == EVertexFactoryType::Local) || VFType == EVertexFactoryType::MeshParticle) && !Material->bInverseToneMap)
 						Params.TextureFlags.Y = static_cast<float>(PhotoStyle == EMaterialRenderStyle::Default ? Material->RenderStyle : PhotoStyle);
 				}
 				else

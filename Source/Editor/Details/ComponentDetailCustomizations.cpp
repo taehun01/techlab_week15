@@ -807,6 +807,70 @@ namespace
 		}
 	};
 
+	// 파티클 시스템 컴포넌트: 포토 렌더 스타일 오버라이드
+	class FParticleSystemComponentCustomization final : public IDetailCustomization
+	{
+	public:
+		void CustomizeDetails(const TArray<UObject*>& Objects, ImFont*) override
+		{
+			if (Objects.IsEmpty())
+				return;
+			TArray<UParticleSystemComponent*> Components;
+			Components.Reserve(Objects.Num());
+			for (UObject* Object : Objects)
+			{
+				if (auto* Particle = Cast<UParticleSystemComponent>(Object))
+					Components.Add(Particle);
+			}
+			if (Components.IsEmpty())
+				return;
+
+			if (!ImGui::CollapsingHeader("Particle Render Style", ImGuiTreeNodeFlags_DefaultOpen) ||
+			    !BeginPropertyGridTable("ParticleRenderStyleProperties"))
+				return;
+
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			DrawPropertyGridLabel("Photo Render Style");
+			ImGui::TableSetColumnIndex(1);
+			ImGui::SetNextItemWidth(-1.0f);
+
+			const EMaterialRenderStyle FirstStyle = Components[0]->PhotoRenderStyle;
+			bool bMixed = false;
+			for (int32 i = 1; i < Components.Num(); ++i)
+			{
+				if (Components[i]->PhotoRenderStyle != FirstStyle)
+				{
+					bMixed = true;
+					break;
+				}
+			}
+			const char* RenderStyleNames[] = { "Default", "Grayscale", "Painterly", "Sketch", "Pixel Art" };
+			const int32 RawIdx = static_cast<int32>(FirstStyle);
+			const char* Preview = bMixed
+			    ? "Multiple Values"
+			    : (RawIdx >= 0 && RawIdx < IM_ARRAYSIZE(RenderStyleNames) ? RenderStyleNames[RawIdx] : "Default");
+			if (ImGui::BeginCombo("##ParticlePhotoRenderStyle", Preview))
+			{
+				for (int32 Idx = 0; Idx < IM_ARRAYSIZE(RenderStyleNames); ++Idx)
+				{
+					const bool bSelected = !bMixed && RawIdx == Idx;
+					if (ImGui::Selectable(RenderStyleNames[Idx], bSelected) && !bSelected)
+					{
+						FScopedPropertyEdit Change;
+						const auto NewStyle = static_cast<EMaterialRenderStyle>(Idx);
+						for (UParticleSystemComponent* Comp : Components)
+							Comp->PhotoRenderStyle = NewStyle;
+					}
+					if (bSelected)
+						ImGui::SetItemDefaultFocus();
+				}
+				ImGui::EndCombo();
+			}
+			EndPropertyGridTable();
+		}
+	};
+
 	// 메시 컴포넌트: 머티리얼 슬롯과 텍스처, 렌더 상태
 	class FMeshComponentCustomization final : public IDetailCustomization
 	{
@@ -843,6 +907,7 @@ namespace FDetailCustomizationRegistry
 		RegisterCustomClassLayout(UScriptComponent::StaticClass(), std::make_unique<FScriptComponentCustomization>());
 		RegisterCustomClassLayout(USkinnedMeshComponent::StaticClass(), std::make_unique<FSkinnedMeshComponentCustomization>());
 		RegisterCustomClassLayout(UMeshComponent::StaticClass(), std::make_unique<FMeshComponentCustomization>());
+		RegisterCustomClassLayout(UParticleSystemComponent::StaticClass(), std::make_unique<FParticleSystemComponentCustomization>());
 		RegisterPhotoPuzzleDetailCustomizations();
 	}
 }

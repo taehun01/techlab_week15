@@ -742,9 +742,13 @@ void ApplyFilterStyleToActor(AActor& Actor, EMaterialRenderStyle Style)
 	if (const auto* Pickup = Cast<APhotoPickupActor>(&Actor))
 		ProtectedPictureMesh = Pickup->GetPictureMesh();
 	for (UActorComponent* Component : Actor.GetComponents())
+	{
 		if (auto* Mesh = Cast<UStaticMeshComponent>(Component);
 			Mesh && !Mesh->IsEditorIcon() && Mesh != ProtectedPictureMesh)
 			Mesh->PhotoRenderStyle = Style;
+		else if (auto* Particle = Cast<UParticleSystemComponent>(Component))
+			Particle->PhotoRenderStyle = Style;
+	}
 }
 
 FTransform GetComponentWorldTransform(const USceneComponent& Comp)
@@ -5844,6 +5848,33 @@ void APhotoPuzzleExit::SetPowerSourceState(const FString& SourceName, bool bPowe
 	RefreshPowerVisual();
 }
 
+EMaterialRenderStyle APhotoPuzzleExit::ResolveParticleRenderStyle() const
+{
+	if (TeleporterMesh)
+	{
+		if (TeleporterMesh->PhotoRenderStyle != EMaterialRenderStyle::Default)
+			return TeleporterMesh->PhotoRenderStyle;
+		for (int32 Slot = 0; Slot < TeleporterMesh->GetNumMaterials(); ++Slot)
+		{
+			if (const UMaterial* Mat = TeleporterMesh->GetMaterial(Slot))
+			{
+				if (Mat->RenderStyle != EMaterialRenderStyle::Default)
+					return Mat->RenderStyle;
+			}
+		}
+	}
+	return EMaterialRenderStyle::Default;
+}
+
+void APhotoPuzzleExit::SyncParticleRenderStyle()
+{
+	const EMaterialRenderStyle Style = ResolveParticleRenderStyle();
+	if (ActiveParticles)
+		ActiveParticles->PhotoRenderStyle = Style;
+	if (DamagedParticles)
+		DamagedParticles->PhotoRenderStyle = Style;
+}
+
 void APhotoPuzzleExit::RefreshPowerVisual()
 {
 	const bool bUnlocked = IsPowered();
@@ -5883,6 +5914,7 @@ void APhotoPuzzleExit::RefreshPowerVisual()
 	}
 	if (ActiveParticles && GetWorld())
 	{
+		SyncParticleRenderStyle();
 		const bool bShouldShowActiveFX = bUnlocked && !bReached;
 		if (bShouldShowActiveFX)
 		{
@@ -5948,6 +5980,7 @@ void APhotoPuzzleExit::OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved)
 
 	if (DamagedParticles)
 	{
+		SyncParticleRenderStyle();
 		if (bDamaged && !bCompletelyRemoved)
 		{
 			if (!DamagedParticles->GetTemplate())

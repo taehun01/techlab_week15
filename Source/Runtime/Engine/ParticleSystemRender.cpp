@@ -185,6 +185,19 @@ int32 FDynamicSpriteEmitterData::BuildInstances(const FViewContext& View)
 	return Count;
 }
 
+static FVector4 BuildParticleStyleParams(const FParticleSubmitContext& Context, const UMaterial* Material)
+{
+	const EMaterialRenderStyle EffectiveStyle =
+	    Context.PhotoRenderStyle != EMaterialRenderStyle::Default
+	        ? Context.PhotoRenderStyle
+	        : (Material ? Material->RenderStyle : EMaterialRenderStyle::Default);
+	const bool bAdditive = Material && Material->BlendMode == EMaterialBlendMode::Additive;
+	const float ViewHeight = (Context.View && Context.View->Height > 0)
+	    ? static_cast<float>(Context.View->Height)
+	    : 768.0f;
+	return FVector4(static_cast<float>(EffectiveStyle), bAdditive ? 1.0f : 0.0f, ViewHeight, 0.0f);
+}
+
 void FDynamicSpriteEmitterData::Submit(FRenderQueue& Queue, const FParticleSubmitContext& Context)
 {
 	if (!Context.View || !Context.SpriteQuadVertexBuffer || !Context.SpriteQuadIndexBuffer)
@@ -214,10 +227,12 @@ void FDynamicSpriteEmitterData::Submit(FRenderQueue& Queue, const FParticleSubmi
 	{
 		Constants.SubImageSize = FVector4(1.0f, 1.0f, 1.0f, 1.0f);
 	}
+	Constants.StyleParams = BuildParticleStyleParams(Context, EmitterMaterial);
 
 	VertexFactory.Init(Context.SpriteQuadVertexBuffer, Context.SpriteQuadIndexBuffer, InstanceBuffer.get());
 
 	FRenderPacket Packet;
+	Packet.Proxy = Context.Proxy;
 	Packet.Model = Queue.StoreWorldMatrix(FMatrix::Identity);
 	Packet.VertexFactory = &VertexFactory;
 	Packet.StartIndex = 0;
@@ -330,6 +345,7 @@ void FDynamicMeshEmitterData::Submit(FRenderQueue& Queue, const FParticleSubmitC
 
 		FRenderPacket Packet;
 		// 정점 타입이 World를 쓰지 않지만 오브젝트 슬롯 상수를 채우는 데 필요하다
+		Packet.Proxy = Context.Proxy;
 		Packet.Model = Queue.StoreWorldMatrix(FMatrix::Identity);
 		Packet.VertexFactory = &VertexFactory;
 		Packet.StartIndex = Section.StartIndex;
@@ -477,8 +493,11 @@ void FDynamicBeamEmitterData::Submit(FRenderQueue& Queue, const FParticleSubmitC
 
 	VertexFactory.Init(VertexBuffer.get(), IndexBuffer.get());
 
+	TrailConstants.StyleParams = BuildParticleStyleParams(Context, EmitterMaterial);
+
 	FRenderPacket Packet;
 	// 정점이 월드 좌표라 Trail 셰이더는 World를 쓰지 않지만 오브젝트 슬롯 상수를 채우는 데 필요하다
+	Packet.Proxy = Context.Proxy;
 	Packet.Model = Queue.StoreWorldMatrix(FMatrix::Identity);
 	Packet.VertexFactory = &VertexFactory;
 	Packet.StartIndex = 0;
@@ -486,6 +505,8 @@ void FDynamicBeamEmitterData::Submit(FRenderQueue& Queue, const FParticleSubmitC
 	Packet.IndexCount = static_cast<uint32>(IndexCount);
 	Packet.InstanceCount = 0;
 	Packet.Material = EmitterMaterial;
+	Packet.MaterialParamData = &TrailConstants;
+	Packet.MaterialParamDataSize = sizeof(FParticleTrailConstants);
 	Packet.CameraToParticleDistance = GetPacketDistance(Context);
 	Queue.Add(Packet);
 }
@@ -646,13 +667,18 @@ void FDynamicRibbonEmitterData::Submit(FRenderQueue& Queue, const FParticleSubmi
 
 	VertexFactory.Init(VertexBuffer.get(), IndexBuffer.get());
 
+	TrailConstants.StyleParams = BuildParticleStyleParams(Context, EmitterMaterial);
+
 	FRenderPacket Packet;
+	Packet.Proxy = Context.Proxy;
 	Packet.Model = Queue.StoreWorldMatrix(FMatrix::Identity);
 	Packet.VertexFactory = &VertexFactory;
 	Packet.StartIndex = 0;
 	Packet.IndexCount = static_cast<uint32>(IndexCount);
 	Packet.InstanceCount = 0;
 	Packet.Material = EmitterMaterial;
+	Packet.MaterialParamData = &TrailConstants;
+	Packet.MaterialParamDataSize = sizeof(FParticleTrailConstants);
 	Packet.CameraToParticleDistance = GetPacketDistance(Context);
 	Queue.Add(Packet);
 }

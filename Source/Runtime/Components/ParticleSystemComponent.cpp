@@ -621,9 +621,37 @@ void UParticleSystemComponent::Serialize(FStructuredArchive::FRecord Record)
 {
 	Super::Serialize(Record);
 
+	FArchive& Ar = Record.GetUnderlyingArchive();
+	FString StyleStr;
+	if (Ar.IsSaving())
+	{
+		switch (PhotoRenderStyle)
+		{
+		case EMaterialRenderStyle::Grayscale: StyleStr = "Grayscale"; break;
+		case EMaterialRenderStyle::Painterly: StyleStr = "Painterly"; break;
+		case EMaterialRenderStyle::Sketch:    StyleStr = "Sketch"; break;
+		case EMaterialRenderStyle::PixelArt:  StyleStr = "PixelArt"; break;
+		case EMaterialRenderStyle::FilmSlice: StyleStr = "FilmSlice"; break;
+		default:                              StyleStr = "Default"; break;
+		}
+	}
+	if (TOptional<FStructuredArchive::FSlot> StyleSlot = Record.TryEnterField("PhotoRenderStyle", true))
+	{
+		StyleSlot.GetValue() << StyleStr;
+	}
+	if (Ar.IsLoading())
+	{
+		if (StyleStr == "Grayscale")      PhotoRenderStyle = EMaterialRenderStyle::Grayscale;
+		else if (StyleStr == "Painterly") PhotoRenderStyle = EMaterialRenderStyle::Painterly;
+		else if (StyleStr == "Sketch")    PhotoRenderStyle = EMaterialRenderStyle::Sketch;
+		else if (StyleStr == "PixelArt")  PhotoRenderStyle = EMaterialRenderStyle::PixelArt;
+		else if (StyleStr == "FilmSlice") PhotoRenderStyle = EMaterialRenderStyle::FilmSlice;
+		else                              PhotoRenderStyle = EMaterialRenderStyle::Default;
+	}
+
 	// 액터 생성자가 기본 템플릿으로 인스턴스를 만들고, 씬 로드는 SpawnActor(등록·활성화) 뒤에 속성을 읽는다.
 	// 그대로 두면 Template만 바뀌고 옛 템플릿의 에미터가 계속 도므로, SetTemplate과 같은 규칙으로 다시 시작한다
-	if (Record.GetUnderlyingArchive().IsLoading() && InitializedTemplate != Template)
+	if (Ar.IsLoading() && InitializedTemplate != Template)
 	{
 		if (IsRegistered() && (IsActive() || IsAutoActivate()))
 		{

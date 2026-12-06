@@ -627,6 +627,8 @@ public:
 private:
 	void ApplyTeleporterVisuals();
 	void RefreshPowerVisual();
+	EMaterialRenderStyle ResolveParticleRenderStyle() const;
+	void SyncParticleRenderStyle();
 	void OnCutStateChanged(bool bInCut, bool bInCompletelyRemoved);
 	void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 

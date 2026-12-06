@@ -205,31 +205,33 @@ void APortalActor::ApplyFrameStyle()
 	if (Frame)
 		Frame->SetVisibility(!bShowFbx);
 
-	UpdateActiveParticles();
-
-	if (!bGrayscaleFrame)
-		return;
-	auto ApplyGray = [](UStaticMeshComponent* Comp)
+	if (bGrayscaleFrame)
 	{
-		if (!Comp)
-			return;
-		const int32 NumMats = Comp->GetNumMaterials();
-		for (int32 Slot = 0; Slot < NumMats; ++Slot)
+		auto ApplyGray = [](UStaticMeshComponent* Comp)
 		{
-			if (UMaterial* Src = Comp->GetMaterial(Slot))
+			if (!Comp)
+				return;
+			const int32 NumMats = Comp->GetNumMaterials();
+			for (int32 Slot = 0; Slot < NumMats; ++Slot)
 			{
-				if (Src->RenderStyle != EMaterialRenderStyle::Grayscale)
+				if (UMaterial* Src = Comp->GetMaterial(Slot))
 				{
-					UMaterial* Gray = UMaterial::CreateInstance(Src);
-					Gray->RenderStyle = EMaterialRenderStyle::Grayscale;
-					Gray->SyncLegacyStates();
-					Comp->SetMaterial(Slot, Gray);
+					if (Src->RenderStyle != EMaterialRenderStyle::Grayscale)
+					{
+						UMaterial* Gray = UMaterial::CreateInstance(Src);
+						Gray->RenderStyle = EMaterialRenderStyle::Grayscale;
+						Gray->SyncLegacyStates();
+						Comp->SetMaterial(Slot, Gray);
+					}
 				}
 			}
-		}
-	};
-	ApplyGray(Frame);
-	ApplyGray(TeleporterMesh);
+		};
+		ApplyGray(Frame);
+		ApplyGray(TeleporterMesh);
+	}
+
+	SyncParticleRenderStyle();
+	UpdateActiveParticles();
 }
 
 void APortalActor::EndPlay()
@@ -332,10 +334,44 @@ void APortalActor::UndoPhotoCut()
 	UpdateActiveParticles();
 }
 
+EMaterialRenderStyle APortalActor::ResolveParticleRenderStyle() const
+{
+	const UStaticMeshComponent* Visual = GetVisualFrame();
+	if (Visual && Visual->PhotoRenderStyle != EMaterialRenderStyle::Default)
+		return Visual->PhotoRenderStyle;
+	if (CutFrame && CutFrame->PhotoRenderStyle != EMaterialRenderStyle::Default)
+		return CutFrame->PhotoRenderStyle;
+	if (bGrayscaleFrame)
+		return EMaterialRenderStyle::Grayscale;
+	if (Visual)
+	{
+		for (int32 Slot = 0; Slot < Visual->GetNumMaterials(); ++Slot)
+		{
+			if (const UMaterial* Mat = Visual->GetMaterial(Slot))
+			{
+				if (Mat->RenderStyle != EMaterialRenderStyle::Default)
+					return Mat->RenderStyle;
+			}
+		}
+	}
+	return EMaterialRenderStyle::Default;
+}
+
+void APortalActor::SyncParticleRenderStyle()
+{
+	const EMaterialRenderStyle Style = ResolveParticleRenderStyle();
+	if (ActiveParticles)
+		ActiveParticles->PhotoRenderStyle = Style;
+	if (DamagedParticles)
+		DamagedParticles->PhotoRenderStyle = Style;
+}
+
 void APortalActor::UpdateDamagedParticles()
 {
 	if (!DamagedParticles)
 		return;
+
+	SyncParticleRenderStyle();
 
 	if (bPhotoCut && CutFrame != nullptr)
 	{
@@ -361,6 +397,8 @@ void APortalActor::UpdateActiveParticles()
 {
 	if (!ActiveParticles || !GetWorld())
 		return;
+
+	SyncParticleRenderStyle();
 
 	if (IsOperational())
 	{

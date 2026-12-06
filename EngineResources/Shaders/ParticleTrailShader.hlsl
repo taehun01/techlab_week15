@@ -1,8 +1,15 @@
 #pragma pack_matrix(row_major)
 
+#include "PhotoStyle.hlsli"
+
 cbuffer constants : register(b0)
 {
     matrix VP;
+};
+
+cbuffer TrailConstants : register(b1)
+{
+    float4 StyleParams; // x: RenderStyle, y: bAdditive, z: ViewHeight, w: unused
 };
 
 Texture2D TrailTexture : register(t0);
@@ -35,5 +42,6 @@ PS_INPUT mainVS(VS_INPUT input)
 
 float4 mainPS(PS_INPUT input) : SV_TARGET
 {
-    return TrailTexture.Sample(TrailSampler, input.uv) * input.color;
+    float4 result = TrailTexture.Sample(TrailSampler, input.uv) * input.color;
+    return PhotoStyleApplyParticle(result, input.position.xy, (uint)StyleParams.x, StyleParams.y > 0.5f, StyleParams.z);
 }
