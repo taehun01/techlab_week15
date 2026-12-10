@@ -2,6 +2,10 @@
 
 > **크래프톤 정글 게임 테크랩(15주)** 과정에서 **C++20**과 **DirectX 11** 기반으로 바닥부터 구축한 자체 3D 게임 엔진 **Kurisu Engine**과, 해당 엔진의 모든 서브시스템을 결집해 제작한 최종 게임잼 작품 **Junglefinder**입니다.
 
+## Junglefinder 플레이 영상 (1분)
+
+https://github.com/user-attachments/assets/45627801-a9ef-4e91-8d27-2a25cf419ac7
+
 ---
 
 ## 프로젝트 개요
@@ -18,7 +22,6 @@
 | :--- | :--- | :--- |
 | **에디터 뷰포트** | 4분할 멀티 뷰포트, 기즈모, Outliner/Details, 애셋 에디터 | ![Kurisu Editor](docs/resources/editor.png) |
 | **Junglefinder 플레이** | 사진 촬영, 3D 솔리드 절삭 배치, 프로즌 라이팅, 포탈 | ![Junglefinder Gameplay](docs/resources/gameplay.png) |
-| **플레이 영상 (1분)** | Week 15 최종 게임잼 시연 및 편집 영상 | [1분 플레이 영상 링크](https://github.com/user-attachments/assets/45627801-a9ef-4e91-8d27-2a25cf419ac7) |
 
 
 
